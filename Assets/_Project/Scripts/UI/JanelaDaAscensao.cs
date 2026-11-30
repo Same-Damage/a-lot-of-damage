@@ -1,13 +1,12 @@
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Ascensão: mostra as Almas, o multiplicador e quanto ganharia agora; ascender pede um segundo clique para confirmar
-    public class JanelaDaAscensao : JanelaDoJogo
+    // Um cartão só com as Almas; o detalhe mostra o multiplicador de agora e o de depois, e o botão pede confirmação
+    public class JanelaDaAscensao : JanelaDeCartoes
     {
         const float TempoParaConfirmar = 4f;
 
@@ -18,13 +17,9 @@ namespace ALotOfDamage.UI
         protected override IconeDoHud Icone => IconeDoHud.Ascensao;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Ascensao;
         protected override TipoDePendencia? Pendencia => TipoDePendencia.Ascensao;
-        protected override int Linhas => 1;
-        protected override float AlturaDaLinha => 300;
 
         ConsultarAscensao consultar;
         Ascender ascender;
-        Text almas, ganho, aviso, rotulo;
-        Button botao;
         float confirmarAte = -1;
 
         [Inject]
@@ -34,20 +29,14 @@ namespace ALotOfDamage.UI
             this.ascender = ascender;
         }
 
-        protected override void MontarLinha(int i, RectTransform linha)
-        {
-            almas = Texto(linha, 24, 10, 30, KitDeInterface.Dourado, 940, true);
-            ganho = Texto(linha, 24, 60, 24, KitDeInterface.TextoClaro, 940);
-            aviso = Texto(linha, 24, 150, 20, KitDeInterface.TextoClaro, 940);
-            aviso.text = "Recomeça no estágio 1 com upgrades no nível 1 e sem ouro.\nMantém itens, materiais, bestiário e as Almas, que multiplicam todo o dano para sempre.";
-            botao = Botao(linha, "Ascender", 30, 260, Clicar);
-            rotulo = botao.GetComponentInChildren<Text>();
-            ((RectTransform)botao.transform).anchoredPosition = new Vector2(-30, -230);
-        }
+        protected override int Cartoes => 1;
+        protected override Sprite IconeDoCartao(int i) => SpriteDoIcone(IconeDoHud.Ascensao);
 
-        void Clicar()
+        bool Confirmando => Time.unscaledTime <= confirmarAte;
+
+        protected override void Agir(int i)
         {
-            if (Time.unscaledTime > confirmarAte)
+            if (!Confirmando)
             {
                 confirmarAte = Time.unscaledTime + TempoParaConfirmar;
                 return;
@@ -58,16 +47,27 @@ namespace ALotOfDamage.UI
                 faixa.Mostrar($"ASCENSÃO! +{FormatadorDeNumeros.Formatar(antes.AlmasGanhas)} Almas · dano ×{FormatadorDeNumeros.Formatar(antes.MultiplicadorDepois)}", 3f);
         }
 
-        protected override void AtualizarLinha(int i)
+        protected override void PreencherCartao(int i, Cartao c)
         {
             var a = consultar.Executar();
-            almas.text = $"Almas: {FormatadorDeNumeros.Formatar(a.Almas)}   ·   dano ×{FormatadorDeNumeros.Formatar(a.MultiplicadorAtual)}   ·   ascensões: {a.Ascensoes}";
-            ganho.text = a.Pode
-                ? $"Ascender agora: +{FormatadorDeNumeros.Formatar(a.AlmasGanhas)} Almas  →  dano ×{FormatadorDeNumeros.Formatar(a.MultiplicadorDepois)}\nQuanto mais longe você for antes de ascender, mais Almas ganha."
-                : $"Libera no estágio {a.EstagioMinimo}.";
-            ganho.color = a.Pode ? KitDeInterface.Verde : KitDeInterface.TextoClaro;
-            botao.interactable = a.Pode;
-            rotulo.text = Time.unscaledTime <= confirmarAte ? "Confirmar?" : "Ascender";
+            c.Titulo("ALMAS", $"· {a.Ascensoes} ascensões");
+            c.Valor($"{FormatadorDeNumeros.Formatar(a.Almas)} Almas: dano ×{FormatadorDeNumeros.Formatar(a.MultiplicadorAtual)}");
+            c.BarraDoMarco(-1, "");
+            if (a.Pode) c.Proximo($"Ascender agora: +{FormatadorDeNumeros.Formatar(a.AlmasGanhas)} Almas", true);
+            else c.ProximoNeutro($"Libera no estágio {a.EstagioMinimo}");
+            c.Acao(Confirmando ? "Confirmar?" : "Ascender", a.Pode);
+        }
+
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            var a = consultar.Executar();
+            d.Nome("ASCENSÃO", "Recomeça no estágio 1, com upgrades no nível 1 e sem ouro. Mantém itens, materiais, relíquias, followers, bestiário e taverna.");
+            d.Atual("Efeito Atual", $"{FormatadorDeNumeros.Formatar(a.Almas)} Almas: dano ×{FormatadorDeNumeros.Formatar(a.MultiplicadorAtual)}");
+            d.Proximo("Ao ascender", a.Pode
+                ? $"+{FormatadorDeNumeros.Formatar(a.AlmasGanhas)} Almas: ×{FormatadorDeNumeros.Formatar(a.MultiplicadorDepois)}  <color=#73ff80>► {RegrasDePoder.TextoDoGanho(a.MultiplicadorAtual, a.MultiplicadorDepois)}</color>"
+                : $"Libera no estágio {a.EstagioMinimo}");
+            d.Custo(null);
+            d.Acao(Confirmando ? "CONFIRMAR?" : "ASCENDER", a.Pode);
         }
     }
 }

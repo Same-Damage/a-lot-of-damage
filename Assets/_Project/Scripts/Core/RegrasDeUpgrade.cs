@@ -84,6 +84,16 @@ namespace ALotOfDamage.Core
             return atual <= 0 ? 0 : Valor(d, nivel + 1) / atual - 1;
         }
 
+        // Botão de quantidade da tela: x1 → x10 → Máx → x1
+        public static int ProximaQuantidade(int quantidade) =>
+            quantidade == 1 ? 10 : quantidade == 10 ? Maximo : 1;
+
+        public static string TextoDaQuantidade(int quantidade) => quantidade == Maximo ? "Máx" : "x" + quantidade;
+
+        // Níveis que a compra de fato sobe: no Máx, quantos cabem no ouro (pelo menos 1, para mostrar o custo do próximo)
+        public static int NiveisDaCompra(DefinicaoDeUpgrade d, int nivelAtual, double ouro, int quantidade) =>
+            quantidade == Maximo ? Math.Max(1, QuantosCabem(d, nivelAtual, ouro)) : quantidade;
+
         public static bool NoMaximo(DefinicaoDeUpgrade d, int nivel) =>
             NivelMaximo(d) is int max && nivel >= max;
 

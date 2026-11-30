@@ -1,13 +1,12 @@
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Taverna própria: linha 0 é o ouro guardado (com o botão de coletar); as outras, um prédio cada
-    public class JanelaDaTaverna : JanelaDoJogo
+    // Taverna própria: o primeiro cartão é o ouro guardado do Balcão (coletar); os outros, um prédio cada (melhorar)
+    public class JanelaDaTaverna : JanelaDeCartoes
     {
         protected override string Titulo => "Taverna";
         protected override Key Tecla => Key.T;
@@ -15,14 +14,10 @@ namespace ALotOfDamage.UI
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Taverna;
         protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Companheiros;
         protected override int Ordem => 8;
-        protected override int Linhas => catalogo.Predios.Count + 1;
-        protected override float AlturaDaLinha => 84;
 
         ConsultarTaverna consultar;
         ColetarTaverna coletar;
         MelhorarPredio melhorar;
-        Text[] nomes, textos, rotulos;
-        Button[] botoes;
         SituacaoDaTaverna situacao;
 
         [Inject]
@@ -33,36 +28,18 @@ namespace ALotOfDamage.UI
             this.melhorar = melhorar;
         }
 
-        protected override void Start()
-        {
-            int n = catalogo.Predios.Count + 1;
-            nomes = new Text[n]; textos = new Text[n]; rotulos = new Text[n]; botoes = new Button[n];
-            base.Start();
-        }
+        protected override int Cartoes => catalogo.Predios.Count + 1;
+        protected override Sprite IconeDoCartao(int i) => SpriteDoIcone(i == 0 ? IconeDoHud.Ouro : IconeDoHud.Taverna);
 
-        protected override void MontarLinha(int i, RectTransform linha)
+        protected override void Agir(int i)
         {
-            nomes[i] = Texto(linha, 24, 8, 24, i == 0 ? KitDeInterface.Verde : KitDeInterface.Dourado, 600, true);
-            textos[i] = Texto(linha, 24, 42, 19, KitDeInterface.TextoClaro, 640);
             if (i == 0)
-                botoes[i] = Botao(linha, "Coletar", 30, 280, Coletar);
-            else
             {
-                string id = catalogo.Predios[i - 1].Id;
-                botoes[i] = Botao(linha, "Melhorar", 30, 280, () => Melhorar(id));
+                double ouro = coletar.Executar();
+                if (ouro > 0) faixa.Mostrar($"+{FormatadorDeNumeros.Formatar(ouro)} ouro da taverna", 1.5f);
+                return;
             }
-            rotulos[i] = botoes[i].GetComponentInChildren<Text>();
-        }
-
-        void Coletar()
-        {
-            double ouro = coletar.Executar();
-            if (ouro > 0) faixa.Mostrar($"+{FormatadorDeNumeros.Formatar(ouro)} ouro da taverna", 1.5f);
-        }
-
-        void Melhorar(string id)
-        {
-            if (melhorar.Executar(id)) faixa.Mostrar("Taverna melhorada!", 1.2f);
+            if (melhorar.Executar(catalogo.Predios[i - 1].Id)) faixa.Mostrar("Taverna melhorada!", 1.2f);
         }
 
         protected override void AtualizarConteudo()
@@ -71,20 +48,47 @@ namespace ALotOfDamage.UI
             base.AtualizarConteudo();
         }
 
-        protected override void AtualizarLinha(int i)
+        protected override void PreencherCartao(int i, Cartao c)
         {
+            c.BarraDoMarco(-1, "");
             if (i == 0)
             {
-                nomes[0].text = $"Guardado: {FormatadorDeNumeros.Formatar(situacao.Guardado)} ouro";
-                textos[0].text = $"{FormatadorDeNumeros.Formatar(situacao.OuroPorSegundo)} ouro/s, mesmo com o jogo fechado (guarda até {situacao.LimiteEmHoras:0} h)";
-                botoes[0].interactable = situacao.Guardado > 0;
+                c.Titulo("OURO GUARDADO");
+                c.Valor($"{FormatadorDeNumeros.Formatar(situacao.OuroPorSegundo)} ouro/s, mesmo com o jogo fechado");
+                c.Proximo($"Guardado: {FormatadorDeNumeros.Formatar(situacao.Guardado)} ouro (até {situacao.LimiteEmHoras:0} h)", situacao.Guardado > 0);
+                c.Acao("Coletar", situacao.Guardado > 0);
                 return;
             }
             var s = situacao.Predios[i - 1];
-            nomes[i].text = $"{s.Definicao.Nome}   nível {s.Nivel}";
-            textos[i].text = s.Definicao.Descricao;
-            botoes[i].interactable = s.Custo <= Progresso.Ouro;
-            rotulos[i].text = $"Melhorar ({FormatadorDeNumeros.Formatar(s.Custo)})";
+            bool pode = s.Custo <= Progresso.Ouro;
+            c.Titulo(s.Definicao.Nome.ToUpperInvariant(), $"· nível {s.Nivel}");
+            c.Valor(s.Definicao.Descricao);
+            c.Proximo($"Custo: {FormatadorDeNumeros.Formatar(s.Custo)} ouro", pode);
+            c.Acao("Melhorar", pode);
+        }
+
+        // o Balcão rende uma fração do ouro de uma vitória por segundo; os outros dão +% direto
+        static string Bonus(DefinicaoDePredio d, double bonus) =>
+            d.Efeito == EfeitoDoPredio.OuroPorSegundo ? $"{bonus * 100:0.#}% do ouro de uma vitória por segundo" : $"+{bonus * 100:0.#}%";
+
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            if (i == 0)
+            {
+                d.Nome("BALCÃO", "O Balcão rende ouro por segundo, acompanhando o ouro do estágio, e guarda até o limite de horas.");
+                d.Atual("Rendimento", $"{FormatadorDeNumeros.Formatar(situacao.OuroPorSegundo)} ouro por segundo");
+                d.Proximo("Guardado", $"{FormatadorDeNumeros.Formatar(situacao.Guardado)} ouro (guarda até {situacao.LimiteEmHoras:0} h)");
+                d.Custo(null);
+                d.Acao("COLETAR", situacao.Guardado > 0);
+                return;
+            }
+            var s = situacao.Predios[i - 1];
+            double proximo = RegrasDaTaverna.Bonus(s.Definicao, s.Nivel + 1);
+            d.Nome(s.Definicao.Nome.ToUpperInvariant(), s.Definicao.Descricao);
+            d.Atual("Efeito Atual", $"Nível {s.Nivel}: {Bonus(s.Definicao, s.Bonus)}");
+            d.Proximo("Efeito Próximo", $"Nível {s.Nivel + 1}: {Bonus(s.Definicao, proximo)}  <color=#73ff80>► +{(proximo - s.Bonus) * 100:0.#}%</color>");
+            d.Custo($"{FormatadorDeNumeros.Formatar(s.Custo)} Ouro");
+            d.Acao("MELHORAR", s.Custo <= Progresso.Ouro);
         }
     }
 }

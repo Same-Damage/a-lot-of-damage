@@ -2,13 +2,12 @@ using System.Collections.Generic;
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Uma linha por meta: progresso até o próximo degrau e o botão de coletar os degraus prontos (cristais e +1% de dano cada)
-    public class JanelaDasConquistas : JanelaDoJogo
+    // Um cartão por conquista, com a barra até o próximo degrau; coletar dá cristais e +1% de dano por degrau
+    public class JanelaDasConquistas : JanelaDeCartoes
     {
         protected override string Titulo => "Conquistas";
         protected override Key Tecla => Key.C;
@@ -17,15 +16,10 @@ namespace ALotOfDamage.UI
         protected override IconeDoHud Icone => IconeDoHud.Conquistas;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Conquistas;
         protected override TipoDePendencia? Pendencia => TipoDePendencia.Conquista;
-        protected override int Linhas => catalogo.Conquistas.Count;
-        protected override float AlturaDaLinha => 84;
 
         ListarConquistas listar;
         ColetarConquista coletar;
-        Text[] nomes, textos;
-        Barra[] barras;
-        Button[] botoes;
-        Text[] rotulos;
+        List<SituacaoDaConquista> situacoes;
 
         [Inject]
         public void Construir(ListarConquistas listar, ColetarConquista coletar)
@@ -34,30 +28,14 @@ namespace ALotOfDamage.UI
             this.coletar = coletar;
         }
 
-        protected override void Start()
-        {
-            int n = catalogo.Conquistas.Count;
-            nomes = new Text[n]; textos = new Text[n]; barras = new Barra[n]; botoes = new Button[n]; rotulos = new Text[n];
-            base.Start();
-        }
+        protected override int Cartoes => catalogo.Conquistas.Count;
+        protected override Sprite IconeDoCartao(int i) => SpriteDoIcone(IconeDoHud.Conquistas);
 
-        protected override void MontarLinha(int i, RectTransform linha)
+        protected override void Agir(int i)
         {
-            string id = catalogo.Conquistas[i].Id;
-            nomes[i] = Texto(linha, 24, 6, 24, KitDeInterface.Dourado, 560, true);
-            textos[i] = Texto(linha, 24, 38, 20, KitDeInterface.TextoClaro, 560);
-            barras[i] = Barra(linha, 24, 66, 520, KitDeInterface.Azul);
-            botoes[i] = Botao(linha, "Coletar", 30, 300, () => Coletar(id));
-            rotulos[i] = botoes[i].GetComponentInChildren<Text>();
-        }
-
-        void Coletar(string id)
-        {
-            int cristais = coletar.Executar(id);
+            int cristais = coletar.Executar(catalogo.Conquistas[i].Id);
             if (cristais > 0) faixa.Mostrar($"CONQUISTA! +{cristais} cristais · +1% de dano por degrau", 2f);
         }
-
-        List<SituacaoDaConquista> situacoes;
 
         protected override void AtualizarConteudo()
         {
@@ -65,16 +43,28 @@ namespace ALotOfDamage.UI
             base.AtualizarConteudo();
         }
 
-        protected override void AtualizarLinha(int i)
+        static string TextoDoProgresso(SituacaoDaConquista s) =>
+            s.Completa ? "Completa!" : $"{FormatadorDeNumeros.Formatar(s.Valor)}/{FormatadorDeNumeros.Formatar(s.ProximaMeta)}";
+
+        protected override void PreencherCartao(int i, Cartao c)
         {
             var s = situacoes[i];
-            nomes[i].text = $"{s.Nome}   {s.Coletadas}/{s.TotalDeDegraus}";
-            textos[i].text = s.Completa
-                ? "Completa!"
-                : $"{s.Texto}   ({FormatadorDeNumeros.Formatar(s.Valor)}/{FormatadorDeNumeros.Formatar(s.ProximaMeta)})";
-            barras[i].Definir(s.Completa ? 1 : (float)System.Math.Min(1, s.Valor / s.ProximaMeta));
-            botoes[i].interactable = s.Prontas > 0;
-            rotulos[i].text = s.Prontas > 0 ? $"Coletar +{s.CristaisProntos} cristais" : (s.Completa ? "Completa" : "Coletar");
+            c.Titulo(s.Nome.ToUpperInvariant(), $"· {s.Coletadas}/{s.TotalDeDegraus}");
+            c.Valor(s.Completa ? "Todos os degraus atingidos." : s.Texto);
+            c.BarraDoMarco(s.Completa ? 1 : (float)System.Math.Min(1, s.Valor / s.ProximaMeta), TextoDoProgresso(s));
+            if (s.Prontas > 0) c.Proximo($"Pronta: +{s.CristaisProntos} cristais", true);
+            else c.ProximoNeutro(s.Completa ? "Completa" : "Continue jogando para o próximo degrau");
+            c.Acao(s.Completa && s.Prontas == 0 ? null : "Coletar", s.Prontas > 0);
+        }
+
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            var s = situacoes[i];
+            d.Nome(s.Nome.ToUpperInvariant(), s.Texto);
+            d.Atual("Degraus", $"{s.Coletadas} de {s.TotalDeDegraus} coletados: +{s.Coletadas}% em todo o dano");
+            d.Proximo("Próximo degrau", s.Completa ? "Completa" : TextoDoProgresso(s));
+            d.Custo(null);
+            d.Acao(s.Prontas > 0 ? $"COLETAR +{s.CristaisProntos}" : "COLETAR", s.Prontas > 0);
         }
     }
 }

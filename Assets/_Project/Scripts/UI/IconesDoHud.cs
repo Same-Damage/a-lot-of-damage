@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ALotOfDamage.UI
 {
     public enum IconeDoHud { Inventario, Upgrades, Forja, Followers, Conquistas, Bestiario, Ascensao, Reliquias, Taverna, Expedicoes, Alquimia, Ranking, Conta, Guilda, Arena, Cidade, Conversa, Menu, Heroi, Ouro, Espada, Ultimate, Fugir, Missoes,
-        HabilidadeGolpe, HabilidadeReforco, HabilidadeCritico, HabilidadeGolpeDuplo, HabilidadeVeneno }
+        HabilidadeGolpe, HabilidadeReforco, HabilidadeCritico, HabilidadeGolpeDuplo, HabilidadeVeneno, Grade }
 
     // Ícones do HUD em pixel art (DesenhosDeIcones); arte de verdade em Resources/Icones/hud_<nome>.png é usada no lugar
     public static class IconesDoHud

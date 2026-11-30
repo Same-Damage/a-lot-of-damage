@@ -3,13 +3,12 @@ using System.Text;
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Alquimia: uma linha por poção, com receita (ingredientes e ouro), tempo restante e o botão de preparar e beber
-    public class JanelaDaAlquimia : JanelaDoJogo
+    // Um cartão por poção (preparar com ingredientes da coleta e ouro); o detalhe mostra a receita e quanto tempo vale
+    public class JanelaDaAlquimia : JanelaDeCartoes
     {
         protected override string Titulo => "Alquimia";
         protected override Key Tecla => Key.L;
@@ -17,14 +16,11 @@ namespace ALotOfDamage.UI
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Alquimia;
         protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Poder;
         protected override int Ordem => 10;
-        protected override int Linhas => catalogo.Pocoes.Count;
-        protected override float AlturaDaLinha => 96;
 
         ListarPocoes listar;
         PrepararPocao preparar;
-        Text[] nomes, receitas;
-        Button[] botoes;
         List<SituacaoDaPocao> situacoes;
+        readonly StringBuilder receita = new StringBuilder();
 
         [Inject]
         public void Construir(ListarPocoes listar, PrepararPocao preparar)
@@ -33,25 +29,12 @@ namespace ALotOfDamage.UI
             this.preparar = preparar;
         }
 
-        protected override void Start()
-        {
-            int n = catalogo.Pocoes.Count;
-            nomes = new Text[n]; receitas = new Text[n]; botoes = new Button[n];
-            base.Start();
-        }
+        protected override int Cartoes => catalogo.Pocoes.Count;
+        protected override Sprite IconeDoCartao(int i) => SpriteDoIcone(IconeDoHud.Alquimia);
 
-        protected override void MontarLinha(int i, RectTransform linha)
+        protected override void Agir(int i)
         {
-            string id = catalogo.Pocoes[i].Id;
-            nomes[i] = Texto(linha, 24, 6, 24, KitDeInterface.Dourado, 640, true);
-            receitas[i] = Texto(linha, 24, 42, 19, KitDeInterface.TextoClaro, 640);
-            receitas[i].verticalOverflow = VerticalWrapMode.Overflow;
-            botoes[i] = Botao(linha, "Preparar", 30, 220, () => Preparar(id));
-        }
-
-        void Preparar(string id)
-        {
-            if (preparar.Executar(id)) faixa.Mostrar("Poção preparada!", 1.2f);
+            if (preparar.Executar(catalogo.Pocoes[i].Id)) faixa.Mostrar("Poção preparada!", 1.2f);
         }
 
         protected override void AtualizarConteudo()
@@ -60,20 +43,38 @@ namespace ALotOfDamage.UI
             base.AtualizarConteudo();
         }
 
-        protected override void AtualizarLinha(int i)
+        static string Estado(SituacaoDaPocao s) =>
+            !s.Ativa ? "Inativa" : double.IsInfinity(s.MinutosRestantes) ? "Ativa até a próxima coleta AFK" : $"Ativa: {System.Math.Ceiling(s.MinutosRestantes)} min";
+
+        bool Pode(SituacaoDaPocao s) => s.TemIngredientes && s.CustoEmOuro <= Progresso.Ouro;
+
+        string Receita(DefinicaoDePocao d)
+        {
+            var p = Progresso;
+            receita.Clear();
+            foreach (var ing in d.Ingredientes)
+                receita.Append(ing.Valor).Append(' ').Append(catalogo.NomeDoMaterial(ing.Id)).Append(" (tem ").Append(p.Material(ing.Id)).Append(")  ");
+            return receita.ToString();
+        }
+
+        protected override void PreencherCartao(int i, Cartao c)
         {
             var s = situacoes[i];
-            var d = s.Definicao;
-            var p = Progresso;
-            string estado = !s.Ativa ? "" : double.IsInfinity(s.MinutosRestantes) ? "   (ativa até a próxima coleta AFK)" : $"   (ativa: {System.Math.Ceiling(s.MinutosRestantes)} min)";
-            nomes[i].text = $"{d.Nome}{estado}";
-            nomes[i].color = s.Ativa ? KitDeInterface.Verde : KitDeInterface.Dourado;
-            var sb = new StringBuilder(d.Descricao).Append("\n");
-            foreach (var ing in d.Ingredientes)
-                sb.Append($"{ing.Valor} {catalogo.NomeDoMaterial(ing.Id)} (tem {p.Material(ing.Id)})   ");
-            sb.Append($"{FormatadorDeNumeros.Formatar(s.CustoEmOuro)} ouro");
-            receitas[i].text = sb.ToString();
-            botoes[i].interactable = s.TemIngredientes && s.CustoEmOuro <= p.Ouro;
+            c.Titulo(s.Definicao.Nome.ToUpperInvariant(), s.Ativa ? "· ativa" : null);
+            c.Valor(s.Definicao.Descricao);
+            c.BarraDoMarco(-1, "");
+            c.Proximo($"{Receita(s.Definicao)}· {FormatadorDeNumeros.Formatar(s.CustoEmOuro)} ouro", Pode(s));
+            c.Acao("Preparar", Pode(s));
+        }
+
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            var s = situacoes[i];
+            d.Nome(s.Definicao.Nome.ToUpperInvariant(), s.Definicao.Descricao);
+            d.Atual("Situação", s.Ativa ? $"<color=#73ff80>{Estado(s)}</color>" : Estado(s));
+            d.Proximo("Ingredientes", Receita(s.Definicao));
+            d.Custo($"{FormatadorDeNumeros.Formatar(s.CustoEmOuro)} Ouro");
+            d.Acao("PREPARAR", Pode(s));
         }
     }
 }

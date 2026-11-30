@@ -1,11 +1,11 @@
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace ALotOfDamage.UI
 {
-    public class JanelaDoBestiario : JanelaDoJogo
+    // Primeiro cartão: o bônus geral; depois um por monstro, com a barra até o próximo marco de derrotas
+    public class JanelaDoBestiario : JanelaDeCartoes
     {
         protected override string Titulo => "Bestiário";
         protected override Key Tecla => Key.B;
@@ -14,44 +14,53 @@ namespace ALotOfDamage.UI
         protected override IconeDoHud Icone => IconeDoHud.Bestiario;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Bestiario;
         protected override TipoDePendencia? Pendencia => TipoDePendencia.Bestiario;
-        // Linha 0 é o bônus geral; as outras, um monstro cada
-        protected override int Linhas => catalogo.Monstros.Count + 1;
-        protected override float AlturaDaLinha => 90;
 
-        Text[] textos, detalhes;
-        Barra[] barras;
+        protected override int Cartoes => catalogo.Monstros.Count + 1;
+        protected override Sprite IconeDoCartao(int i) => SpriteDoIcone(i == 0 ? IconeDoHud.Bestiario : IconeDoHud.Espada);
+        protected override void Agir(int i) { }
 
-        protected override void Start()
+        string Geral() => $"×{RegrasDoBestiario.MultiplicadorGeral(catalogo.Bestiario, Progresso.TodasAsDerrotas):0.##}";
+
+        protected override void PreencherCartao(int i, Cartao c)
         {
-            int n = catalogo.Monstros.Count + 1;
-            textos = new Text[n]; detalhes = new Text[n]; barras = new Barra[n];
-            base.Start();
-        }
-
-        protected override void MontarLinha(int i, RectTransform linha)
-        {
-            textos[i] = Texto(linha, 24, 10, 26, i == 0 ? KitDeInterface.Verde : KitDeInterface.Dourado, 900, true);
-            if (i == 0) return;
-            barras[i] = Barra(linha, 24, 52, 360, KitDeInterface.Azul);
-            detalhes[i] = Texto(linha, 400, 46, 20, KitDeInterface.TextoClaro, 560);
-        }
-
-        protected override void AtualizarLinha(int i)
-        {
-            var p = catalogo.Bestiario;
+            c.Acao(null, false);
             if (i == 0)
             {
-                textos[0].text = $"Bônus geral de dano: ×{RegrasDoBestiario.MultiplicadorGeral(p, Progresso.TodasAsDerrotas):0.##}";
+                c.Titulo("BÔNUS GERAL");
+                c.Valor($"Todo o dano: {Geral()}");
+                c.BarraDoMarco(-1, "");
+                c.ProximoNeutro($"{Progresso.TodasAsDerrotas} monstros derrotados");
                 return;
             }
-
+            var p = catalogo.Bestiario;
             var m = catalogo.Monstros[i - 1];
             int derrotas = Progresso.Derrotas(m.Id);
             long proximo = RegrasDoBestiario.ProximoMarco(p, derrotas);
             long anterior = derrotas < p.PrimeiroMarco ? 0 : proximo / p.FatorEntreMarcos;
-            textos[i].text = $"{m.Nome}   {derrotas} derrotados   contra ele: ×{RegrasDoBestiario.MultiplicadorContraTipo(p, derrotas):0.##}";
-            barras[i].Definir((float)(derrotas - anterior) / (proximo - anterior));
-            detalhes[i].text = $"próximo marco: {proximo}   drop: {m.NomeDoMaterial}";
+            c.Titulo(m.Nome.ToUpperInvariant(), $"· {derrotas} derrotados");
+            c.Valor($"Contra ele: ×{RegrasDoBestiario.MultiplicadorContraTipo(p, derrotas):0.##}");
+            c.BarraDoMarco((float)(derrotas - anterior) / (proximo - anterior), $"marco em {proximo}");
+            c.ProximoNeutro($"Drop: {m.NomeDoMaterial}");
+        }
+
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            d.Custo(null);
+            d.Acao(null, false);
+            if (i == 0)
+            {
+                d.Nome("BESTIÁRIO", "Cada monstro derrotado conta. Marcos de derrotas aumentam o dano contra aquele tipo e o dano geral.");
+                d.Atual("Bônus geral", $"Todo o dano: {Geral()}");
+                d.Proximo("Derrotas", $"{Progresso.TodasAsDerrotas} no total");
+                return;
+            }
+            var p = catalogo.Bestiario;
+            var m = catalogo.Monstros[i - 1];
+            int derrotas = Progresso.Derrotas(m.Id);
+            long proximo = RegrasDoBestiario.ProximoMarco(p, derrotas);
+            d.Nome(m.Nome.ToUpperInvariant(), $"Deixa cair {m.NomeDoMaterial}.");
+            d.Atual("Efeito Atual", $"{derrotas} derrotados: ×{RegrasDoBestiario.MultiplicadorContraTipo(p, derrotas):0.##} contra ele");
+            d.Proximo("Próximo marco", $"{proximo} derrotas: ×{RegrasDoBestiario.MultiplicadorContraTipo(p, (int)proximo):0.##}");
         }
     }
 }

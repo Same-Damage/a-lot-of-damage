@@ -166,5 +166,24 @@ namespace ALotOfDamage.Testes
             var r = RegrasDeUpgrade.Comprar(Chance(), 40, 1e12, RegrasDeUpgrade.Maximo);
             Assert.AreEqual(46, r.NovoNivel);
         }
+    
+        [Test]
+        public void Botao_de_quantidade_gira_entre_x1_x10_e_maximo()
+        {
+            Assert.AreEqual(10, RegrasDeUpgrade.ProximaQuantidade(1));
+            Assert.AreEqual(RegrasDeUpgrade.Maximo, RegrasDeUpgrade.ProximaQuantidade(10));
+            Assert.AreEqual(1, RegrasDeUpgrade.ProximaQuantidade(RegrasDeUpgrade.Maximo));
+            Assert.AreEqual("Máx", RegrasDeUpgrade.TextoDaQuantidade(RegrasDeUpgrade.Maximo));
+            Assert.AreEqual("x10", RegrasDeUpgrade.TextoDaQuantidade(10));
+        }
+
+        [Test]
+        public void Compra_maxima_mostra_ao_menos_um_nivel()
+        {
+            var d = new DefinicaoDeUpgrade { CustoBase = 10, CrescimentoDoCusto = 2 };
+            Assert.AreEqual(1, RegrasDeUpgrade.NiveisDaCompra(d, 1, 0, RegrasDeUpgrade.Maximo));
+            Assert.AreEqual(3, RegrasDeUpgrade.NiveisDaCompra(d, 1, 70, RegrasDeUpgrade.Maximo));   // 10 + 20 + 40
+            Assert.AreEqual(10, RegrasDeUpgrade.NiveisDaCompra(d, 1, 0, 10));
+        }
     }
 }

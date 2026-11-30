@@ -74,7 +74,7 @@ namespace ALotOfDamage.UI
             rotuloDoAuto.text = "Auto";
         }
 
-        static Color[] PaletaDaBarra()
+        internal static Color[] PaletaDaBarra()
         {
             var p = new Color[Tons.Quantidade];
             p[Tons.Contorno] = SpriteDeDesenho.Hex(0x120907);
