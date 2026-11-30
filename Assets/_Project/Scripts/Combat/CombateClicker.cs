@@ -79,6 +79,13 @@ namespace ALotOfDamage.Combat
         PersonagemVisual heroi;
         PreferenciaDeCombate preferencia;
         CombateDeHabilidades habilidades;
+        RecursoDeCombate recurso;
+        VidaDoHeroi vidaDoHeroi;             // null na luta da guilda
+        CombateDeHabilidades doFollower;     // null sem follower
+        System.Collections.Generic.IReadOnlyList<DefinicaoDeHabilidade> habilidadesDoFollower;
+        int recursoMostrado = -1;
+        double vidaDoHeroiMostrada = -1;
+        bool derrota;
         bool afk;
         float proximaHabilidadeAutomatica;
         int golpesDados;   // faz as vezes do combo nas passivas de fúria e perfuração
@@ -110,7 +117,8 @@ namespace ALotOfDamage.Combat
             limitador = new LimitadorDeCliques(cliquesPorSegundoMaximo);
             atributos = calcularAtributos.Executar(Tipo);
             hud = new HudDaBatalha(Fugir, PedirUltimate);
-            habilidades = new CombateDeHabilidades(RegrasDasHabilidades.Da(atributos.Classe));
+            recurso = new RecursoDeCombate(RegrasDoRecurso.DaClasse(atributos.Classe?.Id));
+            habilidades = new CombateDeHabilidades(RegrasDasHabilidades.Da(atributos.Classe), recurso);
             afk = preferencia.Automatico;
             feedback = gameObject.AddComponent<FeedbackDoGolpe>();
             feedback.alvo = visualDoInimigo;
@@ -126,8 +134,23 @@ namespace ALotOfDamage.Combat
                     nomes[i] = lista[i].Nome;
                     icones[i] = IconeDa(lista[i].Tipo);
                 }
-                hud.Habilidades(nomes, icones, UsarHabilidade, AlternarAfk);
-                hud.Afk(afk);
+                string[] nomesDoFollower = null;
+                IconeDoHud[] iconesDoFollower = null;
+                if (atributos.Follower != null)
+                {
+                    habilidadesDoFollower = RegrasDasHabilidades.DoFollower(atributos.Follower.Familia);
+                    doFollower = new CombateDeHabilidades(habilidadesDoFollower);
+                    nomesDoFollower = new string[habilidadesDoFollower.Count];
+                    iconesDoFollower = new IconeDoHud[nomesDoFollower.Length];
+                    for (int i = 0; i < nomesDoFollower.Length; i++)
+                    {
+                        nomesDoFollower[i] = habilidadesDoFollower[i].Nome;
+                        iconesDoFollower[i] = IconeDa(habilidadesDoFollower[i].Tipo);
+                    }
+                }
+                vidaDoHeroi = new VidaDoHeroi(RegrasDaVidaDoHeroi.Maxima(atributos.DanoDoClick, atributos.DanoAutomatico));
+                hud.Habilidades(nomes, icones, UsarHabilidade, nomesDoFollower, iconesDoFollower, UsarDoFollower, CorDoRecurso(recurso.Tipo), AlternarAfk);
+                hud.Barra.Auto(afk);
                 hud.PontoFraco(false);
             }
             NovoInimigo();
@@ -143,17 +166,11 @@ namespace ALotOfDamage.Combat
             }
         }
 
-        static IconeDoHud IconeDa(TipoDeHabilidade tipo)
-        {
-            switch (tipo)
-            {
-                case TipoDeHabilidade.ReforcoDeDano: return IconeDoHud.Upgrades;
-                case TipoDeHabilidade.Critico: return IconeDoHud.Ascensao;
-                case TipoDeHabilidade.GolpeDuplo: return IconeDoHud.Arena;
-                case TipoDeHabilidade.Veneno: return IconeDoHud.Alquimia;
-                default: return IconeDoHud.Espada;
-            }
-        }
+        static Color CorDoRecurso(TipoDeRecurso tipo) =>
+            tipo == TipoDeRecurso.Mana ? new Color(0.2f, 0.45f, 0.95f) :
+            tipo == TipoDeRecurso.Energia ? new Color(1f, 0.6f, 0.1f) : new Color(0.95f, 0.35f, 0.05f);
+
+        static IconeDoHud IconeDa(TipoDeHabilidade tipo) => IconesDoHud.DaHabilidade(tipo);
 
         void NovoInimigo()
         {
@@ -183,7 +200,7 @@ namespace ALotOfDamage.Combat
             if (enviando) return;
             if (voltarEm > 0)
             {
-                if (Time.unscaledTime >= voltarEm) encontro.Encerrar(true);
+                if (Time.unscaledTime >= voltarEm) encontro.Encerrar(!derrota);
                 return;
             }
 
@@ -206,6 +223,7 @@ namespace ALotOfDamage.Combat
                 {
                     if (heroi) heroi.Golpear(1.2f);
                     habilidades.Carregar(cargaDaUltimatePorAtaque);
+                    recurso.AoAtacar();
                     GolpeDoHeroi(atributos.DanoAutomatico + atributos.DanoDoClick, TipoDeGolpe.Automatico, Color.white, 36);
                 }
             }
@@ -222,13 +240,18 @@ namespace ALotOfDamage.Combat
                 }
             }
 
-            // o inimigo também ataca de tempos em tempos: só animação, o herói não perde nada
+            // o inimigo ataca de tempos em tempos e, fora da luta da guilda, tira vida do herói
             timerAtaqueDoInimigo += Time.deltaTime;
             if (timerAtaqueDoInimigo >= ataqueDoInimigoACada)
             {
                 timerAtaqueDoInimigo = 0;
                 if (modeloDoInimigo) modeloDoInimigo.Atacar();
                 if (heroi) heroi.LevarDano();
+                if (vidaDoHeroi != null)
+                {
+                    recurso.AoLevarDano();
+                    if (vidaDoHeroi.LevarGolpe(inimigo.Chefe)) { HeroiCaiu(); return; }
+                }
             }
 
             if (luta == null) AtualizarHabilidades(teclado);
@@ -236,11 +259,17 @@ namespace ALotOfDamage.Combat
             AtualizarOuro();
         }
 
-        // Teclas 1 a 3, T para o AFK e Espaço para o ultimate; no controle, X, A, B, Select e Y
+        // Teclas 1 a 3, 4 ou Espaço para o ultimate, Z e X para o follower e T para o Auto;
+        // no controle, X, A, B, Y para o ultimate, LB e RB para o follower e Select para o Auto
         void AtualizarHabilidades(Keyboard teclado)
         {
             double veneno = habilidades.Avancar(Time.deltaTime);
             if (veneno > 0) Acertar(atributos.DanoDoClick * veneno, TipoDeGolpe.Follower, CorDoPreventivo, 30);
+            if (doFollower != null)
+            {
+                double brasas = doFollower.Avancar(Time.deltaTime);
+                if (brasas > 0) Acertar(atributos.DanoDoFollower * brasas, TipoDeGolpe.Follower, CorDoFollower, 28);
+            }
 
             var controle = Gamepad.current;
             if (teclado != null)
@@ -248,6 +277,9 @@ namespace ALotOfDamage.Combat
                 if (teclado.digit1Key.wasPressedThisFrame) UsarHabilidade(0);
                 if (teclado.digit2Key.wasPressedThisFrame) UsarHabilidade(1);
                 if (teclado.digit3Key.wasPressedThisFrame) UsarHabilidade(2);
+                if (teclado.digit4Key.wasPressedThisFrame) PedirUltimate();
+                if (teclado.zKey.wasPressedThisFrame) UsarDoFollower(0);
+                if (teclado.xKey.wasPressedThisFrame) UsarDoFollower(1);
                 if (teclado.tKey.wasPressedThisFrame) AlternarAfk();
                 if (teclado.spaceKey.wasPressedThisFrame) PedirUltimate();
             }
@@ -256,6 +288,8 @@ namespace ALotOfDamage.Combat
                 if (controle.buttonWest.wasPressedThisFrame) UsarHabilidade(0);
                 if (controle.buttonSouth.wasPressedThisFrame) UsarHabilidade(1);
                 if (controle.buttonEast.wasPressedThisFrame) UsarHabilidade(2);
+                if (controle.leftShoulder.wasPressedThisFrame) UsarDoFollower(0);
+                if (controle.rightShoulder.wasPressedThisFrame) UsarDoFollower(1);
                 if (controle.selectButton.wasPressedThisFrame) AlternarAfk();
                 if (controle.buttonNorth.wasPressedThisFrame) PedirUltimate();
             }
@@ -264,11 +298,11 @@ namespace ALotOfDamage.Combat
             {
                 if (habilidades.Ultimate >= CombateDeHabilidades.UltimateCheia) PedirUltimate();
                 else UsarHabilidade(habilidades.PrimeiraPronta());
+                if (doFollower != null) UsarDoFollower(doFollower.PrimeiraPronta());
                 proximaHabilidadeAutomatica = Time.time + intervaloDoAutomatico;
             }
 
-            for (int i = 0; i < habilidades.Quantidade; i++) hud.Recarga(i, habilidades.FracaoDaRecarga(i));
-            hud.Ultimate(habilidades.Ultimate);
+            AtualizarBarra();
         }
 
         void UsarHabilidade(int i)
@@ -280,26 +314,81 @@ namespace ALotOfDamage.Combat
             if (golpe > 0) GolpeDoHeroi(atributos.DanoDoClick * golpe, TipoDeGolpe.PontoFraco, CorDoClick, 60);
         }
 
+        void AtualizarBarra()
+        {
+            var barra = hud.Barra;
+            var lista = RegrasDasHabilidades.Da(atributos.Classe);
+            for (int i = 0; i < habilidades.Quantidade; i++) barra.Recarga(i, habilidades.FracaoDaRecarga(i), recurso.Pode(lista[i].Custo));
+            barra.Ultimate(habilidades.Ultimate);
+            if (doFollower != null)
+                for (int i = 0; i < doFollower.Quantidade; i++)
+                {
+                    float f = doFollower.FracaoDaRecarga(i);
+                    barra.RecargaDoFollower(i, f, f * habilidadesDoFollower[i].Recarga);
+                }
+            int r = (int)recurso.Atual;
+            if (r != recursoMostrado)
+            {
+                recursoMostrado = r;
+                barra.Recurso(recurso.Atual, RecursoDeCombate.Maximo, r.ToString());
+            }
+            if (vidaDoHeroi.Atual != vidaDoHeroiMostrada)
+            {
+                vidaDoHeroiMostrada = vidaDoHeroi.Atual;
+                barra.Vida(vidaDoHeroi.Atual, vidaDoHeroi.Maxima, FormatadorDeNumeros.Formatar(vidaDoHeroi.Atual));
+            }
+        }
+
+        // Z e X: habilidades do follower ativo, sem custo
+        void UsarDoFollower(int i)
+        {
+            if (doFollower == null || voltarEm >= 0 || enviando || !doFollower.Usar(i, out double golpe)) return;
+            hud.Faixa.Mostrar(habilidadesDoFollower[i].Nome.ToUpperInvariant());
+            if (modeloDoFollower) modeloDoFollower.Atacar();
+            if (golpe > 0)
+            {
+                if (modeloDoInimigo) modeloDoInimigo.LevarDano();
+                Acertar(atributos.DanoDoFollower * golpe, TipoDeGolpe.Follower, CorDoFollower, 48);
+            }
+        }
+
+        // Cair não tira nada: volta ao mapa sem a recompensa; na cena aberta direto, recomeça a luta
+        void HeroiCaiu()
+        {
+            if (!EmEncontro)
+            {
+                hud.Faixa.Mostrar("DERROTA!");
+                vidaDoHeroi.Restaurar();
+                NovoInimigo();
+                return;
+            }
+            derrota = true;
+            hud.PodeFugir(false);
+            hud.Faixa.Fixar("DERROTA!  Voltando ao mapa...");
+            voltarEm = Time.unscaledTime + 1.8f;
+        }
+
         void AlternarAfk()
         {
             afk = !afk;
             preferencia.Guardar(afk);
-            hud.Afk(afk);
+            hud.Barra?.Auto(afk);
         }
 
         // Golpe do herói: passiva da classe, efeitos ativos, crítico e golpe duplo
         void GolpeDoHeroi(double dano, TipoDeGolpe tipo, Color cor, int tamanho)
         {
             golpesDados++;
-            dano *= RegrasDePersonagem.MultiplicadorDaClasse(atributos.Classe, golpesDados) * habilidades.MultiplicadorDeDano;
-            if (Random.value < atributos.ChanceCritica + habilidades.CriticoExtra)
+            dano *= RegrasDePersonagem.MultiplicadorDaClasse(atributos.Classe, golpesDados) * habilidades.MultiplicadorDeDano
+                * (doFollower?.MultiplicadorDeDano ?? 1);
+            if (Random.value < atributos.ChanceCritica + habilidades.CriticoExtra + (doFollower?.CriticoExtra ?? 0))
             {
                 dano *= multiplicadorCritico;
                 tipo = TipoDeGolpe.Critico;
                 cor = CorDoCritico;
                 tamanho += 14;
             }
-            bool duplo = RegrasDePersonagem.GolpeDuplo(atributos.Classe, Random.value) || Random.value < habilidades.ChanceDeGolpeDuplo;
+            bool duplo = RegrasDePersonagem.GolpeDuplo(atributos.Classe, Random.value) || Random.value < habilidades.ChanceDeGolpeDuplo + (doFollower?.ChanceDeGolpeDuplo ?? 0);
             if (modeloDoInimigo) modeloDoInimigo.LevarDano();
             Acertar(dano, tipo, cor, tamanho);
             if (duplo) Acertar(dano, tipo, cor, tamanho - 6);
