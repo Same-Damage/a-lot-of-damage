@@ -14,6 +14,7 @@ namespace ALotOfDamage.UI
         protected override string Titulo => "Mapas (teste)";
         protected override Key Tecla => Key.F1;
         protected override IconeDoHud Icone => IconeDoHud.Expedicoes;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Mundo;
         protected override int Ordem => 99;
         protected override int Linhas => viajar.Regioes.Count;
         protected override float AlturaDaLinha => 70;

@@ -120,7 +120,10 @@ namespace ALotOfDamage.World
 
         void Update()
         {
-            if (!jogador) return;
+            // o menu de pausa ocupa a tela inteira: o mini mapa some enquanto ele está aberto
+            bool visivel = !JanelaDoJogo.MenuAberto;
+            if (painel.gameObject.activeSelf != visivel) painel.gameObject.SetActive(visivel);
+            if (!visivel || !jogador) return;
             if (!fundoPronto) MontarFundo();
             var k = KitDeInterface.Teclado;
             if (k != null && k.tabKey.wasPressedThisFrame) Alternar();

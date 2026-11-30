@@ -47,7 +47,7 @@ namespace ALotOfDamage.World
 
             var d = jogador.position - transform.position;
             d.y = 0;
-            bool agora = d.magnitude <= distanciaParaFalar;
+            bool agora = d.magnitude <= distanciaParaFalar && !JanelaDoJogo.MenuAberto;
             if (agora != perto)
             {
                 perto = agora;

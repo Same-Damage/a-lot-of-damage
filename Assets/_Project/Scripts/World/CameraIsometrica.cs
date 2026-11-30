@@ -40,6 +40,7 @@ namespace ALotOfDamage.World
         Vector3 velocidade;
         float rotacaoAlvo, velocidadeDoGiro, distanciaAlvo, velocidadeDoZoom, salvarZoomEm = -1;
         CameraDoJogador salvo;
+        RectTransform botoes;
 
         [Inject]
         public void Construir(CameraDoJogador salvo) => this.salvo = salvo;
@@ -80,7 +81,11 @@ namespace ALotOfDamage.World
 
         void CriarBotoes()
         {
-            var canvas = KitDeInterface.Canvas();
+            // os botões ficam num grupo, que some com o menu de pausa aberto
+            var raiz = KitDeInterface.Canvas();
+            botoes = KitDeInterface.Novo("Botões da câmera", raiz);
+            KitDeInterface.Esticar(botoes);
+            var canvas = botoes;
             var mais = KitDeInterface.Botao("Aproximar", canvas, "+", () => Aproximar(1), 34);
             KitDeInterface.Ancorar((RectTransform)mais.transform, new Vector2(1, 0.5f), new Vector2(-70, 20), new Vector2(64, 64));
             var menos = KitDeInterface.Botao("Afastar", canvas, "−", () => Aproximar(-1), 34);
@@ -97,6 +102,7 @@ namespace ALotOfDamage.World
             var k = KitDeInterface.Teclado;
             var g = Gamepad.current;
             if (JanelaDoJogo.MenuAberto) { k = null; g = null; }   // Q/E trocam a categoria do menu
+            if (botoes && botoes.gameObject.activeSelf == JanelaDoJogo.MenuAberto) botoes.gameObject.SetActive(!JanelaDoJogo.MenuAberto);
             if ((k != null && k.qKey.wasPressedThisFrame) || (g != null && g.leftShoulder.wasPressedThisFrame)) Girar(-1);
             if ((k != null && k.eKey.wasPressedThisFrame) || (g != null && g.rightShoulder.wasPressedThisFrame)) Girar(1);
             if (g != null && g.dpad.up.wasPressedThisFrame) Aproximar(1);
