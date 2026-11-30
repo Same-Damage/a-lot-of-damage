@@ -13,6 +13,7 @@ namespace ALotOfDamage.UI
         protected override Key Tecla => Key.T;
         protected override IconeDoHud Icone => IconeDoHud.Taverna;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Taverna;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Companheiros;
         protected override int Ordem => 8;
         protected override int Linhas => catalogo.Predios.Count + 1;
         protected override float AlturaDaLinha => 84;

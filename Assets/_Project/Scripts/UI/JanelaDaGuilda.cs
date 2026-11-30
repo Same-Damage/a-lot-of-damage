@@ -16,6 +16,7 @@ namespace ALotOfDamage.UI
 
         protected override string Titulo => "Guilda";
         protected override Key Tecla => Key.N;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Mundo;
         protected override int Ordem => 11;
         protected override IconeDoHud Icone => IconeDoHud.Guilda;
         protected override int Linhas => 0;

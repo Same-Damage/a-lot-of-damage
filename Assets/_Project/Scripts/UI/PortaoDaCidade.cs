@@ -21,7 +21,7 @@ namespace ALotOfDamage.UI
             this.liberacao = liberacao;
         }
 
-        void Start() => botao = MenuDoMapa.DoCanvas(KitDeInterface.Canvas()).Adicionar(Ordem, IconeDoHud.Cidade, "Cidade", null, portao.IrParaCidade);
+        void Start() => botao = MenuDoMapa.DoCanvas(KitDeInterface.Canvas()).Adicionar(CategoriaDoMenu.Mundo, Ordem, IconeDoHud.Cidade, "Cidade", null, portao.IrParaCidade, false);
 
         void Update()
         {

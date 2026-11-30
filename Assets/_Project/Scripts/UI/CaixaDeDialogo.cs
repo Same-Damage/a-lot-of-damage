@@ -46,6 +46,15 @@ namespace ALotOfDamage.UI
 
         void Update()
         {
+            // com menu ou janela aberta a fala espera escondida, para não ficar por cima nem avançar com o Enter de outra coisa
+            bool ocupada = JanelaDoJogo.InterfaceOcupada;
+            if (cena != null && caixa.gameObject.activeSelf == ocupada)
+            {
+                caixa.gameObject.SetActive(!ocupada);
+                if (!ocupada) caixa.SetAsLastSibling();
+            }
+            if (ocupada) return;
+
             if (cena == null)
             {
                 if (proxima == null || Time.unscaledTime < proximaConsulta) return;

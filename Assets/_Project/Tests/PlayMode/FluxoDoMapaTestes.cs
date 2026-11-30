@@ -195,19 +195,26 @@ namespace ALotOfDamage.Testes
             LogAssert.NoUnexpectedReceived();
         }
 
-        // O HUD fica limpo: só os principais à vista, os outros atrás do Menu
+        // O HUD fica limpo: só os botões Herói e Mundo à vista, os sistemas dentro do menu
         [UnityTest]
-        public IEnumerator Menu_mostra_os_outros_icones_so_quando_aberto()
+        public IEnumerator Menu_fechado_mostra_so_heroi_e_mundo()
         {
             yield return Carregar(FluxoDeEncontro.CenaDoMapa);
             yield return LiberarTodosOsSistemas();
             var menu = Object.FindAnyObjectByType<MenuDoMapa>();
-            int fechado = menu.GetComponentsInChildren<UnityEngine.UI.Button>().Length;
-            Assert.AreEqual(MenuDoMapa.Principais + 1, fechado);
+            Assert.AreEqual(2, menu.GetComponentsInChildren<UnityEngine.UI.Button>().Length);
+            Assert.AreEqual(Object.FindObjectsByType<JanelaDoJogo>().Length + 1, menu.Sistemas);   // mais o portão da cidade
 
-            menu.Alternar();
+            menu.Abrir(CategoriaDoMenu.Mundo);
             yield return null;
-            Assert.AreEqual(Object.FindObjectsByType<JanelaDoJogo>().Length + 2, menu.GetComponentsInChildren<UnityEngine.UI.Button>().Length);   // mais o Menu e o portão da cidade
+            Assert.IsTrue(menu.Aberto);
+            Assert.IsTrue(JanelaDoJogo.MenuAberto);
+            Assert.AreEqual(CategoriaDoMenu.Mundo, menu.Categoria);
+
+            menu.Alternar(CategoriaDoMenu.Mundo);
+            yield return null;
+            Assert.IsFalse(menu.Aberto);
+            Assert.IsFalse(JanelaDoJogo.MenuAberto);
         }
 
         [UnityTest]

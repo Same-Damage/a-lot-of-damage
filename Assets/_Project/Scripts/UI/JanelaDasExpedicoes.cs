@@ -15,6 +15,7 @@ namespace ALotOfDamage.UI
         protected override Key Tecla => Key.X;   // Q e E giram a câmera
         protected override IconeDoHud Icone => IconeDoHud.Expedicoes;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Expedicoes;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Companheiros;
         protected override int Ordem => 9;
         protected override int Linhas => catalogo.VagasDeExpedicao + 1;
         protected override float AlturaDaLinha => 96;

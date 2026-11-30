@@ -15,6 +15,7 @@ namespace ALotOfDamage.UI
 
         protected override string Titulo => "Arena";
         protected override Key Tecla => Key.V;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Mundo;
         protected override int Ordem => 12;
         protected override IconeDoHud Icone => IconeDoHud.Arena;
         protected override int Linhas => 0;
