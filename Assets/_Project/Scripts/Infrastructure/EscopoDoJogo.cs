@@ -80,6 +80,7 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ColetarRecompensaAfk>(Lifetime.Singleton);
             builder.Register<ListarPendencias>(Lifetime.Singleton);
             builder.Register<EscolhaDeHeroi>(Lifetime.Singleton);
+            builder.Register<GiroDaCamera>(Lifetime.Singleton);
             builder.Register<SincronizarProgresso>(Lifetime.Singleton);
             builder.Register<GuildaDoJogador>(Lifetime.Singleton);
             builder.Register<ArenaDoJogador>(Lifetime.Singleton);

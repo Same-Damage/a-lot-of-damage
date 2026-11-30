@@ -18,6 +18,7 @@ namespace ALotOfDamage.World
         public Camera camera_;
         public Transform jogador;
         public Material materialBase;          // URP Lit
+        public Material materialDosSprites;    // URP Lit com recorte por alfa
         public Material materialDoMar;     // URP Unlit
         public Material materialDasParticulas; // URP Particles Unlit, transparente aditivo
         public ParametrosDaIlha ilha = new ParametrosDaIlha();
@@ -25,6 +26,11 @@ namespace ALotOfDamage.World
         ConsultarCampanha consultarCampanha;
         readonly List<Object> criados = new List<Object>();
         Material mar;
+        SpritesDoCenario sprites;
+        CameraIsometrica iso;
+        int passo;
+        float proximoPasso, giroAplicado = float.NaN;
+        const float SegundosPorPasso = 0.35f;
         Vector2 ondulacao;
         Transform particulas;
 
@@ -54,6 +60,23 @@ namespace ALotOfDamage.World
                 mar.mainTextureOffset = ondulacao;
             }
             if (particulas && jogador) particulas.position = jogador.position;
+            if (sprites != null) Balancar();
+        }
+
+        // Reescreve os sprites quando o vento passa para o próximo passo ou a câmera gira
+        void Balancar()
+        {
+            float giro = iso ? iso.rotacao : 0;
+            bool virou = giro != giroAplicado;
+            if (Time.time >= proximoPasso)
+            {
+                proximoPasso = Time.time + SegundosPorPasso;
+                passo = (passo + 1) % RegrasDoSprite.PassosDoVento;
+            }
+            else if (!virou) return;
+            giroAplicado = giro;
+            var olhar = iso ? iso.Orientacao : Quaternion.identity;
+            sprites.Posicionar(passo, transform.InverseTransformDirection(olhar * Vector3.right), transform.InverseTransformDirection(olhar * Vector3.up));
         }
 
         void OnDestroy()
@@ -74,15 +97,10 @@ namespace ALotOfDamage.World
 
         static Color Cor(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
-        Material NovoMaterial(Color cor, float brilhoProprio = 0)
+        Material NovoMaterial(Color cor)
         {
             var m = new Material(materialBase) { color = cor };
             m.SetFloat("_Smoothness", 0.08f);
-            if (brilhoProprio > 0)
-            {
-                m.EnableKeyword("_EMISSION");
-                m.SetColor("_EmissionColor", cor * brilhoProprio);
-            }
             criados.Add(m);
             return m;
         }
@@ -98,7 +116,10 @@ namespace ALotOfDamage.World
             var chao = NovoMaterial(Color.white);
             chao.mainTexture = TexturaDoChao(v, semente);
             criados.Add(chao.mainTexture);
-            GetComponent<MeshRenderer>().sharedMaterials = new[] { chao, NovoMaterial(Cor(v.CorDaAreia)) };
+            var areia = NovoMaterial(Color.white);
+            areia.mainTexture = TexturaDeGrao(Cor(v.CorDaAreia), 256, semente + 1);
+            criados.Add(areia.mainTexture);
+            GetComponent<MeshRenderer>().sharedMaterials = new[] { chao, areia };
         }
 
         void MontarObjetos(VisualDaRegiao v, int semente)
@@ -108,29 +129,50 @@ namespace ALotOfDamage.World
                 livres.Add(new AreaLivre(inimigo.transform.position.x, inimigo.transform.position.z, 3.5f));
 
             var itens = RegrasDoCenario.Espalhar(ilha, v, semente, livres);
-            var malhas = new Malhas(ModelosDoCenario.Partes);
+            var cam = camera_ ? camera_ : Camera.main;
+            iso = cam ? cam.GetComponent<CameraIsometrica>() : null;
+            sprites = new SpritesDoCenario(v);
             var obstaculos = new GameObject("Obstaculos").transform;
             obstaculos.SetParent(transform, false);
             foreach (var item in itens)
             {
-                ModelosDoCenario.Adicionar(malhas, item, semente);
+                sprites.Adicionar(item, semente);
                 if (RegrasDoCenario.Bloqueia(item.Tipo) && item.X * item.X + item.Z * item.Z < ilha.RaioAndavel * ilha.RaioAndavel)
                     CriarObstaculo(obstaculos, item);
             }
 
-            var malha = malhas.Criar("Objetos do Cenario");
+            var malha = sprites.Criar();
             criados.Add(malha);
-            var go = new GameObject("Objetos do Cenario", typeof(MeshFilter), typeof(MeshRenderer));
-            go.transform.SetParent(transform, false);
-            go.GetComponent<MeshFilter>().sharedMesh = malha;
-            go.GetComponent<MeshRenderer>().sharedMaterials = new[]
+            criados.Add(sprites.Atlas);
+            var folhas = new Material(materialDosSprites ? materialDosSprites : materialBase) { mainTexture = sprites.Atlas };
+            criados.Add(folhas);
+            var sp = new GameObject("Sprites do Cenario", typeof(MeshFilter), typeof(MeshRenderer));
+            sp.transform.SetParent(transform, false);
+            sp.GetComponent<MeshFilter>().sharedMesh = malha;
+            Balancar();
+            var r = sp.GetComponent<MeshRenderer>();
+            r.sharedMaterial = folhas;
+            r.receiveShadows = false;
+        }
+
+        // Grão em pixel art: quatro tons em volta da cor, em manchas, sem filtro; ladrilha sem emenda
+        static Texture2D TexturaDeGrao(Color cor, int n, int semente)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
+            var px = new Color[n * n];
+            float[] tons = { 0.84f, 0.94f, 1f, 1.08f };
+            int camada = semente % 1000;
+            for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
             {
-                NovoMaterial(Cor(v.CorDaFolhagem)),
-                NovoMaterial(Cor(v.CorDoTronco)),
-                NovoMaterial(Cor(v.CorDaRocha)),
-                NovoMaterial(Cor(v.CorDoCristal), 1.1f),
-                NovoMaterial(Cor(v.CorDaGrama) * 1.15f),
-            };
+                float v = RuidoSuave(x * 4f / n, y * 4f / n, 4, camada) * 0.55f + Ruido.Valor(x + camada, y) * 0.45f;
+                var c = cor * tons[Mathf.Clamp((int)(v * tons.Length), 0, tons.Length - 1)];
+                c.a = 1;
+                px[y * n + x] = c;
+            }
+            t.SetPixels(px);
+            t.Apply(true);
+            return t;
         }
 
         static void CriarObstaculo(Transform pai, ItemDoCenario item)
@@ -242,7 +284,8 @@ namespace ALotOfDamage.World
             criados.Add(malha);
 
             mar = new Material(materialDoMar) { color = Cor(v.CorDoMar), mainTexture = TexturaDaOndulacao() };
-            mar.mainTextureScale = new Vector2(40, 40);
+            // mesma densidade de pixels do resto do cenário
+            mar.mainTextureScale = Vector2.one * (lado * 2 * SpritesDoCenario.PixelsPorMetro / 64);
             criados.Add(mar);
             criados.Add(mar.mainTexture);
 
@@ -268,8 +311,7 @@ namespace ALotOfDamage.World
             {
                 float manchas = RuidoSuave(x * 3f / n, y * 3f / n, 3, camada);
                 float clareira = RuidoSuave(x * 3f / n, y * 3f / n, 3, camada + 5);
-                // pixels de 2x2 para o grão ficar visível de longe
-                float grao = Ruido.Valor(x / 2 + camada, y / 2);
+                float grao = Ruido.Valor(x + camada, y);
                 float tom = manchas * 0.6f + grao * 0.4f;
                 var c = tom < 0.38f ? grama * 0.86f : tom > 0.62f ? grama * 1.1f : grama;
                 if (clareira > 0.72f)
@@ -285,11 +327,11 @@ namespace ALotOfDamage.World
             return t;
         }
 
-        // Ruído suave que se repete nas bordas, para a textura ladrilhar sem emenda
+        // Água em pixel art: ruído suave que ladrilha sem emenda, em três tons e sem filtro
         static Texture2D TexturaDaOndulacao()
         {
-            const int n = 128;
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+            const int n = 64;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Point };
             var px = new Color[n * n];
             for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
@@ -301,7 +343,7 @@ namespace ALotOfDamage.World
                     total += peso;
                 }
                 v /= total;
-                float claro = Mathf.SmoothStep(0.25f, 0.75f, v);
+                float claro = v < 0.45f ? 0 : v < 0.6f ? 0.45f : 1;
                 px[y * n + x] = Color.Lerp(new Color(0.72f, 0.76f, 0.86f), Color.white, claro);
             }
             t.SetPixels(px);

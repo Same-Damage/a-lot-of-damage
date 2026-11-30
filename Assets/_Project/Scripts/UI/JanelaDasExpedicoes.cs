@@ -12,7 +12,7 @@ namespace ALotOfDamage.UI
     public class JanelaDasExpedicoes : JanelaDoJogo
     {
         protected override string Titulo => "Expedições";
-        protected override Key Tecla => Key.E;
+        protected override Key Tecla => Key.X;   // Q e E giram a câmera
         protected override IconeDoHud Icone => IconeDoHud.Expedicoes;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Expedicoes;
         protected override int Ordem => 9;

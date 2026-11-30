@@ -18,6 +18,11 @@ namespace ALotOfDamage.Core
         // Modelo do herói no mapa e na batalha; só aparência, não muda a classe. Vazio = o padrão do jogo
         public string HeroiId { get; private set; } = "";
 
+        // Giro da câmera do mapa (graus em torno de y), escolhido com Q / E; vale em todas as cenas
+        public const float GiroPadraoDaCamera = 45f;
+        public float GiroDaCamera { get; private set; } = GiroPadraoDaCamera;
+        public void GirarCamera(float graus) => GiroDaCamera = ((graus % 360) + 360) % 360;
+
         public int Estagio { get; private set; } = 1;
 
         public long Almas { get; private set; }
@@ -329,7 +334,7 @@ namespace ALotOfDamage.Core
         // Cópia simples de tudo, para salvar em arquivo ou mandar ao servidor
         public DadosDoProgresso Exportar() => new DadosDoProgresso
         {
-            Ouro = Ouro, Vitorias = Vitorias, ClasseId = ClasseId, FollowerAtivoId = FollowerAtivoId, HeroiId = HeroiId,
+            Ouro = Ouro, Vitorias = Vitorias, ClasseId = ClasseId, FollowerAtivoId = FollowerAtivoId, HeroiId = HeroiId, GiroDaCamera = GiroDaCamera,
             Estagio = Estagio, VitoriasNoEstagio = VitoriasNoEstagio,
             Niveis = Pares(niveis), Materiais = Pares(materiais), Derrotas = Pares(derrotas),
             Inventario = new List<ItemDoJogador>(inventario), Equipados = new List<ItemDoJogador>(equipados.Values),
@@ -358,6 +363,7 @@ namespace ALotOfDamage.Core
             if (!string.IsNullOrEmpty(d.ClasseId)) p.ClasseId = d.ClasseId;
             if (!string.IsNullOrEmpty(d.FollowerAtivoId)) p.FollowerAtivoId = d.FollowerAtivoId;
             p.HeroiId = d.HeroiId ?? "";
+            p.GirarCamera(float.IsNaN(d.GiroDaCamera) || float.IsInfinity(d.GiroDaCamera) ? GiroPadraoDaCamera : d.GiroDaCamera);
             p.Estagio = Math.Max(1, d.Estagio);
             p.VitoriasNoEstagio = Math.Max(0, d.VitoriasNoEstagio);
             Preencher(p.niveis, d.Niveis);
@@ -485,6 +491,7 @@ namespace ALotOfDamage.Core
         public string ClasseId;
         public string FollowerAtivoId;
         public string HeroiId;
+        public float GiroDaCamera = Progresso.GiroPadraoDaCamera;
         public int Estagio = 1;
         public int VitoriasNoEstagio;
         public List<ParDeValor> Niveis = new List<ParDeValor>();

@@ -140,6 +140,41 @@ namespace ALotOfDamage.Testes
             Assert.Greater(repositorio.Carregar().Ouro, ouroAntes);
         }
 
+        // Regressão: a câmera voltava da batalha no giro padrão e começava longe do jogador
+        [UnityTest]
+        public IEnumerator Giro_da_camera_e_posicao_do_jogador_voltam_iguais_depois_da_batalha()
+        {
+            yield return Carregar(FluxoDeEncontro.CenaDoMapa);
+            var fluxo = EscopoDoJogo.Instancia.Container.Resolve<FluxoDeEncontro>();
+            var iso = Object.FindAnyObjectByType<CameraIsometrica>();
+            iso.Girar(1);
+            iso.Girar(1);
+            float giro = EscopoDoJogo.Instancia.Container.Resolve<GiroDaCamera>().Atual();
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            var jogador = GameObject.FindWithTag("Player");
+            var monstro = System.Array.Find(Object.FindObjectsByType<InimigoDoMapa>(FindObjectsSortMode.None), m => m.Tipo == "slime");
+            var antes = jogador.transform.position;
+            monstro.Enfrentar(Vantagem.Preventivo);
+            float limite = Time.realtimeSinceStartup + 30f;
+            while (fluxo.Ativo && Time.realtimeSinceStartup < limite) yield return null;
+            Assert.IsFalse(fluxo.Ativo, "a batalha não terminou sozinha em 30 s");
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(FluxoDeEncontro.CenaDoMapa, SceneManager.GetActiveScene().name);
+            iso = Object.FindAnyObjectByType<CameraIsometrica>();
+            Assert.AreEqual(giro, iso.rotacao, 0.01f, "a câmera voltou em outro giro");
+            Assert.AreEqual(giro, Camera.main.transform.eulerAngles.y, 0.5f);
+            jogador = GameObject.FindWithTag("Player");
+            var depois = jogador.transform.position;
+            Assert.Less(Vector2.Distance(new Vector2(antes.x, antes.z), new Vector2(depois.x, depois.z)), 0.5f, "o jogador não voltou ao ponto da batalha");
+            // a câmera já começa enquadrando o jogador (o centro da tela fica perto dele)
+            var cam = Camera.main.transform;
+            var centro = cam.position + cam.forward * iso.distancia;
+            Assert.Less(Vector2.Distance(new Vector2(centro.x, centro.z), new Vector2(depois.x, depois.z)), 5f, "a câmera começou longe do jogador");
+        }
+
         // Regressão: AtualizarConteudo chamava a si mesmo nas janelas de linhas (Upgrades, Forja, Bestiário),
         // estourando a pilha a cada atualização: FPS caía e a janela abria vazia
         [UnityTest]
