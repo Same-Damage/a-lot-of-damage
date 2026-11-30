@@ -1,5 +1,6 @@
 using ALotOfDamage.Core;
 using ALotOfDamage.Infrastructure;
+using ALotOfDamage.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -8,8 +9,8 @@ using VContainer;
 
 namespace ALotOfDamage.Combat
 {
-    // Combate clicker na arena: auto-ataque + click com combo + ponto fraco + ultimate,
-    // com a passiva e a ultimate da classe e o follower lutando junto.
+    // Combate na arena: ataque automático + três habilidades com recarga + ultimate, com a passiva da classe e o
+    // follower lutando junto. A luta da guilda ainda é por clique (combo e ponto fraco).
     // Lê input, chama as regras e os casos de uso, e entrega o resultado ao HUD e ao feedback.
     public class CombateClicker : MonoBehaviour
     {
@@ -37,6 +38,12 @@ namespace ALotOfDamage.Combat
         [Tooltip("Segundos entre os ataques do inimigo (só animação: o herói não perde vida)")]
         public float ataqueDoInimigoACada = 3f;
         public HeroisDaCena herois;
+
+        [Header("Habilidades")]
+        public float cargaDaUltimatePorAtaque = 6f;
+        public float cargaDaUltimatePorHabilidade = 8f;
+        [Tooltip("Com o AFK ligado, intervalo mínimo entre duas habilidades")]
+        public float intervaloDoAutomatico = 0.8f;
 
         static readonly Color CorDoClick = new Color(1f, 0.85f, 0.3f);
         static readonly Color CorDoPontoFraco = new Color(0.4f, 1f, 1f);
@@ -70,6 +77,11 @@ namespace ALotOfDamage.Combat
         LutaDaGuilda luta;      // null numa luta comum
 
         PersonagemVisual heroi;
+        PreferenciaDeCombate preferencia;
+        CombateDeHabilidades habilidades;
+        bool afk;
+        float proximaHabilidadeAutomatica;
+        int golpesDados;   // faz as vezes do combo nas passivas de fúria e perfuração
 
         bool EmEncontro => encontro.Ativo;
         string Tipo => EmEncontro ? encontro.TipoDoInimigo : null;
@@ -77,8 +89,9 @@ namespace ALotOfDamage.Combat
 
         [Inject]
         public void Construir(FluxoDeEncontro encontro, IRepositorioDeProgresso repositorio, CalcularAtributos calcularAtributos,
-            CalcularInimigo calcularInimigo, RegistrarVitoria registrarVitoria, GuildaDoJogador guilda, ICatalogo catalogo)
+            CalcularInimigo calcularInimigo, RegistrarVitoria registrarVitoria, GuildaDoJogador guilda, ICatalogo catalogo, PreferenciaDeCombate preferencia)
         {
+            this.preferencia = preferencia;
             this.guilda = guilda;
             this.catalogo = catalogo;
             this.encontro = encontro;
@@ -91,13 +104,32 @@ namespace ALotOfDamage.Combat
         void Start()
         {
             if (herois) heroi = herois.Heroi;
+            if (heroi is PersonagemEmSprite emSprite) emSprite.UsarDetalheDeBatalha();
+            if (modeloDoInimigo) modeloDoInimigo.detalhado = true;
+            if (modeloDoFollower) modeloDoFollower.detalhado = true;
             limitador = new LimitadorDeCliques(cliquesPorSegundoMaximo);
             atributos = calcularAtributos.Executar(Tipo);
             hud = new HudDaBatalha(Fugir, PedirUltimate);
+            habilidades = new CombateDeHabilidades(RegrasDasHabilidades.Da(atributos.Classe));
+            afk = preferencia.Automatico;
             feedback = gameObject.AddComponent<FeedbackDoGolpe>();
             feedback.alvo = visualDoInimigo;
             hud.PodeFugir(EmEncontro);
             if (EmEncontro && encontro.Guilda != null) luta = new LutaDaGuilda(encontro.Guilda, catalogo.Guilda);
+            if (luta == null)
+            {
+                var nomes = new string[habilidades.Quantidade];
+                var icones = new IconeDoHud[habilidades.Quantidade];
+                var lista = RegrasDasHabilidades.Da(atributos.Classe);
+                for (int i = 0; i < nomes.Length; i++)
+                {
+                    nomes[i] = lista[i].Nome;
+                    icones[i] = IconeDa(lista[i].Tipo);
+                }
+                hud.Habilidades(nomes, icones, UsarHabilidade, AlternarAfk);
+                hud.Afk(afk);
+                hud.PontoFraco(false);
+            }
             NovoInimigo();
 
             if (!EmEncontro || luta != null) return;
@@ -105,9 +137,21 @@ namespace ALotOfDamage.Combat
             {
                 case Vantagem.Preventivo:
                     hud.Faixa.Mostrar("ATAQUE PREVENTIVO!");
-                    ultimate = 100;
+                    habilidades.Carregar(CombateDeHabilidades.UltimateCheia);
                     Acertar(atributos.DanoDoClick * 20, TipoDeGolpe.Critico, CorDoPreventivo, 64);
                     break;
+            }
+        }
+
+        static IconeDoHud IconeDa(TipoDeHabilidade tipo)
+        {
+            switch (tipo)
+            {
+                case TipoDeHabilidade.ReforcoDeDano: return IconeDoHud.Upgrades;
+                case TipoDeHabilidade.Critico: return IconeDoHud.Ascensao;
+                case TipoDeHabilidade.GolpeDuplo: return IconeDoHud.Arena;
+                case TipoDeHabilidade.Veneno: return IconeDoHud.Alquimia;
+                default: return IconeDoHud.Espada;
             }
         }
 
@@ -157,7 +201,13 @@ namespace ALotOfDamage.Combat
             if (agora >= automaticoComecaEm && timerAutomatico >= intervaloAutomatico)
             {
                 timerAutomatico = 0;
-                Acertar(atributos.DanoAutomatico, TipoDeGolpe.Automatico, Color.white, 30);
+                if (luta != null) Acertar(atributos.DanoAutomatico, TipoDeGolpe.Automatico, Color.white, 30);
+                else
+                {
+                    if (heroi) heroi.Golpear(1.2f);
+                    habilidades.Carregar(cargaDaUltimatePorAtaque);
+                    GolpeDoHeroi(atributos.DanoAutomatico + atributos.DanoDoClick, TipoDeGolpe.Automatico, Color.white, 36);
+                }
             }
 
             var follower = atributos.Follower;
@@ -181,6 +231,82 @@ namespace ALotOfDamage.Combat
                 if (heroi) heroi.LevarDano();
             }
 
+            if (luta == null) AtualizarHabilidades(teclado);
+            else AtualizarCliques(agora, teclado);
+            AtualizarOuro();
+        }
+
+        // Teclas 1 a 3, T para o AFK e Espaço para o ultimate; no controle, X, A, B, Select e Y
+        void AtualizarHabilidades(Keyboard teclado)
+        {
+            double veneno = habilidades.Avancar(Time.deltaTime);
+            if (veneno > 0) Acertar(atributos.DanoDoClick * veneno, TipoDeGolpe.Follower, CorDoPreventivo, 30);
+
+            var controle = Gamepad.current;
+            if (teclado != null)
+            {
+                if (teclado.digit1Key.wasPressedThisFrame) UsarHabilidade(0);
+                if (teclado.digit2Key.wasPressedThisFrame) UsarHabilidade(1);
+                if (teclado.digit3Key.wasPressedThisFrame) UsarHabilidade(2);
+                if (teclado.tKey.wasPressedThisFrame) AlternarAfk();
+                if (teclado.spaceKey.wasPressedThisFrame) PedirUltimate();
+            }
+            if (controle != null)
+            {
+                if (controle.buttonWest.wasPressedThisFrame) UsarHabilidade(0);
+                if (controle.buttonSouth.wasPressedThisFrame) UsarHabilidade(1);
+                if (controle.buttonEast.wasPressedThisFrame) UsarHabilidade(2);
+                if (controle.selectButton.wasPressedThisFrame) AlternarAfk();
+                if (controle.buttonNorth.wasPressedThisFrame) PedirUltimate();
+            }
+
+            if (afk && Time.time >= automaticoComecaEm && Time.time >= proximaHabilidadeAutomatica)
+            {
+                if (habilidades.Ultimate >= CombateDeHabilidades.UltimateCheia) PedirUltimate();
+                else UsarHabilidade(habilidades.PrimeiraPronta());
+                proximaHabilidadeAutomatica = Time.time + intervaloDoAutomatico;
+            }
+
+            for (int i = 0; i < habilidades.Quantidade; i++) hud.Recarga(i, habilidades.FracaoDaRecarga(i));
+            hud.Ultimate(habilidades.Ultimate);
+        }
+
+        void UsarHabilidade(int i)
+        {
+            if (voltarEm >= 0 || enviando || !habilidades.Usar(i, out double golpe)) return;
+            hud.Faixa.Mostrar(RegrasDasHabilidades.Da(atributos.Classe)[i].Nome.ToUpperInvariant());
+            habilidades.Carregar(cargaDaUltimatePorHabilidade);
+            if (heroi) heroi.Golpear(0.8f);
+            if (golpe > 0) GolpeDoHeroi(atributos.DanoDoClick * golpe, TipoDeGolpe.PontoFraco, CorDoClick, 60);
+        }
+
+        void AlternarAfk()
+        {
+            afk = !afk;
+            preferencia.Guardar(afk);
+            hud.Afk(afk);
+        }
+
+        // Golpe do herói: passiva da classe, efeitos ativos, crítico e golpe duplo
+        void GolpeDoHeroi(double dano, TipoDeGolpe tipo, Color cor, int tamanho)
+        {
+            golpesDados++;
+            dano *= RegrasDePersonagem.MultiplicadorDaClasse(atributos.Classe, golpesDados) * habilidades.MultiplicadorDeDano;
+            if (Random.value < atributos.ChanceCritica + habilidades.CriticoExtra)
+            {
+                dano *= multiplicadorCritico;
+                tipo = TipoDeGolpe.Critico;
+                cor = CorDoCritico;
+                tamanho += 14;
+            }
+            bool duplo = RegrasDePersonagem.GolpeDuplo(atributos.Classe, Random.value) || Random.value < habilidades.ChanceDeGolpeDuplo;
+            if (modeloDoInimigo) modeloDoInimigo.LevarDano();
+            Acertar(dano, tipo, cor, tamanho);
+            if (duplo) Acertar(dano, tipo, cor, tamanho - 6);
+        }
+
+        void AtualizarCliques(float agora, Keyboard teclado)
+        {
             if (combo > 0 && agora - ultimoClick > tempoDoCombo) combo = 0;
 
             timerPontoFraco += Time.deltaTime;
@@ -199,7 +325,6 @@ namespace ALotOfDamage.Combat
             hud.Combo(combo, RegrasDePersonagem.AcumulosDeFuria(atributos.Classe, combo), atributos.Classe?.NomeDaPassiva);
             hud.Ultimate(ultimate);
             hud.PontoFraco(pontoFracoRestante > 0);
-            AtualizarOuro();
         }
 
         static bool SobreAInterface() => EventSystem.current && EventSystem.current.IsPointerOverGameObject();
@@ -243,7 +368,17 @@ namespace ALotOfDamage.Combat
         // Botão do HUD, Espaço ou Y no controle
         void PedirUltimate()
         {
-            if (voltarEm < 0 && !enviando && ultimate >= 100) DispararUltimate();
+            if (voltarEm >= 0 || enviando) return;
+            if (luta != null)
+            {
+                if (ultimate >= 100) DispararUltimate();
+                return;
+            }
+            if (!habilidades.GastarUltimate()) return;
+            var classe = atributos.Classe;
+            if (!string.IsNullOrEmpty(classe?.NomeDaUltimate)) hud.Faixa.Mostrar(classe.NomeDaUltimate.ToUpperInvariant() + "!");
+            if (heroi) heroi.Golpear(0.8f);
+            GolpeDoHeroi(atributos.DanoDoClick * (classe?.MultiplicadorDaUltimate ?? multiplicadorDaUltimate), TipoDeGolpe.Ultimate, CorDaUltimate, 84);
         }
 
         void DispararUltimate()

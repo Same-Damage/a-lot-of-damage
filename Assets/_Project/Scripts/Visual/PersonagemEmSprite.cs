@@ -25,6 +25,7 @@ namespace ALotOfDamage.Visual
         AparenciaDeHeroi propria;   // visual do personagem da conta (senão, o da lista pelo id)
         Color corDaArma = Metal;
         float brilhoDaArma;
+        bool detalhado, emImagem;
 
         void Awake() => sprite = GetComponent<SpriteAnimado>();
 
@@ -37,11 +38,21 @@ namespace ALotOfDamage.Visual
         void Montar()
         {
             var a = propria ?? AparenciasDosHerois.Por(aparencia);
-            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => DesenhosDePersonagem.Criar(a, comArma && armado, d, p, q));
+            var arte = detalhado && a.Arma == TipoDeArma.Cajado ? SpriteAnimado.ArteDeBatalha("heroi_Mago") : null;
+            emImagem = arte;
+            if (arte)
+            {
+                sprite.MontarImagem(arte, DesenhosDePersonagem.Altura / SpriteAnimado.PixelsPorMetro);
+                montado = true;
+                return;
+            }
+            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => detalhado
+                ? DesenhosDeBatalha.Heroi(a, comArma && armado, p, q)
+                : DesenhosDePersonagem.Criar(a, comArma && armado, d, p, q));
             var armaClara = Color.Lerp(Metal, corDaArma, 0.6f) * (1 + 0.25f * Mathf.Clamp01(brilhoDaArma));
             var paleta = Paletas.Criar(Paletas.Cor(a.Roupa, Color.gray), Paletas.Cor(a.Segunda, Color.gray), new Color(0.12f, 0.1f, 0.18f),
                 Paletas.Cor(a.Pele, Color.white), Paletas.Cor(a.Cabelo, Color.black), armaClara);
-            sprite.Montar(quadros, paleta);
+            sprite.Montar(quadros, paleta, detalhado ? 0.5f : 1);
             montado = true;
         }
 
@@ -58,6 +69,13 @@ namespace ALotOfDamage.Visual
         public void UsarAparencia(AparenciaDeHeroi a)
         {
             propria = a;
+            if (montado) Montar();
+        }
+
+        // Na arena, troca para o desenho de batalha
+        public void UsarDetalheDeBatalha()
+        {
+            detalhado = true;
             if (montado) Montar();
         }
 
@@ -82,7 +100,13 @@ namespace ALotOfDamage.Visual
         {
             if (!montado) return;
             animacao.Girar(sprite.GiroDaCamera);
-            sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
+            if (emImagem)
+            {
+                var (avanco, altura) = animacao.Movimento(Time.time);
+                sprite.Mostrar(0, animacao.Espelhar);
+                sprite.Mover(animacao.Espelhar ? -avanco : avanco, altura);
+            }
+            else sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
         }
     }
 }

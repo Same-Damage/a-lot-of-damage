@@ -104,6 +104,20 @@ namespace ALotOfDamage.Core
         }
     }
 
+    public class PreferenciaDeCombate : CasoDeUso
+    {
+        public PreferenciaDeCombate(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public bool Automatico => repositorio.Carregar().CombateAutomatico;
+
+        public void Guardar(bool automatico)
+        {
+            var p = repositorio.Carregar();
+            p.UsarCombateAutomatico(automatico);
+            repositorio.Salvar(p);
+        }
+    }
+
     // ---------- personagens da conta ----------
 
     public class ResumoDoPersonagem

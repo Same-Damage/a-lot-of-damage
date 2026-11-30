@@ -19,6 +19,7 @@ namespace ALotOfDamage.Core
         public double MultiplicadorNoPontoFraco = 1;  // Arqueira: o ponto fraco vale mais
         public double ChanceDeGolpeDuplo;             // Ladino: chance de o click acertar duas vezes
         public double ChanceCriticaExtra;             // Mago: soma na chance crítica
+        public List<DefinicaoDeHabilidade> Habilidades;   // vazia = as de RegrasDasHabilidades
     }
 
     [Serializable]

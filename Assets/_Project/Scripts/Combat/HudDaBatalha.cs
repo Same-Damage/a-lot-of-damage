@@ -16,12 +16,19 @@ namespace ALotOfDamage.Combat
         public readonly Faixa Faixa;
         public readonly NumerosFlutuantes Numeros;
 
+        readonly RectTransform canvasDaArena;
+        BotaoDeIcone[] botoes;
+        Image[] recargas;
+        float[] recargaMostrada;
+        BotaoDeIcone botaoAfk;
+
         int comboMostrado = -1, furiaMostrada = -1;
         float ultimateMostrada = -1;
 
         public HudDaBatalha(Action fugir, Action dispararUltimate)
         {
             var canvas = KitDeInterface.Canvas();
+            canvasDaArena = (RectTransform)canvas.transform;
 
             var topo = KitDeInterface.Placa("Inimigo", canvas);
             KitDeInterface.Ancorar(topo, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(640, 78));
@@ -104,6 +111,48 @@ namespace ALotOfDamage.Combat
         {
             if (pontoFraco.gameObject.activeSelf != ativo) pontoFraco.gameObject.SetActive(ativo);
         }
+
+        // Três habilidades à esquerda do ultimate e o botão AFK acima dele
+        public void Habilidades(string[] nomes, IconeDoHud[] icones, Action<int> usar, Action alternarAfk)
+        {
+            botoes = new BotaoDeIcone[nomes.Length];
+            recargas = new Image[nomes.Length];
+            recargaMostrada = new float[nomes.Length];
+            for (int i = 0; i < nomes.Length; i++)
+            {
+                int qual = i;
+                var botao = new BotaoDeIcone("Habilidade " + (i + 1), canvasDaArena, icones[i], nomes[i], 108, () => usar(qual));
+                KitDeInterface.Ancorar(botao.Rect, new Vector2(1, 0), new Vector2(-210 - (nomes.Length - 1 - i) * 154, 64), Vector2.one * 108);
+                var sombra = KitDeInterface.Painel("Recarga", botao.Rect, CorDaRecarga, false);
+                sombra.sprite = TemaVisual.Circulo;
+                sombra.raycastTarget = false;
+                sombra.type = Image.Type.Filled;
+                sombra.fillMethod = Image.FillMethod.Radial360;
+                sombra.fillAmount = 0;
+                KitDeInterface.Ancorar((RectTransform)sombra.transform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 99);
+                botoes[i] = botao;
+                recargas[i] = sombra;
+            }
+            botaoAfk = new BotaoDeIcone("AFK", canvasDaArena, IconeDoHud.Heroi, "AFK", 76, alternarAfk);
+            KitDeInterface.Ancorar(botaoAfk.Rect, new Vector2(1, 0), new Vector2(-72, 232), Vector2.one * 76);
+        }
+
+        public void Recarga(int i, float fracao)
+        {
+            if (Mathf.Approximately(fracao, recargaMostrada[i])) return;
+            bool ficouPronta = fracao <= 0 || recargaMostrada[i] <= 0;
+            recargaMostrada[i] = fracao;
+            recargas[i].fillAmount = fracao;
+            if (ficouPronta) botoes[i].Destacar(fracao <= 0);
+        }
+
+        public void Afk(bool ligado)
+        {
+            botaoAfk.Destacar(ligado);
+            botaoAfk.Rotulo.text = ligado ? "AFK ligado" : "AFK";
+        }
+
+        static readonly Color CorDaRecarga = new Color(0, 0, 0, 0.7f);
 
         public void PodeFugir(bool pode)
         {

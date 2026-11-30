@@ -84,6 +84,7 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ColetarRecompensaAfk>(Lifetime.Singleton);
             builder.Register<ListarPendencias>(Lifetime.Singleton);
             builder.Register<CameraDoJogador>(Lifetime.Singleton);
+            builder.Register<PreferenciaDeCombate>(Lifetime.Singleton);
             builder.Register<AberturaDoJogo>(Lifetime.Singleton);
             builder.Register<ListarPersonagens>(Lifetime.Singleton);
             builder.Register<CriarPersonagem>(Lifetime.Singleton);

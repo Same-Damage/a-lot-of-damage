@@ -124,6 +124,19 @@ namespace ALotOfDamage.Core
             : Golpeando(agora) ? PoseDoSprite.Golpe
             : Andando ? PoseDoSprite.Andar : PoseDoSprite.Parado;
 
+        // Para quem é uma imagem só (sem quadros): avanço em metros para onde olha e escala da altura
+        public (float Avanco, float Altura) Movimento(float agora)
+        {
+            switch (Pose(agora))
+            {
+                case PoseDoSprite.Dano: return (-0.2f, 0.94f);
+                case PoseDoSprite.Golpe:
+                    double p = (agora - inicioDoGolpe) / duracaoDoGolpe;
+                    return ((float)Math.Sin(p * Math.PI) * 0.6f, 1f);
+                default: return (0f, 1f + 0.015f * (float)Math.Sin((agora + Desfase) * Math.PI));
+            }
+        }
+
         public int Indice(float agora)
         {
             var pose = Pose(agora);

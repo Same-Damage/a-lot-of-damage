@@ -9,6 +9,8 @@ namespace ALotOfDamage.Visual
     public class FollowerEmSprite : MonoBehaviour
     {
         public float duracaoDoAtaque = 0.35f;
+        [Tooltip("Usa o desenho de batalha")]
+        public bool detalhado;
 
         readonly AnimacaoDoSprite animacao = new AnimacaoDoSprite();
         SpriteAnimado sprite;
@@ -25,11 +27,17 @@ namespace ALotOfDamage.Visual
             IdMontado = f.Id;
             voa = DesenhosDeFollower.Voa(f.Familia);
             animacao.Andando = voa;
-            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => DesenhosDeFollower.Criar(f.Familia, d, p, q));
+            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => detalhado
+                ? DesenhosDeBatalha.Follower(f.Familia, p, q)
+                : DesenhosDeFollower.Criar(f.Familia, d, p, q));
             var joia = Paletas.Cor(RegrasDosItens.CorDaRaridade(f.Raridade), Color.white);
             var paleta = Paletas.Criar(Paletas.Cor(f.Cor, Color.gray), Paletas.Cor(f.CorSecundaria, Color.white), new Color(0.1f, 0.08f, 0.12f),
                 brilho: joia);
-            sprite.Montar(quadros, paleta, Mathf.Max(0.5f, f.Escala));
+            // o desenho de batalha tem mais pixels e ocupa a mesma largura do comum
+            float ajuste = detalhado
+                ? DesenhosDeFollower.Criar(f.Familia, DirecaoDoSprite.Lado, PoseDoSprite.Parado, 0).Largura / (float)quadros[0].Largura
+                : 1;
+            sprite.Montar(quadros, paleta, Mathf.Max(0.5f, f.Escala) * ajuste);
         }
 
         public void OlharPara(Vector3 direcao) => animacao.Olhar(direcao.x, direcao.z, sprite.GiroDaCamera);

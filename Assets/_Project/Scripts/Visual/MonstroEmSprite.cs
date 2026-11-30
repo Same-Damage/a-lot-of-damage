@@ -11,12 +11,14 @@ namespace ALotOfDamage.Visual
         [Tooltip("Para onde olha ao nascer (no mundo); zero = de frente para a câmera")]
         public Vector3 olharInicial;
         public float duracaoDoAtaque = 0.45f;
+        [Tooltip("Usa o desenho de batalha")]
+        public bool detalhado;
 
         static readonly Color CorDoDano = new Color(1f, 0.55f, 0.55f);
 
         readonly AnimacaoDoSprite animacao = new AnimacaoDoSprite();
         SpriteAnimado sprite;
-        bool montado;
+        bool montado, emImagem;
 
         public bool Andando { get => animacao.Andando; set => animacao.Andando = value; }
 
@@ -34,9 +36,19 @@ namespace ALotOfDamage.Visual
 
         public void Montar(FormaDoMonstro forma, Color cor)
         {
-            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => DesenhosDeMonstro.Criar(forma, d, p, q));
+            var arte = detalhado && forma == FormaDoMonstro.Quadrupede ? SpriteAnimado.ArteDeBatalha("monstro_Quadrupede") : null;
+            emImagem = arte;
+            if (arte)
+            {
+                sprite.MontarImagem(arte, 2.4f);
+                montado = true;
+                return;
+            }
+            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => detalhado
+                ? DesenhosDeBatalha.Monstro(forma, p, q)
+                : DesenhosDeMonstro.Criar(forma, d, p, q));
             var olho = forma == FormaDoMonstro.Golem ? new Color(1f, 0.85f, 0.4f) : new Color(0.97f, 0.97f, 0.93f);
-            sprite.Montar(quadros, Paletas.Criar(cor, Paletas.Sombra(cor, 0.62f), olho, brilho: new Color(0.45f, 0.9f, 1f)));
+            sprite.Montar(quadros, Paletas.Criar(cor, Paletas.Sombra(cor, 0.62f), olho, brilho: new Color(0.45f, 0.9f, 1f)), detalhado ? 0.5f : 1);
             montado = true;
         }
 
@@ -54,7 +66,13 @@ namespace ALotOfDamage.Visual
         {
             if (!montado) return;
             animacao.Girar(sprite.GiroDaCamera);
-            sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
+            if (emImagem)
+            {
+                var (avanco, altura) = animacao.Movimento(Time.time);
+                sprite.Mostrar(0, animacao.Espelhar);
+                sprite.Mover(animacao.Espelhar ? -avanco : avanco, altura);
+            }
+            else sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
         }
     }
 }

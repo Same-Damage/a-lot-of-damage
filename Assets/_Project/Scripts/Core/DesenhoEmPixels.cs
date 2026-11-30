@@ -55,7 +55,26 @@ namespace ALotOfDamage.Core
             }
         }
 
-        // Linha de Bresenham, com espessura em pixels (para baixo e para a direita)
+        // Polígono cheio; os vértices vêm em pares x, y
+        public void Poligono(byte tom, params int[] xy)
+        {
+            int n = xy.Length / 2;
+            for (int y = 0; y < Altura; y++)
+            for (int x = 0; x < Largura; x++)
+            {
+                bool dentro = false;
+                for (int i = 0, j = n - 1; i < n; j = i++)
+                {
+                    int xi = xy[2 * i], yi = xy[2 * i + 1], xj = xy[2 * j], yj = xy[2 * j + 1];
+                    if (yi > y != yj > y && x < (xj - xi) * (y - yi) / (double)(yj - yi) + xi) dentro = !dentro;
+                }
+                if (dentro) Pintar(x, y, tom);
+            }
+            // as arestas entram junto, para pontas finas não sumirem
+            for (int i = 0, j = n - 1; i < n; j = i++) Linha(xy[2 * j], xy[2 * j + 1], xy[2 * i], xy[2 * i + 1], tom);
+        }
+
+        // Linha de Bresenham,com espessura em pixels (para baixo e para a direita)
         public void Linha(int x0, int y0, int x1, int y1, byte tom, int espessura = 1)
         {
             int dx = Math.Abs(x1 - x0), dy = -Math.Abs(y1 - y0);

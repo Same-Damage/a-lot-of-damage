@@ -19,6 +19,7 @@ namespace ALotOfDamage.Visual
         public Camera cameraAlvo;
 
         MontadorDeAtlas atlas;
+        Texture2D imagem;   // arte pronta de um quadro só; é um asset, não se destrói
         Mesh malha;
         Material instancia;
         Transform quad;
@@ -42,8 +43,29 @@ namespace ALotOfDamage.Visual
             atlas = new MontadorDeAtlas();
             foreach (var q in quadros) atlas.Adicionar(q, paleta);
             var textura = atlas.Criar(name);
+            CriarQuad(textura, quadros[0].Largura / PixelsPorMetro * escala, quadros[0].Altura / PixelsPorMetro * escala);
+        }
 
-            float largura = quadros[0].Largura / PixelsPorMetro * escala, altura = quadros[0].Altura / PixelsPorMetro * escala;
+        // Arte pronta (Resources/Batalha) com essa altura no mundo, no lugar dos quadros desenhados por código
+        public void MontarImagem(Texture2D arte, float alturaEmMetros)
+        {
+            Limpar();
+            imagem = arte;
+            CriarQuad(arte, alturaEmMetros * arte.width / arte.height, alturaEmMetros);
+        }
+
+        public static Texture2D ArteDeBatalha(string nome) => Resources.Load<Texture2D>("Batalha/" + nome);
+
+        // Desloca e estica o quadro (animação de quem tem uma imagem só)
+        public void Mover(float x, float escalaDaAltura)
+        {
+            if (!quad) return;
+            quad.localPosition = new Vector3(x, 0, 0);
+            quad.localScale = new Vector3(1, escalaDaAltura, 1);
+        }
+
+        void CriarQuad(Texture textura, float largura, float altura)
+        {
             malha = new Mesh { name = name };
             malha.SetVertices(new[]
             {
@@ -73,10 +95,10 @@ namespace ALotOfDamage.Visual
 
         public void Mostrar(int indice, bool espelhar)
         {
-            if (atlas == null || (indice == atual && espelhar == espelhadoAtual)) return;
+            if ((atlas == null && !imagem) || (indice == atual && espelhar == espelhadoAtual)) return;
             atual = indice;
             espelhadoAtual = espelhar;
-            var r = atlas.Uv(indice);
+            var r = imagem ? new Rect(0, 0, 1, 1) : atlas.Uv(indice);
             float u0 = espelhar ? r.xMax : r.xMin, u1 = espelhar ? r.xMin : r.xMax;
             uv[0] = new Vector2(u0, r.yMin);
             uv[1] = new Vector2(u0, r.yMax);
@@ -119,7 +141,12 @@ namespace ALotOfDamage.Visual
                 if (filho.name == NomeDoQuad) Destroy(filho.gameObject);
             }
             if (malha) Destroy(malha);
-            if (instancia) { Destroy(instancia.mainTexture); Destroy(instancia); }
+            if (instancia)
+            {
+                if (!imagem) Destroy(instancia.mainTexture);
+                Destroy(instancia);
+            }
+            imagem = null;
             malha = null;
             instancia = null;
             atlas = null;

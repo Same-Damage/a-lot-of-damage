@@ -24,6 +24,10 @@ namespace ALotOfDamage.Core
         public float DistanciaDaCamera { get; private set; } = RegrasDaCamera.DistanciaPadrao;
         public void AproximarCamera(float distancia) => DistanciaDaCamera = RegrasDaCamera.Limitar(distancia);
 
+        // Botão AFK da arena: as habilidades saem sozinhas
+        public bool CombateAutomatico { get; private set; }
+        public void UsarCombateAutomatico(bool ligado) => CombateAutomatico = ligado;
+
         // A classe é escolhida ao criar o personagem e não muda
         public void EscolherClasse(string id) { if (!string.IsNullOrEmpty(id)) ClasseId = id; }
         public void GirarCamera(float graus) => GiroDaCamera = ((graus % 360) + 360) % 360;
@@ -372,6 +376,7 @@ namespace ALotOfDamage.Core
         public DadosDoProgresso Exportar() => new DadosDoProgresso
         {
             Ouro = Ouro, Vitorias = Vitorias, ClasseId = ClasseId, FollowerAtivoId = FollowerAtivoId, HeroiId = HeroiId, GiroDaCamera = GiroDaCamera, DistanciaDaCamera = DistanciaDaCamera,
+            CombateAutomatico = CombateAutomatico,
             Estagio = Estagio, VitoriasNoEstagio = VitoriasNoEstagio,
             Niveis = Pares(niveis), Materiais = Pares(materiais), Derrotas = Pares(derrotas),
             Inventario = new List<ItemDoJogador>(inventario), Equipados = new List<ItemDoJogador>(equipados.Values),
@@ -403,6 +408,7 @@ namespace ALotOfDamage.Core
             if (!string.IsNullOrEmpty(d.FollowerAtivoId)) p.FollowerAtivoId = d.FollowerAtivoId;
             p.HeroiId = d.HeroiId ?? "";
             p.AproximarCamera(d.DistanciaDaCamera);
+            p.CombateAutomatico = d.CombateAutomatico;
             p.GirarCamera(float.IsNaN(d.GiroDaCamera) || float.IsInfinity(d.GiroDaCamera) ? GiroPadraoDaCamera : d.GiroDaCamera);
             p.Estagio = Math.Max(1, d.Estagio);
             p.VitoriasNoEstagio = Math.Max(0, d.VitoriasNoEstagio);
@@ -538,6 +544,7 @@ namespace ALotOfDamage.Core
         public string HeroiId;
         public float GiroDaCamera = Progresso.GiroPadraoDaCamera;
         public float DistanciaDaCamera = RegrasDaCamera.DistanciaPadrao;
+        public bool CombateAutomatico;
         public int Estagio = 1;
         public int VitoriasNoEstagio;
         public List<ParDeValor> Niveis = new List<ParDeValor>();

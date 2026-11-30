@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+
+namespace ALotOfDamage.Core
+{
+    public enum TipoDeHabilidade { Golpe, ReforcoDeDano, Critico, GolpeDuplo, Veneno }
+
+    [Serializable]
+    public class DefinicaoDeHabilidade
+    {
+        public string Nome;
+        public TipoDeHabilidade Tipo;
+        public float Recarga = 6;
+        public float Duracao;
+        // Golpe e Veneno: vezes o dano base (o veneno, a cada segundo); reforço, crítico e golpe duplo: o bônus somado
+        public double Valor;
+    }
+
+    public static class RegrasDasHabilidades
+    {
+        static DefinicaoDeHabilidade H(string nome, TipoDeHabilidade tipo, float recarga, double valor, float duracao = 0) =>
+            new DefinicaoDeHabilidade { Nome = nome, Tipo = tipo, Recarga = recarga, Valor = valor, Duracao = duracao };
+
+        static readonly Dictionary<string, DefinicaoDeHabilidade[]> padrao = new Dictionary<string, DefinicaoDeHabilidade[]>
+        {
+            [Progresso.ClassePadrao] = new[]
+            {
+                H("Golpe Pesado", TipoDeHabilidade.Golpe, 6, 8),
+                H("Grito de Guerra", TipoDeHabilidade.ReforcoDeDano, 10, 0.5, 5),
+                H("Investida", TipoDeHabilidade.Golpe, 15, 20),
+            },
+            ["mago"] = new[]
+            {
+                H("Bola de Fogo", TipoDeHabilidade.Golpe, 6, 9),
+                H("Raio Arcano", TipoDeHabilidade.Golpe, 10, 15),
+                H("Concentração", TipoDeHabilidade.Critico, 15, 0.3, 6),
+            },
+            ["arqueira"] = new[]
+            {
+                H("Tiro Certeiro", TipoDeHabilidade.Golpe, 6, 8),
+                H("Rajada", TipoDeHabilidade.Golpe, 10, 14),
+                H("Marca do Caçador", TipoDeHabilidade.ReforcoDeDano, 15, 0.4, 8),
+            },
+            ["ladino"] = new[]
+            {
+                H("Punhalada", TipoDeHabilidade.Golpe, 6, 8),
+                H("Veneno", TipoDeHabilidade.Veneno, 10, 3, 6),
+                H("Sombras", TipoDeHabilidade.GolpeDuplo, 15, 0.6, 6),
+            },
+            ["lanceiro"] = new[]
+            {
+                H("Estocada", TipoDeHabilidade.Golpe, 6, 8),
+                H("Giro de Lança", TipoDeHabilidade.Golpe, 10, 14),
+                H("Perfurar Armadura", TipoDeHabilidade.ReforcoDeDano, 15, 0.5, 6),
+            },
+        };
+
+        // O balanceamento da classe manda; vazio, vale o padrão dela
+        public static IReadOnlyList<DefinicaoDeHabilidade> Da(DefinicaoDeClasse c)
+        {
+            if (c?.Habilidades != null && c.Habilidades.Count > 0) return c.Habilidades;
+            return c?.Id != null && padrao.TryGetValue(c.Id, out var h) ? h : padrao[Progresso.ClassePadrao];
+        }
+    }
+
+    // Estado de uma luta por habilidades: recargas, efeitos ativos e barra de ultimate. O tempo entra por parâmetro
+    public sealed class CombateDeHabilidades
+    {
+        public const float UltimateCheia = 100;
+
+        readonly IReadOnlyList<DefinicaoDeHabilidade> habilidades;
+        readonly float[] recarga, ativa;
+        float desdeOVeneno;
+
+        public CombateDeHabilidades(IReadOnlyList<DefinicaoDeHabilidade> habilidades)
+        {
+            this.habilidades = habilidades;
+            recarga = new float[habilidades.Count];
+            ativa = new float[habilidades.Count];
+        }
+
+        public int Quantidade => habilidades.Count;
+        public float Ultimate { get; private set; }
+
+        public bool Pronta(int i) => i >= 0 && i < Quantidade && recarga[i] <= 0;
+
+        // 1 acabou de usar, 0 pronta
+        public float FracaoDaRecarga(int i) => habilidades[i].Recarga <= 0 ? 0 : Math.Max(0, recarga[i] / habilidades[i].Recarga);
+
+        public int PrimeiraPronta()
+        {
+            for (int i = 0; i < Quantidade; i++)
+                if (Pronta(i)) return i;
+            return -1;
+        }
+
+        // golpe: vezes o dano base que a habilidade causa na hora (0 para as que só deixam um efeito)
+        public bool Usar(int i, out double golpe)
+        {
+            golpe = 0;
+            if (!Pronta(i)) return false;
+            var h = habilidades[i];
+            recarga[i] = h.Recarga;
+            ativa[i] = h.Duracao;
+            if (h.Tipo == TipoDeHabilidade.Golpe) golpe = h.Valor;
+            if (h.Tipo == TipoDeHabilidade.Veneno) desdeOVeneno = 0;
+            return true;
+        }
+
+        // Passa o tempo e devolve o dano de veneno que venceu, em vezes o dano base
+        public double Avancar(float dt)
+        {
+            double veneno = 0;
+            for (int i = 0; i < Quantidade; i++)
+            {
+                if (recarga[i] > 0) recarga[i] = Zerar(recarga[i] - dt);
+                if (ativa[i] <= 0) continue;
+                if (habilidades[i].Tipo == TipoDeHabilidade.Veneno)
+                {
+                    desdeOVeneno += Math.Min(dt, ativa[i]);
+                    while (desdeOVeneno >= 0.999f) { desdeOVeneno -= 1; veneno += habilidades[i].Valor; }
+                }
+                ativa[i] = Zerar(ativa[i] - dt);
+            }
+            return veneno;
+        }
+
+        // sobra de arredondamento conta como zero
+        static float Zerar(float t) => t < 0.001f ? 0 : t;
+
+        double Somar(TipoDeHabilidade tipo)
+        {
+            double soma = 0;
+            for (int i = 0; i < Quantidade; i++)
+                if (ativa[i] > 0 && habilidades[i].Tipo == tipo) soma += habilidades[i].Valor;
+            return soma;
+        }
+
+        public double MultiplicadorDeDano => 1 + Somar(TipoDeHabilidade.ReforcoDeDano);
+        public double CriticoExtra => Somar(TipoDeHabilidade.Critico);
+        public double ChanceDeGolpeDuplo => Somar(TipoDeHabilidade.GolpeDuplo);
+
+        public void Carregar(float carga) => Ultimate = Math.Min(UltimateCheia, Ultimate + carga);
+
+        public bool GastarUltimate()
+        {
+            if (Ultimate < UltimateCheia) return false;
+            Ultimate = 0;
+            return true;
+        }
+    }
+}

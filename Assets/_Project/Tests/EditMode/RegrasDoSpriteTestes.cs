@@ -51,6 +51,21 @@ namespace ALotOfDamage.Testes.EditMode
         }
 
         [Test]
+        public void Imagem_parada_respira_avanca_no_golpe_e_recua_no_dano()
+        {
+            var a = new AnimacaoDoSprite();
+            Assert.AreEqual(0, a.Movimento(0).Avanco);
+            Assert.AreNotEqual(a.Movimento(0).Altura, a.Movimento(0.5f).Altura);
+
+            a.Golpear(10, 1);
+            Assert.Greater(a.Movimento(10.5f).Avanco, 0.3f);
+            Assert.AreEqual(0, a.Movimento(11.5f).Avanco);
+
+            a.Ferir(20);
+            Assert.Less(a.Movimento(20.1f).Avanco, 0);
+        }
+
+        [Test]
         public void Andar_e_parado_repetem_em_ciclo()
         {
             float porQuadro = 1f / RegrasDoSprite.QuadrosPorSegundo(PoseDoSprite.Andar);

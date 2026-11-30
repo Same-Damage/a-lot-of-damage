@@ -18,22 +18,23 @@ namespace ALotOfDamage.UI
         // Fatia do 9-slice: cobre a moldura e o cravo, para os cantos nunca esticarem
         const int Fatia = CentroDoCravo + RaioDoCravo + 3;
         const int FatiaPequena = 6;
+        const int FatiaRedonda = 31;   // pontas em meia-lua; botão quadrado vira círculo
 
         static Texture2D painel, botao, botaoHover, botaoPressionado, fundoDaBarra;
         static Sprite spritePainel, spriteBotao, spriteBotaoHover, spriteBotaoPressionado, spriteFundoDaBarra;
 
         public static Texture2D TexturaDoPainel => painel ??= CriarMoldura(96, CorDoPainel, new Color(0.05f, 0.035f, 0.025f, 0.95f));
-        public static Texture2D TexturaDoBotao => botao ??= CriarMoldura(32, new Color(0.42f, 0.28f, 0.12f), new Color(0.22f, 0.13f, 0.05f), 4, false);
-        public static Texture2D TexturaDoBotaoHover => botaoHover ??= CriarMoldura(32, new Color(0.55f, 0.38f, 0.16f), new Color(0.3f, 0.18f, 0.07f), 4, false);
-        public static Texture2D TexturaDoBotaoPressionado => botaoPressionado ??= CriarMoldura(32, new Color(0.16f, 0.1f, 0.04f), new Color(0.25f, 0.16f, 0.06f), 4, false);
+        public static Texture2D TexturaDoBotao => botao ??= CriarArredondado(64, 32, new Color(0.34f, 0.22f, 0.1f), new Color(0.85f, 0.66f, 0.3f), 3f);
+        public static Texture2D TexturaDoBotaoHover => botaoHover ??= CriarArredondado(64, 32, new Color(0.52f, 0.36f, 0.15f), new Color(1f, 0.86f, 0.5f), 3f);
+        public static Texture2D TexturaDoBotaoPressionado => botaoPressionado ??= CriarArredondado(64, 32, new Color(0.16f, 0.1f, 0.04f), new Color(0.7f, 0.52f, 0.22f), 3f);
         public static Texture2D TexturaDoFundoDaBarra => fundoDaBarra ??= CriarMoldura(32, new Color(0.05f, 0.04f, 0.03f, 0.95f), new Color(0.1f, 0.07f, 0.05f, 0.95f), 4, false);
 
         // Sprites fatiados para Image.Type.Sliced
         // Com arte pintada em Resources/Interface/<nome>.png, ela é usada no lugar da gerada por código
         public static Sprite Painel => Fatiado(ref spritePainel, "Painel", () => TexturaDoPainel, Fatia);
-        public static Sprite Botao => Fatiado(ref spriteBotao, "Botao", () => TexturaDoBotao, FatiaPequena);
-        public static Sprite BotaoHover => Fatiado(ref spriteBotaoHover, "BotaoHover", () => TexturaDoBotaoHover, FatiaPequena);
-        public static Sprite BotaoPressionado => Fatiado(ref spriteBotaoPressionado, "BotaoPressionado", () => TexturaDoBotaoPressionado, FatiaPequena);
+        public static Sprite Botao => Fatiado(ref spriteBotao, "Botao", () => TexturaDoBotao, FatiaRedonda);
+        public static Sprite BotaoHover => Fatiado(ref spriteBotaoHover, "BotaoHover", () => TexturaDoBotaoHover, FatiaRedonda);
+        public static Sprite BotaoPressionado => Fatiado(ref spriteBotaoPressionado, "BotaoPressionado", () => TexturaDoBotaoPressionado, FatiaRedonda);
         public static Sprite FundoDaBarra => Fatiado(ref spriteFundoDaBarra, "FundoDaBarra", () => TexturaDoFundoDaBarra, FatiaPequena);
 
         // Parte da arte pintada que fica fixa nas bordas ao esticar (9-slice): os cantos ornamentados
