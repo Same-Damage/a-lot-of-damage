@@ -41,5 +41,29 @@ namespace ALotOfDamage.Testes.EditMode
             Assert.AreNotEqual(Tons.Vazio, v.Em(c, c));
             Assert.AreEqual(Tons.Branco, v.Em(c - 9, c + 9));
         }
+    
+        [Test]
+        public void Pecas_das_janelas_tem_contorno_e_luz_em_cima_a_esquerda()
+        {
+            var l = DesenhosDasJanelas.Losango();
+            int c = DesenhosDasJanelas.LadoDoLosango / 2;
+            Assert.AreEqual(Tons.Pele, l.Em(c, c));                    // miolo escuro para o número
+            Assert.AreEqual(Tons.Contorno, l.Em(c, 0));                 // ponta de baixo contornada
+            Assert.AreEqual(Tons.Brilho, l.Em(c - 7, c + 10));          // face de cima à esquerda na luz
+
+            var m = DesenhosDasJanelas.MolduraDeIcone();
+            int n = DesenhosDasJanelas.LadoDaMoldura;
+            Assert.AreEqual(Tons.Contorno, m.Em(0, n / 2));
+            Assert.AreEqual(Tons.Brilho, m.Em(n / 2, n - 2));            // bisel de cima claro
+            Assert.AreEqual(Tons.SegundaSombra, m.Em(n / 2, 1));         // bisel de baixo em sombra
+
+            var e = DesenhosDasJanelas.Encaixe();
+            int k = DesenhosDasJanelas.LadoDoEncaixe / 2;
+            Assert.AreEqual(Tons.Pele, e.Em(k, k));
+
+            var p = DesenhosDasJanelas.Pedestal();
+            Assert.AreEqual(DesenhosDasJanelas.LarguraDoPedestal, p.Largura);
+            Assert.AreNotEqual(Tons.Vazio, p.Em(p.Largura / 2, p.Altura / 2));
+        }
     }
 }

@@ -7,9 +7,9 @@ namespace ALotOfDamage.Core
     public class ParametrosDaCampanha
     {
         public double VidaBase = 100;
-        public double CrescimentoPorEstagio = 1.25;
-        public double OuroPorVida = 0.5;
-        public int VitoriasParaAvancar = 10;
+        public double CrescimentoPorEstagio = 1.32;
+        public double OuroPorVida = 0.35;
+        public int VitoriasParaAvancar = 15;
         public int ChefeACada = 5;
         public double MultiplicadorDeVidaDoChefe = 10;
         public int EstagiosPorRegiao = 10;
