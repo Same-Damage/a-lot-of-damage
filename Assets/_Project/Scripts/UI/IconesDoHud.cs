@@ -4,7 +4,7 @@ using static ALotOfDamage.UI.DesenhoDeIcone;
 
 namespace ALotOfDamage.UI
 {
-    public enum IconeDoHud { Inventario, Upgrades, Forja, Followers, Conquistas, Bestiario, Ascensao, Reliquias, Taverna, Expedicoes, Alquimia, Ranking, Conta, Guilda, Arena, Cidade, Conversa, Menu, Heroi, Ouro, Espada, Ultimate, Fugir }
+    public enum IconeDoHud { Inventario, Upgrades, Forja, Followers, Conquistas, Bestiario, Ascensao, Reliquias, Taverna, Expedicoes, Alquimia, Ranking, Conta, Guilda, Arena, Cidade, Conversa, Menu, Heroi, Ouro, Espada, Ultimate, Fugir, Missoes }
 
     // Ícones do HUD desenhados por código; arte de verdade em Resources/Icones/hud_<nome>.png é usada no lugar
     public static class IconesDoHud
@@ -105,6 +105,8 @@ namespace ALotOfDamage.UI
                     float telhado = Mathf.Max(Mathf.Abs(u) * 0.75f + v - 0.62f, -v + 0.02f);
                     return Mathf.Max(Mathf.Min(telhado, Caixa(u, v + 0.32f, 0.46f, 0.36f)), -Caixa(u, v + 0.45f, 0.13f, 0.26f));
                 }
+                case IconeDoHud.Missoes: // pergaminho: folha com um rolo em cima e outro embaixo
+                    return Min(Caixa(u, v, 0.4f, 0.48f), Caixa(u, v - 0.56f, 0.55f, 0.11f), Caixa(u, v + 0.56f, 0.55f, 0.11f));
                 case IconeDoHud.Conversa: // balão
                     return Mathf.Min(Caixa(u, v - 0.15f, 0.48f, 0.28f) - 0.18f, Mathf.Max(Mathf.Abs(u + 0.25f) * 0.9f - v * 0.45f - 0.4f, Mathf.Max(v + 0.2f, -v - 0.75f)));
                 case IconeDoHud.Guilda: // escudo com faixa

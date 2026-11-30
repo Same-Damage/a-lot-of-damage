@@ -21,6 +21,18 @@ MonoBehaviour:
     MaximoDeAcumulos: 10
     NomeDaUltimate: Golpe Devastador
     MultiplicadorDaUltimate: 50
+    PerfuraACada: 0
+    MultiplicadorDaPerfuracao: 1
+  - Id: lanceiro
+    Nome: Lanceiro
+    NomeDaPassiva: "Perfura\xE7\xE3o"
+    BonusDeFuriaPorAcumulo: 0.05
+    CombosPorAcumulo: 0
+    MaximoDeAcumulos: 10
+    NomeDaUltimate: Estocada Celeste
+    MultiplicadorDaUltimate: 60
+    PerfuraACada: 10
+    MultiplicadorDaPerfuracao: 3
   gacha:
     CustoPorInvocacao: 100
     CustoDeDez: 900

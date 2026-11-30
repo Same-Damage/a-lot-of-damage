@@ -16,6 +16,13 @@ namespace ALotOfDamage.Infrastructure
                 BonusDeFuriaPorAcumulo = 0.05, CombosPorAcumulo = 10, MaximoDeAcumulos = 10,
                 NomeDaUltimate = "Golpe Devastador", MultiplicadorDaUltimate = 50,
             },
+            // Alcance e perfuração: o 10º golpe de cada bloco do combo atravessa a defesa (x3)
+            new DefinicaoDeClasse
+            {
+                Id = "lanceiro", Nome = "Lanceiro", NomeDaPassiva = "Perfuração",
+                CombosPorAcumulo = 0, PerfuraACada = 10, MultiplicadorDaPerfuracao = 3,
+                NomeDaUltimate = "Estocada Celeste", MultiplicadorDaUltimate = 60,
+            },
         };
 
         public ParametrosDoGacha gacha = new ParametrosDoGacha();

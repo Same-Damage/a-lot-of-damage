@@ -81,6 +81,9 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ListarPendencias>(Lifetime.Singleton);
             builder.Register<EscolhaDeHeroi>(Lifetime.Singleton);
             builder.Register<GiroDaCamera>(Lifetime.Singleton);
+            builder.Register<ListarMissoesDiarias>(Lifetime.Singleton);
+            builder.Register<ColetarMissaoDiaria>(Lifetime.Singleton);
+            builder.Register<RegistrarDuelo>(Lifetime.Singleton);
             builder.Register<SincronizarProgresso>(Lifetime.Singleton);
             builder.Register<GuildaDoJogador>(Lifetime.Singleton);
             builder.Register<ArenaDoJogador>(Lifetime.Singleton);

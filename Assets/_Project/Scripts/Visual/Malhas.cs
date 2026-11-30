@@ -34,6 +34,22 @@ namespace ALotOfDamage.Visual
             Triangulo(parte, a, c, d);
         }
 
+        // UV pela face (de cima, de frente ou de lado) em metros × escala, para uma textura ladrilhada cobrir tudo sem esticar
+        public static void ProjetarUv(Mesh malha, float escala)
+        {
+            var vertices = malha.vertices;
+            var normais = malha.normals;
+            var uv = new Vector2[vertices.Length];
+            for (int i = 0; i < uv.Length; i++)
+            {
+                var p = vertices[i];
+                var n = normais.Length == uv.Length ? normais[i] : Vector3.up;
+                float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+                uv[i] = (ay >= ax && ay >= az ? new Vector2(p.x, p.z) : ax >= az ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y)) * escala;
+            }
+            malha.uv = uv;
+        }
+
         public Mesh Criar(string nome)
         {
             var m = new Mesh { name = nome, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };

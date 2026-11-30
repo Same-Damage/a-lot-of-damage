@@ -72,6 +72,7 @@ namespace ALotOfDamage.Infrastructure
         public IReadOnlyList<DefinicaoDePocao> Pocoes { get; }
         public IReadOnlyList<LiberacaoDeSistema> Liberacoes { get; }
         public IReadOnlyList<DefinicaoDeCapitulo> Capitulos { get; }
+        public IReadOnlyList<DefinicaoDeMissaoDiaria> MissoesDiarias { get; }
         public ParametrosDasReliquias ParametrosDasReliquias { get; }
         public ParametrosDasConquistas ParametrosDasConquistas { get; }
         public IReadOnlyList<DefinicaoDeRegiao> Regioes { get; }
@@ -99,6 +100,7 @@ namespace ALotOfDamage.Infrastructure
             var historia = BalanceamentoDaHistoria.Carregar();
             Liberacoes = historia.liberacoes;
             Capitulos = historia.capitulos;
+            MissoesDiarias = historia.missoesDiarias;
             var conquistas = BalanceamentoDasConquistas.Carregar();
             Conquistas = conquistas.conquistas;
             ParametrosDasConquistas = conquistas.parametros;

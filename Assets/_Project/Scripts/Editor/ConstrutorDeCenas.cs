@@ -370,6 +370,21 @@ namespace ALotOfDamage.Ferramentas
             cam.transform.position = new Vector3(0, 2, -6);
             cam.transform.rotation = Quaternion.Euler(10, 0, 0);
 
+            // Arena: ilha pequena da região atual, com o mesmo cenário em pixel art do mapa e menos objetos
+            var parametrosDaArena = new ParametrosDaIlha { RaioAndavel = 9, RaioDaBorda = 15, RaioDaPraia = 22, RaioLivreNoInicio = 7 };
+            var arena = new GameObject("Arena", typeof(MeshFilter), typeof(MeshRenderer));
+            var materialDaArena = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
+            arena.GetComponent<MeshRenderer>().sharedMaterials = new[] { materialDaArena, materialDaArena };
+            var cenarioDaArena = arena.AddComponent<CenarioDaRegiao>();
+            cenarioDaArena.ilha = parametrosDaArena;
+            cenarioDaArena.densidadeDeObjetos = 0.12f;
+            cenarioDaArena.materialBase = materialDaArena;
+            cenarioDaArena.materialDosSprites = MaterialDosSprites();
+            cenarioDaArena.materialDoMar = MaterialDoMapa("Mar", "Universal Render Pipeline/Unlit");
+            cenarioDaArena.materialDasParticulas = MaterialDoMapa("Particulas", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            cenarioDaArena.camera_ = cam;
+            cenarioDaArena.sol = Object.FindAnyObjectByType<Light>();
+
             var raiz = new GameObject("Inimigo");
             raiz.transform.position = new Vector3(0, 0, 0);
             // virado para o herói, à esquerda e um pouco à frente
@@ -465,8 +480,41 @@ namespace ALotOfDamage.Ferramentas
             cidade.modeloDeFollower = follower.modelo;
             cidade.modeloDeSombra = jogador.GetComponentInChildren<SombraDeContato>();
 
+            // Pixel art: textura em cada parte da cidade, árvores e arbustos em sprite
+            var cenarioDaCidade = predios.AddComponent<CenarioDaCidade>();
+            cenarioDaCidade.materialDosSprites = MaterialDosSprites();
+            cenarioDaCidade.cameraIsometrica = iso;
+            cenarioDaCidade.raio = RegrasDaCidade.Raio;
+
             CriarControlesDeToque(false);
-            new GameObject("Janelas").AddComponent<JanelaDeChat>();
+            var janelasDaCidade = new GameObject("Janelas");
+            janelasDaCidade.AddComponent<JanelaDeChat>();
+            var missoes = janelasDaCidade.AddComponent<JanelaDasMissoes>();
+
+            // NPCs das missões diárias, perto de onde trabalham, virados para a praça
+            var npcs = new GameObject("NPCs").transform;
+            var lugares = new[] { (0f, 17f), (62f, 16.5f), (180f, 18f), (298f, 16.5f) };
+            for (int i = 0; i < AparenciasDosHerois.Npcs.Count; i++)
+            {
+                string nome = AparenciasDosHerois.Npcs[i].Id;
+                var lugar = Quaternion.Euler(0, lugares[i].Item1, 0) * new Vector3(0, 0, lugares[i].Item2);
+                var raizDoNpc = new GameObject(nome).transform;
+                raizDoNpc.SetParent(npcs, false);
+                raizDoNpc.position = lugar;
+                var visual = NovoSprite<PersonagemEmSprite>("Sprite", raizDoNpc);
+                visual.aparencia = nome;
+                visual.armado = false;
+                visual.olharInicial = -lugar;
+                CriarSombra(raizDoNpc, new Vector3(0, 0.02f, 0), 0.9f, 0.5f, 0.6f);
+                var npc = raizDoNpc.gameObject.AddComponent<NpcDaCidade>();
+                npc.nome = nome;
+                npc.janela = missoes;
+            }
+
+            // Duelo ao vivo entre jogadores da sala
+            var duelo = new GameObject("Duelo").AddComponent<DueloNaCidade>();
+            duelo.jogador = jogador.transform;
+            duelo.herois = herois;
             new GameObject("Presença").AddComponent<JanelaDaRecompensaAfk>().mostrarJanela = false;
             new GameObject("Nuvem").AddComponent<SincroniaDaNuvem>().mostrarTelas = false;
             Salvar(cena, "Cidade");

@@ -91,6 +91,32 @@ namespace ALotOfDamage.Infrastructure
                     Particulas = TipoDeParticula.Poeira,
                 },
             },
+            // Capítulo 2: ilhas altas, céu aberto, cristais azuis e vento
+            new DefinicaoDeRegiao
+            {
+                Nome = "Ilhas do Céu", Estagios = 15, Monstros = new List<string> { "harpia", "nuvem_viva" },
+                Visual = new VisualDaRegiao
+                {
+                    CorDaGrama = "#8FC77A", CorDaTerra = "#C9B79A", CorDaRocha = "#D8D4E6", CorDaFolhagem = "#6FB38A", CorDoTronco = "#7A6A8A",
+                    CorDoCristal = "#7FE0FF", CorDoSol = "#FFF6E0", CorDoCeu = "#BFE2FF", CorDaNevoa = "#E4F2FF",
+                    CorDoMar = "#8EC9EE", IntensidadeDoSol = 1.35f, DensidadeDaNevoa = 0.003f,
+                    Arvores = 30, Pinheiros = 10, Pedras = 45, Cristais = 30, Ruinas = 8, Arbustos = 70, Grama = 700,
+                    Particulas = TipoDeParticula.Folhas,
+                },
+            },
+            // Capítulo 2: céu de tempestade, mar escuro e pedra molhada
+            new DefinicaoDeRegiao
+            {
+                Nome = "Arquipélago das Tempestades", Estagios = 15, Monstros = new List<string> { "harpia", "nuvem_viva", "golem" },
+                Visual = new VisualDaRegiao
+                {
+                    CorDaGrama = "#4E6E5A", CorDaTerra = "#4A4A52", CorDaRocha = "#5A6070", CorDaFolhagem = "#365A4A", CorDoTronco = "#3A3038",
+                    CorDoCristal = "#F2E86A", CorDoSol = "#C8D4F0", CorDoCeu = "#5A6A86", CorDaNevoa = "#6E7C96",
+                    CorDoMar = "#2A3E5A", IntensidadeDoSol = 0.85f, DensidadeDaNevoa = 0.006f,
+                    Arvores = 25, Pinheiros = 40, Pedras = 70, Cristais = 18, Ruinas = 12, Arbustos = 60, Grama = 600,
+                    Particulas = TipoDeParticula.Poeira,
+                },
+            },
         };
     }
 }

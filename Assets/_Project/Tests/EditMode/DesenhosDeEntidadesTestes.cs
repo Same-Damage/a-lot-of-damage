@@ -57,6 +57,7 @@ namespace ALotOfDamage.Testes.EditMode
             {
                 // quem voa fica no alto
                 if (Enum.TryParse<FamiliaDoFollower>(nome, out var f) && DesenhosDeFollower.Voa(f)) continue;
+                if (nome == nameof(FormaDoMonstro.Ave) || nome == nameof(FormaDoMonstro.Elemental)) continue;
                 var s = desenhar(DirecaoDoSprite.Frente, PoseDoSprite.Parado, 0);
                 Assert.IsTrue(Enumerable.Range(0, s.Largura).Any(x => s.Em(x, 0) != Tons.Vazio), nome);
             }

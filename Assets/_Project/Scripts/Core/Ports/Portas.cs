@@ -30,6 +30,7 @@ namespace ALotOfDamage.Core
         IReadOnlyList<DefinicaoDePocao> Pocoes { get; }
         IReadOnlyList<LiberacaoDeSistema> Liberacoes { get; }
         IReadOnlyList<DefinicaoDeCapitulo> Capitulos { get; }
+        IReadOnlyList<DefinicaoDeMissaoDiaria> MissoesDiarias { get; }
         int VagasDeExpedicao { get; }
         double LimiteDaTavernaEmHoras { get; }
         ParametrosDasReliquias ParametrosDasReliquias { get; }

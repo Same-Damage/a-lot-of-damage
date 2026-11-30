@@ -33,6 +33,7 @@ namespace ALotOfDamage.Core
         public string Nome;
         public List<string> Monstros = new List<string>();   // ids de DefinicaoDeMonstro que aparecem no mapa
         public VisualDaRegiao Visual = new VisualDaRegiao();   // cores, luz e objetos do mapa nesta região
+        public int Estagios;                                     // quantos estágios dura; 0 = EstagiosPorRegiao
     }
 
     public struct ProgressoDaCampanha
@@ -57,8 +58,17 @@ namespace ALotOfDamage.Core
         public static DefinicaoDeRegiao Regiao(ParametrosDaCampanha p, IReadOnlyList<DefinicaoDeRegiao> regioes, int estagio)
         {
             if (regioes == null || regioes.Count == 0) return null;
-            int indice = (estagio - 1) / Math.Max(1, p.EstagiosPorRegiao);
-            return regioes[indice % regioes.Count];
+            int Duracao(DefinicaoDeRegiao r) => r.Estagios > 0 ? r.Estagios : Math.Max(1, p.EstagiosPorRegiao);
+            int volta = 0;
+            foreach (var r in regioes) volta += Duracao(r);
+            // depois da última, as regiões recomeçam
+            int posicao = (Math.Max(1, estagio) - 1) % volta;
+            foreach (var r in regioes)
+            {
+                if (posicao < Duracao(r)) return r;
+                posicao -= Duracao(r);
+            }
+            return regioes[regioes.Count - 1];
         }
 
         // Qual monstro ocupa cada ponto do mapa: os pontos se revezam entre os monstros da região;

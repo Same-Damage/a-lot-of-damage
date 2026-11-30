@@ -15,8 +15,6 @@ MonoBehaviour:
   liberacoes:
   - Sistema: 1
     Estagio: 3
-  - Sistema: 2
-    Estagio: 5
   - Sistema: 3
     Estagio: 7
   - Sistema: 4
@@ -66,7 +64,7 @@ MonoBehaviour:
       - Quem: "Capit\xE3 Marina"
         Texto: Os monstros carregam equipamentos de quem eles venceram. Guarde, equipe e venda o que sobrar.
       - Quem: Narrador
-        Texto: "O Invent\xE1rio est\xE1 aberto."
+        Texto: "Abra o Invent\xE1rio para equipar o que os monstros deixam cair."
     - Id: cap1_bestiario
       Estagio: 7
       Falas:
@@ -158,3 +156,89 @@ MonoBehaviour:
         Texto: "Sua alma j\xE1 carrega o peso de muitas batalhas. Voc\xEA pode renascer mais forte."
       - Quem: Narrador
         Texto: "A Ascens\xE3o est\xE1 aberta: recomece em troca de Almas, que multiplicam todo o dano para sempre."
+  - Numero: 2
+    Nome: "As Ilhas do C\xE9u"
+    EstagioFinal: 60
+    NomeDoChefeFinal: Serpente das Tempestades
+    MultiplicadorDoChefeFinal: 3
+    Cenas:
+    - Id: cap2_nave
+      Estagio: 32
+      Falas:
+      - Quem: Engenheiro Tobias
+        Texto: "Ent\xE3o \xE9 voc\xEA que anda ca\xE7ando fragmentos da coroa? A Capit\xE3 me falou de voc\xEA."
+      - Quem: Engenheiro Tobias
+        Texto: "Esta \xE9 a Andorinha, a nave a\xE9rea mais teimosa do porto. Ela leva a gente at\xE9 as ilhas que nenhum barco alcan\xE7a."
+      - Quem: "Capit\xE3 Marina"
+        Texto: "Eu cuido do porto. V\xE1 com o Tobias, e traga esses fragmentos antes do Rei Ca\xEDdo."
+    - Id: cap2_ceu
+      Estagio: 33
+      Falas:
+      - Quem: Engenheiro Tobias
+        Texto: "Bem-vindo \xE0s Ilhas do C\xE9u! Pedra flutuando, vento o tempo todo... e harpias por todo lado."
+      - Quem: Engenheiro Tobias
+        Texto: "Elas guardam o que brilha. Aposto que algum fragmento est\xE1 num ninho por aqui."
+    - Id: cap2_nuvens
+      Estagio: 38
+      Falas:
+      - Quem: "S\xE1bio Odran"
+        Texto: "Essas nuvens que se mexem sozinhas n\xE3o s\xE3o nuvens. S\xE3o vapor celeste que ganhou vontade pr\xF3pria."
+      - Quem: "S\xE1bio Odran"
+        Texto: "O poder dos fragmentos est\xE1 despertando o pr\xF3prio c\xE9u."
+    - Id: cap2_tempestade
+      Estagio: 46
+      Falas:
+      - Quem: Engenheiro Tobias
+        Texto: "Segure firme! Entramos no Arquip\xE9lago das Tempestades."
+      - Quem: Engenheiro Tobias
+        Texto: "Os raios aqui s\xF3 caem onde h\xE1 fragmentos. Ou seja: vamos direto para onde os raios caem."
+    - Id: cap2_rei
+      Estagio: 52
+      Falas:
+      - Quem: "Rei Ca\xEDdo"
+        Texto: "Voc\xEA chegou longe, her\xF3i. Mas o c\xE9u responde a mim, n\xE3o a voc\xEA."
+      - Quem: "Rei Ca\xEDdo"
+        Texto: "Minha serpente guarda o fragmento das tempestades. V\xE1 busc\xE1-lo... se puder."
+    - Id: cap2_chefe
+      Estagio: 60
+      Falas:
+      - Quem: Engenheiro Tobias
+        Texto: "L\xE1 est\xE1 ela: a Serpente das Tempestades. A Andorinha n\xE3o aguenta outra volta, \xE9 agora ou nunca!"
+    - Id: cap2_fim
+      Estagio: 61
+      Falas:
+      - Quem: Engenheiro Tobias
+        Texto: "Conseguimos! O c\xE9u est\xE1 calmo de novo."
+      - Quem: "Capit\xE3 Marina"
+        Texto: "(pelo r\xE1dio) Dois fragmentos! O Rei Ca\xEDdo deve estar furioso."
+      - Quem: Narrador
+        Texto: "Fim do Cap\xEDtulo 2. Os est\xE1gios seguem: fique mais forte para o que vem pela frente."
+  missoesDiarias:
+  - Id: cacada
+    Npc: "Capit\xE3 Marina"
+    Fala: "Os monstros n\xE3o param de chegar ao porto. Derrote 30 deles hoje."
+    Tipo: 0
+    Meta: 30
+    Cristais: 15
+    VitoriasDeOuro: 20
+  - Id: colheita
+    Npc: Alquimista Vex
+    Fala: "Meus frascos est\xE3o vazios. Traga 5 ingredientes colhidos no mapa."
+    Tipo: 1
+    Meta: 5
+    Cristais: 10
+    VitoriasDeOuro: 10
+  - Id: forja
+    Npc: Ferreira Brunhilda
+    Fala: A forja precisa trabalhar. Fabrique 2 itens hoje.
+    Tipo: 2
+    Meta: 2
+    Cristais: 10
+    VitoriasDeOuro: 15
+  - Id: chefes
+    Npc: Engenheiro Tobias
+    Fala: "Preciso de pe\xE7as de chefe para a Andorinha. Derrote 2 chefes hoje."
+    Tipo: 3
+    Meta: 2
+    Cristais: 20
+    VitoriasDeOuro: 30

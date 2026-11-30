@@ -69,6 +69,7 @@ namespace ALotOfDamage.Testes
             };
             public IReadOnlyList<LiberacaoDeSistema> Liberacoes { get; set; } = new List<LiberacaoDeSistema>();
             public IReadOnlyList<DefinicaoDeCapitulo> Capitulos { get; set; } = new List<DefinicaoDeCapitulo>();
+            public IReadOnlyList<DefinicaoDeMissaoDiaria> MissoesDiarias { get; set; } = new List<DefinicaoDeMissaoDiaria>();
             public IReadOnlyList<DefinicaoDeConquista> Conquistas { get; set; } = new List<DefinicaoDeConquista>
             {
                 new DefinicaoDeConquista { Id = "vitorias", Nome = "Guerreiro incansável", Descricao = "Vença {0} batalhas", Meta = MetaDaConquista.Vitorias, Degraus = new double[] { 1, 3 } },

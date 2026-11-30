@@ -22,15 +22,14 @@ namespace ALotOfDamage.World
         public Material materialDoMar;     // URP Unlit
         public Material materialDasParticulas; // URP Particles Unlit, transparente aditivo
         public ParametrosDaIlha ilha = new ParametrosDaIlha();
+        [Tooltip("Parte da quantidade de objetos da região (a arena da batalha usa menos que o mapa)")]
+        public float densidadeDeObjetos = 1;
 
         ConsultarCampanha consultarCampanha;
         readonly List<Object> criados = new List<Object>();
         Material mar;
         SpritesDoCenario sprites;
         CameraIsometrica iso;
-        int passo;
-        float proximoPasso, giroAplicado = float.NaN;
-        const float SegundosPorPasso = 0.35f;
         Vector2 ondulacao;
         Transform particulas;
 
@@ -40,7 +39,7 @@ namespace ALotOfDamage.World
         void Start()
         {
             var regiao = consultarCampanha.Executar().Regiao;
-            var visual = regiao?.Visual ?? new VisualDaRegiao();
+            var visual = Densidade(regiao?.Visual ?? new VisualDaRegiao(), densidadeDeObjetos);
             int semente = Semente(regiao?.Nome);
 
             MontarIlha(visual, semente);
@@ -63,21 +62,18 @@ namespace ALotOfDamage.World
             if (sprites != null) Balancar();
         }
 
-        // Reescreve os sprites quando o vento passa para o próximo passo ou a câmera gira
-        void Balancar()
+        // Cópia do visual com a quantidade de cada objeto multiplicada
+        static VisualDaRegiao Densidade(VisualDaRegiao v, float d)
         {
-            float giro = iso ? iso.rotacao : 0;
-            bool virou = giro != giroAplicado;
-            if (Time.time >= proximoPasso)
-            {
-                proximoPasso = Time.time + SegundosPorPasso;
-                passo = (passo + 1) % RegrasDoSprite.PassosDoVento;
-            }
-            else if (!virou) return;
-            giroAplicado = giro;
-            var olhar = iso ? iso.Orientacao : Quaternion.identity;
-            sprites.Posicionar(passo, transform.InverseTransformDirection(olhar * Vector3.right), transform.InverseTransformDirection(olhar * Vector3.up));
+            if (Mathf.Approximately(d, 1)) return v;
+            var c = JsonUtility.FromJson<VisualDaRegiao>(JsonUtility.ToJson(v));
+            int M(int n) => Mathf.RoundToInt(n * d);
+            c.Arvores = M(v.Arvores); c.Pinheiros = M(v.Pinheiros); c.Pedras = M(v.Pedras); c.Cristais = M(v.Cristais);
+            c.Ruinas = M(v.Ruinas); c.Arbustos = M(v.Arbustos); c.Grama = M(v.Grama);
+            return c;
         }
+
+        void Balancar() => sprites.Atualizar(Time.time, iso ? iso.Orientacao : camera_ ? camera_.transform.rotation : Quaternion.identity, transform);
 
         void OnDestroy()
         {
