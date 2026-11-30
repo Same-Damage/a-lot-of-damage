@@ -18,6 +18,7 @@ namespace ALotOfDamage.UI
 
         protected override string Titulo => "Inventário";
         protected override Key Tecla => Key.I;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Equipamento;
         protected override int Ordem => 0;
         protected override IconeDoHud Icone => IconeDoHud.Inventario;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Inventario;

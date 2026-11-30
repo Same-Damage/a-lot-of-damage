@@ -23,11 +23,13 @@ namespace ALotOfDamage.UI
         RectTransform painel;
         Text cabecalho;
         BotaoDeIcone botao;
+        MenuDoMapa menu;
         float proximaAtualizacao;
 
         protected abstract string Titulo { get; }
         protected abstract Key Tecla { get; }
-        protected abstract int Ordem { get; }   // posição no MenuDoMapa (as primeiras ficam sempre à vista)
+        protected abstract CategoriaDoMenu Categoria { get; }
+        protected abstract int Ordem { get; }   // posição do cartão dentro da categoria
         protected abstract IconeDoHud Icone { get; }
         protected virtual TipoDePendencia? Pendencia => null;   // o que acende o selo do ícone
         protected virtual SistemaDoJogo? Sistema => null;        // sistema liberado pela história; null = sempre aberto
@@ -60,6 +62,9 @@ namespace ALotOfDamage.UI
 
         public bool Aberta => aberta == this;
         public static bool AlgumaAberta => aberta;
+        // O MenuDoMapa avisa quando está aberto, para o HUD sumir e a câmera não girar com Q/E
+        public static bool MenuAberto { get; internal set; }
+        public static bool InterfaceOcupada => AlgumaAberta || MenuAberto;
 
         [Inject]
         public void ConstruirJanela(IRepositorioDeProgresso repositorio, ICatalogo catalogo)
@@ -73,17 +78,19 @@ namespace ALotOfDamage.UI
             var canvas = KitDeInterface.Canvas();
             faixa = Faixa.DoCanvas(canvas);
 
-            botao = MenuDoMapa.DoCanvas(canvas).Adicionar(Ordem, Icone, Titulo, Pendencia, Alternar);
+            menu = MenuDoMapa.DoCanvas(canvas);
+            botao = menu.Adicionar(Categoria, Ordem, Icone, Titulo, Pendencia, Alternar);
 
+            // Sem caixa: o conteúdo é a área da direita do menu de pausa, direto sobre o fundo dele
             var tamanho = Tamanho;
-            painel = (RectTransform)KitDeInterface.Painel($"Janela {Titulo}", canvas).transform;
-            KitDeInterface.Ancorar(painel, new Vector2(0.5f, 0.5f), new Vector2(-60, 0), tamanho);
+            painel = (RectTransform)KitDeInterface.Painel($"Janela {Titulo}", canvas, Color.clear, false).transform;
+            menu.Encaixar(painel, tamanho);
 
-            cabecalho = KitDeInterface.Texto("Cabecalho", painel, 34, KitDeInterface.Dourado, TextAnchor.MiddleLeft, true);
-            KitDeInterface.Ancorar((RectTransform)cabecalho.transform, new Vector2(0, 1), new Vector2(52, -10), new Vector2(tamanho.x - 130, 50));
-
-            var fechar = KitDeInterface.Botao("Fechar", painel, "X", Alternar, 26);
-            KitDeInterface.Ancorar((RectTransform)fechar.transform, new Vector2(1, 1), new Vector2(-14, -14), new Vector2(50, 50));
+            cabecalho = KitDeInterface.Texto("Cabecalho", painel, 34, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, true);
+            cabecalho.supportRichText = true;
+            KitDeInterface.Ancorar((RectTransform)cabecalho.transform, new Vector2(0, 1), new Vector2(20, -12), new Vector2(tamanho.x - 40, 48));
+            var linha = (RectTransform)KitDeInterface.Painel("Linha", painel, new Color(0.55f, 0.45f, 0.25f, 0.7f), false).transform;
+            KitDeInterface.Ancorar(linha, new Vector2(0, 1), new Vector2(20, -64), new Vector2(tamanho.x - 40, 2));
 
             MontarConteudo(painel);
             painel.gameObject.SetActive(false);
@@ -94,7 +101,12 @@ namespace ALotOfDamage.UI
         {
             aberta = Aberta ? null : this;
             proximaAtualizacao = 0;
-            if (Aberta) AoAbrir();
+            if (Aberta) { AoAbrir(); menu.Focar(botao); }
+        }
+
+        public static void FecharAberta()
+        {
+            if (aberta) aberta.Alternar();
         }
 
         void OnDisable()
@@ -126,7 +138,9 @@ namespace ALotOfDamage.UI
             if (!Aberta || Time.unscaledTime < proximaAtualizacao) return;
 
             proximaAtualizacao = Time.unscaledTime + IntervaloDeAtualizacao;
-            cabecalho.text = $"{Titulo} [{Tecla}]      Ouro {FormatadorDeNumeros.Formatar(Progresso.Ouro)}";
+            if (cabecalho.text.Length == 0) cabecalho.text = $"{Titulo.ToUpperInvariant()}   <size=20><color=#9E998C>[{Tecla}]</color></size>";
+            var p = Progresso;
+            menu.Recursos(p.Ouro, p.Cristais);
             AtualizarConteudo();
         }
 

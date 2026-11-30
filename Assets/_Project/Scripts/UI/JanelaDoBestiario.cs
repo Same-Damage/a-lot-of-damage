@@ -9,6 +9,7 @@ namespace ALotOfDamage.UI
     {
         protected override string Titulo => "Bestiário";
         protected override Key Tecla => Key.B;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Poder;
         protected override int Ordem => 5;
         protected override IconeDoHud Icone => IconeDoHud.Bestiario;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Bestiario;

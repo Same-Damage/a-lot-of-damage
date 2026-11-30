@@ -14,6 +14,7 @@ namespace ALotOfDamage.UI
         protected override string Titulo => "Missões do dia";
         protected override Key Tecla => Key.M;
         protected override IconeDoHud Icone => IconeDoHud.Missoes;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Mundo;
         protected override int Ordem => 15;
         protected override int Linhas => catalogo.MissoesDiarias.Count;
         protected override float AlturaDaLinha => 104;

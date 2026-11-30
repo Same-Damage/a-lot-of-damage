@@ -14,6 +14,7 @@ namespace ALotOfDamage.UI
 
         protected override string Titulo => "Conversa";
         protected override Key Tecla => Key.Y;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Mundo;
         protected override int Ordem => 14;
         protected override IconeDoHud Icone => IconeDoHud.Conversa;
         protected override int Linhas => 0;
