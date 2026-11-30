@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ALotOfDamage.Core
 {
@@ -85,5 +86,47 @@ namespace ALotOfDamage.Core
             p.CustoDeFabricarEmOuro * Math.Pow(p.CrescimentoDoPreco, Math.Max(0, estagio - 1));
 
         public static string Nome(Raridade r) => NomesDasRaridades[(int)r];
+    }
+
+    // Tela de equipamento: comparação com o item equipado, barras de atributo, encaixes e itens de cada slot
+    public static class RegrasDaTelaDeEquipamento
+    {
+        // Ganho relativo de trocar o item equipado pelo novo (slot vazio vale ×1)
+        public static double Ganho(double multiplicadorNovo, double multiplicadorEquipado) =>
+            multiplicadorNovo / (multiplicadorEquipado > 0 ? multiplicadorEquipado : 1) - 1;
+
+        // +38%, -12% ou ×4 (a partir de dobrar); vazio quando não muda
+        public static string TextoDoGanho(double ganho)
+        {
+            if (Math.Abs(ganho) < 0.005) return "";
+            if (ganho >= 1) return "×" + FormatadorDeNumeros.Formatar(Math.Round((ganho + 1) * 10) / 10);
+            return (ganho > 0 ? "+" : "-") + Math.Round(Math.Abs(ganho) * 100) + "%";
+        }
+
+        // Números gigantes em escala logarítmica: a barra cheia é o maior dos atributos mostrados
+        public static float FracaoDaBarra(double valor, double maior)
+        {
+            if (valor <= 0 || maior <= 0) return 0;
+            double f = Math.Log10(valor + 1) / Math.Log10(maior + 1);
+            return (float)Math.Max(0, Math.Min(1, f));
+        }
+
+        // Encaixes que o item mostra: um por raridade acima do Comum, no máximo 3
+        public static int Encaixes(Raridade r) => Math.Min(3, (int)r);
+
+        // Ids dos itens guardados de um slot, na ordem do inventário (a lista é reaproveitada)
+        public static void ItensDoSlot(IReadOnlyList<ItemDoJogador> inventario, SlotDeItem slot, List<int> saida)
+        {
+            saida.Clear();
+            foreach (var i in inventario) if (i.Slot == slot) saida.Add(i.Id);
+        }
+
+        public static string Descricao(SlotDeItem slot, AlvoDoItem alvo)
+        {
+            string onde = alvo == AlvoDoItem.Click ? "cada golpe do click" : "o ataque automático";
+            return slot == SlotDeItem.Arma
+                ? $"Arma do herói. Multiplica {onde}; o refino na forja a deixa mais forte."
+                : $"Peça de equipamento. Multiplica {onde} enquanto estiver vestida.";
+        }
     }
 }
