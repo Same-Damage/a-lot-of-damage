@@ -203,7 +203,7 @@ namespace ALotOfDamage.Testes
             yield return LiberarTodosOsSistemas();
             var menu = Object.FindAnyObjectByType<MenuDoMapa>();
             Assert.AreEqual(2, menu.GetComponentsInChildren<UnityEngine.UI.Button>().Length);
-            Assert.AreEqual(Object.FindObjectsByType<JanelaDoJogo>().Length + 1, menu.Cartoes);   // mais o portão da cidade
+            Assert.AreEqual(Object.FindObjectsByType<JanelaDoJogo>().Length + 1, menu.Sistemas);   // mais o portão da cidade
 
             menu.Abrir(CategoriaDoMenu.Mundo);
             yield return null;

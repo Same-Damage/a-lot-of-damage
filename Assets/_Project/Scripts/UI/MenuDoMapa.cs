@@ -45,7 +45,7 @@ namespace ALotOfDamage.UI
 
         public bool Aberto => tela.gameObject.activeSelf;
         public CategoriaDoMenu Categoria => (CategoriaDoMenu)categoria;
-        public int Cartoes => entradas.Count;
+        public int Sistemas => entradas.Count;
 
         public static MenuDoMapa DoCanvas(RectTransform canvas)
         {
