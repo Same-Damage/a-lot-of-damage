@@ -14,11 +14,16 @@ namespace ALotOfDamage.Core
         public float Duracao;
         // Golpe e Veneno: vezes o dano base (o veneno, a cada segundo); reforço, crítico e golpe duplo: o bônus somado
         public double Valor;
+        // Quanto do recurso da classe (mana, energia ou fúria) gasta; 0 é de graça
+        public double Custo;
     }
 
     public static class RegrasDasHabilidades
     {
         static DefinicaoDeHabilidade H(string nome, TipoDeHabilidade tipo, float recarga, double valor, float duracao = 0) =>
+            new DefinicaoDeHabilidade { Nome = nome, Tipo = tipo, Recarga = recarga, Valor = valor, Duracao = duracao, Custo = RegrasDoRecurso.CustoPadrao(recarga) };
+
+        static DefinicaoDeHabilidade F(string nome, TipoDeHabilidade tipo, float recarga, double valor, float duracao = 0) =>
             new DefinicaoDeHabilidade { Nome = nome, Tipo = tipo, Recarga = recarga, Valor = valor, Duracao = duracao };
 
         static readonly Dictionary<string, DefinicaoDeHabilidade[]> padrao = new Dictionary<string, DefinicaoDeHabilidade[]>
@@ -55,6 +60,20 @@ namespace ALotOfDamage.Core
             },
         };
 
+        // Duas habilidades do follower ativo (Z e X), pela família dele; o valor é em vezes o dano do follower
+        static readonly Dictionary<FamiliaDoFollower, DefinicaoDeHabilidade[]> doFollower = new Dictionary<FamiliaDoFollower, DefinicaoDeHabilidade[]>
+        {
+            [FamiliaDoFollower.Humanoide] = new[] { F("Golpe Treinado", TipoDeHabilidade.Golpe, 8, 6), F("Grito de Apoio", TipoDeHabilidade.ReforcoDeDano, 18, 0.25, 6) },
+            [FamiliaDoFollower.Besta] = new[] { F("Mordida", TipoDeHabilidade.Golpe, 7, 6), F("Uivo", TipoDeHabilidade.ReforcoDeDano, 18, 0.3, 5) },
+            [FamiliaDoFollower.Ave] = new[] { F("Mergulho", TipoDeHabilidade.Golpe, 8, 7), F("Olhar Afiado", TipoDeHabilidade.Critico, 18, 0.15, 6) },
+            [FamiliaDoFollower.Dragao] = new[] { F("Sopro", TipoDeHabilidade.Golpe, 10, 10), F("Brasas", TipoDeHabilidade.Veneno, 18, 2, 6) },
+            [FamiliaDoFollower.Mitico] = new[] { F("Investida Lendária", TipoDeHabilidade.Golpe, 9, 8), F("Bênção", TipoDeHabilidade.ReforcoDeDano, 18, 0.35, 5) },
+            [FamiliaDoFollower.Espirito] = new[] { F("Toque Etéreo", TipoDeHabilidade.Golpe, 8, 6), F("Eco", TipoDeHabilidade.GolpeDuplo, 18, 0.3, 6) },
+            [FamiliaDoFollower.Constructo] = new[] { F("Soco de Pedra", TipoDeHabilidade.Golpe, 9, 8), F("Rachadura", TipoDeHabilidade.ReforcoDeDano, 20, 0.3, 6) },
+        };
+
+        public static IReadOnlyList<DefinicaoDeHabilidade> DoFollower(FamiliaDoFollower familia) => doFollower[familia];
+
         // O balanceamento da classe manda; vazio, vale o padrão dela
         public static IReadOnlyList<DefinicaoDeHabilidade> Da(DefinicaoDeClasse c)
         {
@@ -72,9 +91,13 @@ namespace ALotOfDamage.Core
         readonly float[] recarga, ativa;
         float desdeOVeneno;
 
-        public CombateDeHabilidades(IReadOnlyList<DefinicaoDeHabilidade> habilidades)
+        readonly RecursoDeCombate recurso;
+
+        // sem recurso, as habilidades não custam nada (follower e testes)
+        public CombateDeHabilidades(IReadOnlyList<DefinicaoDeHabilidade> habilidades, RecursoDeCombate recurso = null)
         {
             this.habilidades = habilidades;
+            this.recurso = recurso;
             recarga = new float[habilidades.Count];
             ativa = new float[habilidades.Count];
         }
@@ -84,13 +107,15 @@ namespace ALotOfDamage.Core
 
         public bool Pronta(int i) => i >= 0 && i < Quantidade && recarga[i] <= 0;
 
+        public bool PodeUsar(int i) => Pronta(i) && (recurso == null || recurso.Pode(habilidades[i].Custo));
+
         // 1 acabou de usar, 0 pronta
         public float FracaoDaRecarga(int i) => habilidades[i].Recarga <= 0 ? 0 : Math.Max(0, recarga[i] / habilidades[i].Recarga);
 
         public int PrimeiraPronta()
         {
             for (int i = 0; i < Quantidade; i++)
-                if (Pronta(i)) return i;
+                if (PodeUsar(i)) return i;
             return -1;
         }
 
@@ -98,8 +123,9 @@ namespace ALotOfDamage.Core
         public bool Usar(int i, out double golpe)
         {
             golpe = 0;
-            if (!Pronta(i)) return false;
+            if (!PodeUsar(i)) return false;
             var h = habilidades[i];
+            recurso?.Gastar(h.Custo);
             recarga[i] = h.Recarga;
             ativa[i] = h.Duracao;
             if (h.Tipo == TipoDeHabilidade.Golpe) golpe = h.Valor;
@@ -111,6 +137,7 @@ namespace ALotOfDamage.Core
         public double Avancar(float dt)
         {
             double veneno = 0;
+            recurso?.Avancar(dt);
             for (int i = 0; i < Quantidade; i++)
             {
                 if (recarga[i] > 0) recarga[i] = Zerar(recarga[i] - dt);
