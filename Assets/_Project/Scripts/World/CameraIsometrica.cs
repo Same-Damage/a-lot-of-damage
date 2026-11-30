@@ -39,6 +39,7 @@ namespace ALotOfDamage.World
         Vector3 foco;
         Vector3 velocidade;
         float rotacaoAlvo, velocidadeDoGiro, distanciaAlvo, velocidadeDoZoom, salvarZoomEm = -1;
+        Camera cam;
         CameraDoJogador salvo;
         RectTransform botoes;
 
@@ -150,6 +151,9 @@ namespace ALotOfDamage.World
             Quaternion rot = Orientacao;
             Vector3 desejado = foco - rot * Vector3.forward * distancia;
             transform.rotation = rot;
+            // com o zoom livre, o plano de corte acompanha a distância para a ilha não sumir ao afastar
+            if (!cam) cam = GetComponent<Camera>();
+            if (cam && cam.farClipPlane < distancia + 400) cam.farClipPlane = distancia + 400;
             // girando ou aproximando, a posição acompanha na hora (sem atraso da suavização)
             bool mexendo = velocidadeDoGiro * velocidadeDoGiro > 0.01f || velocidadeDoZoom * velocidadeDoZoom > 0.0001f;
             transform.position = imediato || mexendo ? desejado

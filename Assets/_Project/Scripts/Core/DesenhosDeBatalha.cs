@@ -12,7 +12,8 @@ namespace ALotOfDamage.Core
                 case FormaDoMonstro.Quadrupede: return Lobo(pose, q, false);
                 case FormaDoMonstro.Ave: return Falcao(pose, q);
                 case FormaDoMonstro.Elemental: return Espirito(pose, q);
-                default: return Golem(pose, q);
+                case FormaDoMonstro.Golem: return Golem(pose, q);
+                default: return MonstroNovo(forma, pose, q);
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using ALotOfDamage.Core;
 using ALotOfDamage.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,6 +14,7 @@ namespace ALotOfDamage.Combat
         readonly Barra barraDeVida;
         readonly BotaoDeIcone botaoDaUltimate, botaoDeFugir;
         readonly Image cargaDaUltimate;
+        readonly Image[] status = new Image[RegrasDosEfeitos.Quantidade];
         public readonly Faixa Faixa;
         public readonly NumerosFlutuantes Numeros;
 
@@ -38,6 +40,14 @@ namespace ALotOfDamage.Combat
             KitDeInterface.Ancorar(barraDeVida.Rect, new Vector2(0.5f, 0), new Vector2(0, 11), new Vector2(596, 24));
             vida = KitDeInterface.Texto("Vida", barraDeVida.Rect, 17, Color.white, TextAnchor.MiddleCenter, true);
             KitDeInterface.Esticar((RectTransform)vida.transform);
+
+            // efeitos de status no inimigo, em fila logo abaixo da vida
+            for (int i = 0; i < status.Length; i++)
+            {
+                status[i] = KitDeInterface.Icone("Status", topo, IconesDoHud.DoStatus((EfeitoDeStatus)i));
+                status[i].raycastTarget = false;
+                status[i].gameObject.SetActive(false);
+            }
 
             var canto = KitDeInterface.Placa("Ouro", canvas);
             KitDeInterface.Ancorar(canto, new Vector2(0, 1), new Vector2(24, -24), new Vector2(190, 44));
@@ -119,6 +129,26 @@ namespace ALotOfDamage.Combat
         {
             botaoDaUltimate.Rect.gameObject.SetActive(false);
             Barra = new BarraDeBatalha(canvasDaArena, nomes, icones, usar, PedirUltimate, nomesDoFollower, iconesDoFollower, usarDoFollower, corDoRecurso, alternarAfk);
+        }
+
+        // Mostra só os efeitos ativos, centralizados sob a barra de vida; só mexe no que mudou
+        public void Status(EfeitosNoInimigo efeitos)
+        {
+            int ativos = 0;
+            for (int i = 0; i < status.Length; i++) if (efeitos.Tem((EfeitoDeStatus)i)) ativos++;
+            const float lado = 36, espaco = 6;
+            float x = -(ativos * lado + (ativos - 1) * espaco) / 2 + lado / 2;
+            for (int i = 0; i < status.Length; i++)
+            {
+                bool tem = efeitos.Tem((EfeitoDeStatus)i);
+                var go = status[i].gameObject;
+                if (go.activeSelf != tem) go.SetActive(tem);
+                if (!tem) continue;
+                var rt = (RectTransform)status[i].transform;
+                var pos = new Vector2(x, -lado - 6);
+                if (rt.anchoredPosition != pos || rt.sizeDelta.x != lado) KitDeInterface.Ancorar(rt, new Vector2(0.5f, 0), pos, Vector2.one * lado);
+                x += lado + espaco;
+            }
         }
 
         public void PodeFugir(bool pode)

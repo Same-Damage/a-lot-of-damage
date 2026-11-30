@@ -5,7 +5,8 @@ using UnityEngine;
 namespace ALotOfDamage.UI
 {
     public enum IconeDoHud { Inventario, Upgrades, Forja, Followers, Conquistas, Bestiario, Ascensao, Reliquias, Taverna, Expedicoes, Alquimia, Ranking, Conta, Guilda, Arena, Cidade, Conversa, Menu, Heroi, Ouro, Espada, Ultimate, Fugir, Missoes,
-        HabilidadeGolpe, HabilidadeReforco, HabilidadeCritico, HabilidadeGolpeDuplo, HabilidadeVeneno }
+        HabilidadeGolpe, HabilidadeReforco, HabilidadeCritico, HabilidadeGolpeDuplo, HabilidadeVeneno,
+        StatusEnvenenado, StatusSangrando, StatusQueimando, StatusAtordoado, StatusCongelado }
 
     // Ícones do HUD em pixel art (DesenhosDeIcones); arte de verdade em Resources/Icones/hud_<nome>.png é usada no lugar
     public static class IconesDoHud
@@ -26,6 +27,8 @@ namespace ALotOfDamage.UI
 
         public static IconeDoHud DaHabilidade(TipoDeHabilidade tipo) =>
             System.Enum.TryParse(DesenhosDeIcones.DaHabilidade(tipo), out IconeDoHud i) ? i : IconeDoHud.HabilidadeGolpe;
+
+        public static IconeDoHud DoStatus(EfeitoDeStatus e) => IconeDoHud.StatusEnvenenado + (int)e;
 
         static Color[] CriarPaleta()
         {

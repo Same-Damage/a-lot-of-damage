@@ -41,6 +41,11 @@ namespace ALotOfDamage.Core
                 case "HabilidadeCritico": Alvo(s); break;
                 case "HabilidadeGolpeDuplo": Garras(s); break;
                 case "HabilidadeVeneno": Gota(s); break;
+                case "StatusEnvenenado": Caveira(s); break;
+                case "StatusSangrando": GotaDeSangue(s); break;
+                case "StatusQueimando": Chama(s, Tons.Arma, Tons.Dourado); Brasas(s); break;
+                case "StatusAtordoado": Estrelas(s); break;
+                case "StatusCongelado": Floco(s); break;
                 default: Moeda(s); break;
             }
             s.Contornar();
@@ -358,6 +363,76 @@ namespace ALotOfDamage.Core
             s.Pintar(9, 12, Tons.Branco);
             s.Elipse(18, 19, 1.5f, 1.5f, Tons.Cabelo);
             s.Pintar(20, 15, Tons.Cabelo);
+        }
+    
+        // Status: caveira verde (veneno), gota de sangue, chama com brasas, estrelas girando e floco de gelo
+        static void Caveira(DesenhoEmPixels s)
+        {
+            s.Elipse(12, 13, 8, 7.5f, Tons.Cabelo);
+            s.Retangulo(8, 3, 16, 8, Tons.Cabelo);
+            Recolorir(s, Tons.Cabelo, Tons.CabeloSombra, (x, y) => x >= 15 || y <= 5);
+            s.Elipse(8.5f, 12, 2.5f, 2.5f, Tons.Contorno);
+            s.Elipse(15.5f, 12, 2.5f, 2.5f, Tons.Contorno);
+            s.Pintar(8, 13, Tons.Brilho);
+            s.Pintar(15, 13, Tons.Brilho);
+            s.Poligono(Tons.Contorno, 12, 9, 13, 7, 11, 7);
+            for (int x = 9; x <= 15; x += 2) s.Linha(x, 3, x, 5, Tons.Contorno);
+            s.Pintar(7, 18, Tons.Branco);
+            s.Pintar(8, 19, Tons.Branco);
+        }
+
+        static void GotaDeSangue(DesenhoEmPixels s)
+        {
+            s.Poligono(Tons.Arma, 12, 22, 18, 11, 17, 5, 12, 2, 7, 5, 6, 11);
+            s.Elipse(12, 8, 5.5f, 5.5f, Tons.Arma);
+            s.Elipse(14, 6, 3.5f, 3, Tons.SegundaSombra);
+            s.Linha(9, 13, 11, 17, Tons.ArmaLuz);
+            s.Pintar(9, 10, Tons.Branco);
+            s.Pintar(9, 11, Tons.Branco);
+            s.Elipse(19, 4, 1.5f, 1.5f, Tons.Arma);
+        }
+
+        static void Brasas(DesenhoEmPixels s)
+        {
+            s.Pintar(4, 18, Tons.Dourado);
+            s.Pintar(20, 20, Tons.Brilho);
+            s.Pintar(19, 13, Tons.Dourado);
+            s.Pintar(3, 11, Tons.Arma);
+        }
+
+        static void Estrela(DesenhoEmPixels s, int x, int y, int r)
+        {
+            s.Poligono(Tons.Dourado, x, y + r, x + r / 3 + 1, y + 1, x + r, y, x + r / 3 + 1, y - 1, x, y - r, x - r / 3 - 1, y - 1, x - r, y, x - r / 3 - 1, y + 1);
+            s.Pintar(x - 1, y + 1, Tons.Brilho);
+            s.Pintar(x, y, Tons.Branco);
+        }
+
+        static void Estrelas(DesenhoEmPixels s)
+        {
+            s.Elipse(12, 10, 10, 4, Tons.Segunda);
+            s.Elipse(12, 10, 8.5f, 2.6f, Tons.Vazio);
+            Estrela(s, 6, 15, 5);
+            Estrela(s, 18, 12, 4);
+            Estrela(s, 12, 5, 3);
+        }
+
+        static void Floco(DesenhoEmPixels s)
+        {
+            for (int a = 0; a < 3; a++)
+            {
+                double ang = a * System.Math.PI / 3;
+                int dx = (int)System.Math.Round(System.Math.Cos(ang) * 10), dy = (int)System.Math.Round(System.Math.Sin(ang) * 10);
+                s.Linha(12 - dx, 12 - dy, 12 + dx, 12 + dy, Tons.Olho, 2);
+            }
+            s.Linha(2, 12, 22, 12, Tons.BaseLuz);
+            foreach (var (x, y) in new[] { (4, 12), (20, 12), (7, 20), (17, 4), (7, 4), (17, 20) })
+            {
+                s.Pintar(x, y, Tons.Branco);
+            }
+            s.Elipse(12, 12, 3, 3, Tons.Olho);
+            s.Elipse(12, 12, 1.5f, 1.5f, Tons.Branco);
+            s.Linha(15, 17, 18, 14, Tons.BaseLuz);
+            s.Linha(6, 10, 9, 7, Tons.BaseLuz);
         }
     }
 }

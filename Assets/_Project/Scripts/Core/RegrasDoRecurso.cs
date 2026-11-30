@@ -92,10 +92,11 @@ namespace ALotOfDamage.Core
         public bool Caiu => Atual <= 0;
 
         // Devolve se o herói caiu com este golpe
-        public bool LevarGolpe(bool chefe)
+        // forca: multiplica o golpe (fases do chefe)
+        public bool LevarGolpe(bool chefe, double forca = 1)
         {
             if (Caiu) return false;
-            double dano = Maxima * (chefe ? RegrasDaVidaDoHeroi.FracaoPorGolpeDoChefe : RegrasDaVidaDoHeroi.FracaoPorGolpe);
+            double dano = Maxima * forca * (chefe ? RegrasDaVidaDoHeroi.FracaoPorGolpeDoChefe : RegrasDaVidaDoHeroi.FracaoPorGolpe);
             // sobra de arredondamento conta como zero
             Atual = Atual - dano < Maxima * 1e-9 ? 0 : Atual - dano;
             return Caiu;

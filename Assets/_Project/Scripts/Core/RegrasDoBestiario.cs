@@ -26,7 +26,8 @@ namespace ALotOfDamage.Core
         public FormaDoMonstro Forma = FormaDoMonstro.Gosma;   // corpo low-poly provisório até chegar a arte
     }
 
-    public enum FormaDoMonstro { Gosma, Quadrupede, Golem, Ave, Elemental }
+    // Novas formas sempre no fim: o número de cada uma está salvo nos assets
+    public enum FormaDoMonstro { Gosma, Quadrupede, Golem, Ave, Elemental, MortoVivo, CavaleiroMorto, Besouro, Escorpiao, Planta, Espinheira, Pirata, CapitaoFantasma }
 
     // Bestiário: derrotar um tipo 10, 100, 1.000... vezes dá bônus permanente contra ele e no geral
     public static class RegrasDoBestiario

@@ -2,10 +2,12 @@ using System;
 
 namespace ALotOfDamage.Core
 {
-    // Zoom da câmera do mapa e da cidade: distância até o jogador, em passos, entre um mínimo e um máximo
+    // Zoom da câmera do mapa e da cidade: distância até o jogador, em passos. O jogador escolhe livremente como quer
+    // jogar, de colado no herói até a ilha inteira; os extremos só existem para a câmera não entrar no herói
+    // nem sumir no infinito
     public static class RegrasDaCamera
     {
-        public const float DistanciaMinima = 14, DistanciaMaxima = 46, DistanciaPadrao = 30;
+        public const float DistanciaMinima = 1.5f, DistanciaMaxima = 1000, DistanciaPadrao = 30;
         const float FatorPorPasso = 0.85f;
 
         public static float Limitar(float distancia) =>

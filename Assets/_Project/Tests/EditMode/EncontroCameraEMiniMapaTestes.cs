@@ -32,6 +32,9 @@ namespace ALotOfDamage.Testes.EditMode
         [Test]
         public void Zoom_anda_em_passos_e_fica_entre_o_minimo_e_o_maximo()
         {
+            // zoom livre: vai de bem perto do herói até a ilha inteira
+            Assert.Less(RegrasDaCamera.DistanciaMinima, 3);
+            Assert.Greater(RegrasDaCamera.DistanciaMaxima, 500);
             Assert.Less(RegrasDaCamera.Zoom(30, 1), 30, "aproximar diminui a distância");
             Assert.Greater(RegrasDaCamera.Zoom(30, -1), 30);
             Assert.AreEqual(RegrasDaCamera.DistanciaMinima, RegrasDaCamera.Zoom(RegrasDaCamera.DistanciaMinima, 5));

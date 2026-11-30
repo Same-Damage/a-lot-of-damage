@@ -89,6 +89,13 @@ namespace ALotOfDamage.Combat
         bool afk;
         float proximaHabilidadeAutomatica;
         int golpesDados;   // faz as vezes do combo nas passivas de fúria e perfuração
+        readonly EfeitosNoInimigo efeitos = new EfeitosNoInimigo();
+        EfeitosDaArena animacoes;
+        MusicaDaArena musica;
+        int faseDoChefe;
+        static readonly Color CorDoVeneno = new Color(0.55f, 1f, 0.35f);
+        static readonly Color CorDoSangue = new Color(1f, 0.3f, 0.3f);
+        static readonly Color CorDoFogo = new Color(1f, 0.6f, 0.2f);
 
         bool EmEncontro => encontro.Ativo;
         string Tipo => EmEncontro ? encontro.TipoDoInimigo : null;
@@ -122,6 +129,12 @@ namespace ALotOfDamage.Combat
             afk = preferencia.Automatico;
             feedback = gameObject.AddComponent<FeedbackDoGolpe>();
             feedback.alvo = visualDoInimigo;
+            animacoes = gameObject.AddComponent<EfeitosDaArena>();
+            animacoes.heroi = heroi ? heroi.transform : null;
+            animacoes.follower = modeloDoFollower ? modeloDoFollower.transform : null;
+            animacoes.inimigo = modeloDoInimigo ? modeloDoInimigo.transform : visualDoInimigo;
+            animacoes.feedback = feedback;
+            musica = gameObject.AddComponent<MusicaDaArena>();
             hud.PodeFugir(EmEncontro);
             if (EmEncontro && encontro.Guilda != null) luta = new LutaDaGuilda(encontro.Guilda, catalogo.Guilda);
             if (luta == null)
@@ -176,6 +189,9 @@ namespace ALotOfDamage.Combat
         {
             inimigo = luta != null ? luta.Inimigo : calcularInimigo.Executar(Tipo, Chefe);
             vidaDoInimigo = inimigo.Vida;
+            efeitos.Limpar();
+            faseDoChefe = 0;
+            if (musica) musica.Tocar(inimigo.Chefe);
             if (modeloDoInimigo)
             {
                 if (!ColorUtility.TryParseHtmlString(inimigo.Cor, out var cor)) cor = Color.magenta;
@@ -240,9 +256,17 @@ namespace ALotOfDamage.Combat
                 }
             }
 
-            // o inimigo ataca de tempos em tempos e, fora da luta da guilda, tira vida do herói
-            timerAtaqueDoInimigo += Time.deltaTime;
-            if (timerAtaqueDoInimigo >= ataqueDoInimigoACada)
+            // efeitos de status: dano por segundo e, atordoado ou congelado, o inimigo não ataca
+            if (luta == null)
+            {
+                AvancarEfeitos(Time.deltaTime);
+                if (voltarEm > 0) return;
+            }
+
+            // o inimigo ataca de tempos em tempos e, fora da luta da guilda, tira vida do herói;
+            // o chefe enfurecido (fases) ataca mais rápido e mais forte
+            if (!efeitos.Parado) timerAtaqueDoInimigo += Time.deltaTime;
+            if (timerAtaqueDoInimigo >= ataqueDoInimigoACada * RegrasDasFasesDoChefe.IntervaloDeAtaque(faseDoChefe))
             {
                 timerAtaqueDoInimigo = 0;
                 if (modeloDoInimigo) modeloDoInimigo.Atacar();
@@ -250,7 +274,7 @@ namespace ALotOfDamage.Combat
                 if (vidaDoHeroi != null)
                 {
                     recurso.AoLevarDano();
-                    if (vidaDoHeroi.LevarGolpe(inimigo.Chefe)) { HeroiCaiu(); return; }
+                    if (vidaDoHeroi.LevarGolpe(inimigo.Chefe, RegrasDasFasesDoChefe.Forca(faseDoChefe))) { HeroiCaiu(); return; }
                 }
             }
 
@@ -308,10 +332,52 @@ namespace ALotOfDamage.Combat
         void UsarHabilidade(int i)
         {
             if (voltarEm >= 0 || enviando || !habilidades.Usar(i, out double golpe)) return;
-            hud.Faixa.Mostrar(RegrasDasHabilidades.Da(atributos.Classe)[i].Nome.ToUpperInvariant());
+            var h = RegrasDasHabilidades.Da(atributos.Classe)[i];
+            hud.Faixa.Mostrar(h.Nome.ToUpperInvariant());
             habilidades.Carregar(cargaDaUltimatePorHabilidade);
             if (heroi) heroi.Golpear(0.8f);
-            if (golpe > 0) GolpeDoHeroi(atributos.DanoDoClick * golpe, TipoDeGolpe.PontoFraco, CorDoClick, 60);
+            var animacao = AnimacoesDeHabilidade.DaClasse(atributos.Classe?.Id, i);
+            musica.Som(animacao);
+            animacoes.Tocar(animacao, heroi ? heroi.transform : null, () =>
+            {
+                if (golpe > 0) GolpeDoHeroi(atributos.DanoDoClick * golpe, TipoDeGolpe.PontoFraco, CorDoClick, 60);
+                var efeito = RegrasDosEfeitos.DaHabilidade(h.Tipo);
+                if (efeito == EfeitoDeStatus.Envenenado) Aplicar(EfeitoDeStatus.Envenenado, h.Duracao, 0);   // o dano do veneno vem da habilidade
+                else if (efeito == EfeitoDeStatus.Atordoado) Aplicar(EfeitoDeStatus.Atordoado, RegrasDosEfeitos.DuracaoDoAtordoamento, 0);
+            });
+        }
+
+        void Aplicar(EfeitoDeStatus e, float duracao, double danoPorSegundo)
+        {
+            bool novo = !efeitos.Tem(e);
+            efeitos.Aplicar(e, duracao, danoPorSegundo);
+            if (novo) hud.Numeros.Mostrar(RegrasDosEfeitos.Nome(e), CorDoEfeito(e), 30, new Vector2(0, 120));
+        }
+
+        static Color CorDoEfeito(EfeitoDeStatus e) =>
+            e == EfeitoDeStatus.Envenenado ? CorDoVeneno : e == EfeitoDeStatus.Sangrando ? CorDoSangue : e == EfeitoDeStatus.Queimando ? CorDoFogo
+            : e == EfeitoDeStatus.Atordoado ? CorDoClick : CorDoPontoFraco;
+
+        void AvancarEfeitos(float dt)
+        {
+            double dano = efeitos.Avancar(dt);
+            if (dano > 0) Acertar(dano, TipoDeGolpe.Follower, efeitos.Tem(EfeitoDeStatus.Queimando) ? CorDoFogo : CorDoSangue, 30);
+            animacoes.Status(efeitos, faseDoChefe);
+            hud.Status(efeitos);
+        }
+
+        // Em 2/3 e 1/3 da vida o chefe se enfurece: anúncio, tremor, música mais intensa e a fúria em volta dele
+        void ConferirFaseDoChefe()
+        {
+            if (luta != null || !inimigo.Chefe || vidaDoInimigo <= 0) return;
+            int fase = RegrasDasFasesDoChefe.Fase(vidaDoInimigo / inimigo.Vida);
+            if (fase <= faseDoChefe) return;
+            faseDoChefe = fase;
+            hud.Faixa.Mostrar(RegrasDasFasesDoChefe.Anuncio(fase));
+            feedback.Tremer(0.15f + fase * 0.05f, 0.5f);
+            musica.Fase(fase);
+            if (modeloDoInimigo && ColorUtility.TryParseHtmlString(inimigo.Cor, out var cor))
+                modeloDoInimigo.Montar(inimigo.Forma, Color.Lerp(cor, new Color(0.85f, 0.08f, 0.08f), 0.5f + fase * 0.2f));
         }
 
         void AtualizarBarra()
@@ -343,13 +409,23 @@ namespace ALotOfDamage.Combat
         void UsarDoFollower(int i)
         {
             if (doFollower == null || voltarEm >= 0 || enviando || !doFollower.Usar(i, out double golpe)) return;
-            hud.Faixa.Mostrar(habilidadesDoFollower[i].Nome.ToUpperInvariant());
+            var h = habilidadesDoFollower[i];
+            hud.Faixa.Mostrar(h.Nome.ToUpperInvariant());
             if (modeloDoFollower) modeloDoFollower.Atacar();
-            if (golpe > 0)
+            var familia = atributos.Follower.Familia;
+            var animacao = AnimacoesDeHabilidade.DoFollower(familia, i);
+            musica.Som(animacao);
+            animacoes.Tocar(animacao, modeloDoFollower ? modeloDoFollower.transform : null, () =>
             {
-                if (modeloDoInimigo) modeloDoInimigo.LevarDano();
-                Acertar(atributos.DanoDoFollower * golpe, TipoDeGolpe.Follower, CorDoFollower, 48);
-            }
+                if (golpe > 0)
+                {
+                    if (modeloDoInimigo) modeloDoInimigo.LevarDano();
+                    Acertar(atributos.DanoDoFollower * golpe, TipoDeGolpe.Follower, CorDoFollower, 48);
+                }
+                var efeito = RegrasDosEfeitos.DoFollower(familia, h.Tipo);
+                if (efeito == EfeitoDeStatus.Queimando) Aplicar(EfeitoDeStatus.Queimando, h.Duracao, 0);   // o dano das brasas vem da habilidade
+                else if (efeito == EfeitoDeStatus.Congelado) Aplicar(EfeitoDeStatus.Congelado, RegrasDosEfeitos.DuracaoDoCongelamento, 0);
+            });
         }
 
         // Cair não tira nada: volta ao mapa sem a recompensa; na cena aberta direto, recomeça a luta
@@ -389,6 +465,9 @@ namespace ALotOfDamage.Combat
                 tamanho += 14;
             }
             bool duplo = RegrasDePersonagem.GolpeDuplo(atributos.Classe, Random.value) || Random.value < habilidades.ChanceDeGolpeDuplo + (doFollower?.ChanceDeGolpeDuplo ?? 0);
+            // com Sombras (golpe duplo) ativa, cada golpe deixa o inimigo sangrando
+            if (habilidades.ChanceDeGolpeDuplo > 0)
+                Aplicar(EfeitoDeStatus.Sangrando, RegrasDosEfeitos.DuracaoDoSangramento, atributos.DanoDoClick * RegrasDosEfeitos.SangramentoPorSegundo);
             if (modeloDoInimigo) modeloDoInimigo.LevarDano();
             Acertar(dano, tipo, cor, tamanho);
             if (duplo) Acertar(dano, tipo, cor, tamanho - 6);
@@ -467,7 +546,14 @@ namespace ALotOfDamage.Combat
             var classe = atributos.Classe;
             if (!string.IsNullOrEmpty(classe?.NomeDaUltimate)) hud.Faixa.Mostrar(classe.NomeDaUltimate.ToUpperInvariant() + "!");
             if (heroi) heroi.Golpear(0.8f);
-            GolpeDoHeroi(atributos.DanoDoClick * (classe?.MultiplicadorDaUltimate ?? multiplicadorDaUltimate), TipoDeGolpe.Ultimate, CorDaUltimate, 84);
+            var animacao = AnimacoesDeHabilidade.DaUltimate(classe?.Id);
+            musica.Som(animacao);
+            animacoes.Tocar(animacao, heroi ? heroi.transform : null, () =>
+            {
+                GolpeDoHeroi(atributos.DanoDoClick * (classe?.MultiplicadorDaUltimate ?? multiplicadorDaUltimate), TipoDeGolpe.Ultimate, CorDaUltimate, 84);
+                if (RegrasDosEfeitos.DaUltimate(classe?.Id) is EfeitoDeStatus e)
+                    Aplicar(e, RegrasDosEfeitos.DuracaoDaQueimadura, atributos.DanoDoClick * RegrasDosEfeitos.QueimaduraPorSegundo);
+            });
         }
 
         void DispararUltimate()
@@ -492,6 +578,7 @@ namespace ALotOfDamage.Combat
             var desvio = new Vector2(Random.Range(-160f, 160f), Random.Range(-40f, 60f));
             hud.Numeros.Mostrar(FormatadorDeNumeros.Formatar(dano), cor, tamanho, desvio);
             AtualizarVida();
+            ConferirFaseDoChefe();
 
             if (luta != null || vidaDoInimigo > 0) return;
 

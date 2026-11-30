@@ -15,8 +15,56 @@ namespace ALotOfDamage.Core
                 // as do céu usam os desenhos dos followers alados e do espírito, na cor do monstro
                 case FormaDoMonstro.Ave: return DesenhosDeFollower.Criar(FamiliaDoFollower.Ave, d, pose, q);
                 case FormaDoMonstro.Elemental: return DesenhosDeFollower.Criar(FamiliaDoFollower.Espirito, d, pose, q);
-                default: return Golem(32, 40, d, pose, q);
+                case FormaDoMonstro.Golem: return Golem(32, 40, d, pose, q);
+                // as formas novas usam o desenho de batalha na metade do tamanho, de lado em todas as direções
+                default:
+                    var lado = Reduzir(DesenhosDeBatalha.Monstro(forma, pose, q));
+                    return d == DirecaoDoSprite.Lado ? lado : Espelhar(lado, d == DirecaoDoSprite.Frente);
             }
+        }
+
+        // Frente e costas das formas novas: a metade da frente do desenho de lado (onde fica a cabeça), espelhada para
+        // os dois lados; de costas, os olhos somem
+        static DesenhoEmPixels Espelhar(DesenhoEmPixels lado, bool frente)
+        {
+            var r = new DesenhoEmPixels(lado.Largura, lado.Altura);
+            int meio = lado.Largura / 2;
+            // a cabeça olha para a direita: centraliza o corpo pela média dos pixels pintados
+            int soma = 0, n = 0;
+            for (int y = 0; y < lado.Altura; y++) for (int x = 0; x < lado.Largura; x++) if (lado.Em(x, y) != Tons.Vazio) { soma += x; n++; }
+            int centro = n > 0 ? soma / n : meio;
+            for (int y = 0; y < lado.Altura; y++)
+            for (int x = 0; x <= meio; x++)
+            {
+                byte t = lado.Em(centro + (meio - x), y);
+                if (t == Tons.Vazio) t = lado.Em(centro - (meio - x), y);
+                if (!frente && (t == Tons.Olho || t == Tons.Branco)) t = Tons.BaseSombra;
+                if (t == Tons.Vazio) continue;
+                r.Pintar(x, y, t);
+                r.Pintar(lado.Largura - 1 - x, y, t);
+            }
+            return r;
+        }
+
+        // Metade do tamanho: cada bloco de 2×2 vira o tom mais comum nele (o contorno ganha empates, para a silhueta não sumir)
+        internal static DesenhoEmPixels Reduzir(DesenhoEmPixels d)
+        {
+            var r = new DesenhoEmPixels((d.Largura + 1) / 2, (d.Altura + 1) / 2);
+            var conta = new int[Tons.Quantidade];
+            for (int y = 0; y < r.Altura; y++)
+            for (int x = 0; x < r.Largura; x++)
+            {
+                Array.Clear(conta, 0, conta.Length);
+                for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) conta[d.Em(x * 2 + i, y * 2 + j)]++;
+                // na linha do chão basta um pixel, para o pé continuar pisando
+                if (conta[Tons.Vazio] >= (y == 0 ? 4 : 3)) continue;
+                byte melhor = Tons.Contorno;
+                for (byte t = 2; t < Tons.Quantidade; t++) if (conta[t] > conta[melhor]) melhor = t;
+                if (conta[Tons.Olho] > 0) melhor = Tons.Olho;   // o olho é um pixel só e não pode sumir
+                if (melhor == Tons.Contorno && conta[Tons.Contorno] == 0) melhor = Tons.Base;
+                r.Pintar(x, y, melhor);
+            }
+            return r;
         }
 
         static DesenhoEmPixels Gosma(DirecaoDoSprite d, PoseDoSprite pose, int q)
