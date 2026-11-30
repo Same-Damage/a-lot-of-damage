@@ -3,7 +3,7 @@ namespace ALotOfDamage.Core
     // Ícones de menu e de habilidade em pixel art, 24×24, no mesmo grão da barra de batalha e dos personagens.
     // Tons: Base* = aço, Segunda* = madeira e couro, Pele* = pergaminho e pele, Cabelo* = verde, Dourado/Brilho = ouro,
     // Arma/ArmaLuz = vermelho, Olho = azul. Cada desenho ganha contorno escuro por fora.
-    public static class DesenhosDeIcones
+    public static partial class DesenhosDeIcones
     {
         public const int Lado = 24;
 
