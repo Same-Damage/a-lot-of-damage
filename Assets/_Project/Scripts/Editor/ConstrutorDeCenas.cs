@@ -27,7 +27,6 @@ namespace ALotOfDamage.Ferramentas
         {
             CriarBalanceamento();
             CriarBatalha();
-            CriarComparacao();
             CriarCidade();
             CriarMapa();
             EditorBuildSettings.scenes = new[]
@@ -85,6 +84,7 @@ namespace ALotOfDamage.Ferramentas
             var cenario = ilha.AddComponent<CenarioDaRegiao>();
             cenario.ilha = parametrosDaIlha;
             cenario.materialBase = materialDoCenario;
+            cenario.materialDosSprites = MaterialDosSprites();
             cenario.materialDoMar = MaterialDoMapa("Mar", "Universal Render Pipeline/Unlit");
             cenario.materialDasParticulas = MaterialDoMapa("Particulas", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
             CriarMuralha(parametrosDaIlha);
@@ -95,8 +95,8 @@ namespace ALotOfDamage.Ferramentas
             var movimento = jogador.AddComponent<MovimentoDoJogador>();
             jogador.AddComponent<AtaqueNoMapa>();
 
-            // Herói 3D com shader pintado, com os pés na base do CharacterController
-            var herois = CriarHerois(jogador.transform, new Vector3(0, -1f, 0), AlturaDoPersonagem3D, Quaternion.identity);
+            // Heróis em pixel art, com os pés na base do CharacterController
+            var herois = CriarHerois(jogador.transform, new Vector3(0, -1f, 0), Vector3.zero);
             var boneco = herois.herois[0];
             CriarSombra(jogador.transform, new Vector3(0, -0.98f, 0), 0.9f, 0.5f, 0.6f);
             movimento.boneco = boneco;
@@ -106,7 +106,7 @@ namespace ALotOfDamage.Ferramentas
             troca.movimento = movimento;
             troca.ataque = jogador.GetComponent<AtaqueNoMapa>();
 
-            // Follower (Pip, o falcão) acompanhando o jogador
+            // Follower ativo acompanhando o jogador
             var follower = CriarFollower(new Vector3(-1.6f, 2.8f, 0), Vector3.back);
             follower.seguidor = follower.gameObject.AddComponent<SeguidorNoMapa>();
             follower.seguidor.alvo = jogador.transform;
@@ -129,13 +129,12 @@ namespace ALotOfDamage.Ferramentas
                 var ponto = new GameObject($"Coleta {i + 1}").AddComponent<PontoDeColeta>();
                 ponto.transform.position = new Vector3(Mathf.Cos(ang) * distancia, 1, Mathf.Sin(ang) * distancia);
                 ponto.recursoId = recursos[i % recursos.Count].Id;
-                ponto.materialBase = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
+                ponto.materialBase = MaterialDosSprites();
             }
 
             var cam = Camera.main;
             var iso = cam.gameObject.AddComponent<CameraIsometrica>();
-            // Como no lobby do Legend Online: câmera mais baixa e quase sem perspectiva,
-            // para os personagens pintados ficarem retos e grandes na tela
+            // Câmera baixa e quase sem perspectiva, para os sprites ficarem retos e grandes na tela
             iso.inclinacao = 32f;
             iso.distancia = 30f;
             cam.fieldOfView = 24f;
@@ -175,95 +174,10 @@ namespace ALotOfDamage.Ferramentas
             Salvar(cena, "Mapa");
         }
 
-        [System.Serializable]
-        class Montagem
+        // Material das sombras de contato (sprite sem luz)
+        static Material MaterialDasSombras()
         {
-            public float PixelsPorUnidade = 280;
-            public bool OlhaParaDireita = true;
-            public PecaDaMontagem[] Pecas;
-        }
-
-        [System.Serializable]
-        class PecaDaMontagem
-        {
-            public string Nome, Pai;
-            public int Ordem;
-            public float PivoX, PivoY, Largura, Altura, EncaixeX, EncaixeY;
-            public float RotacaoDoSprite;   // graus, anti-horário: alinha a peça desenhada torta (ex.: espada na diagonal)
-        }
-
-        class Recorte
-        {
-            public GameObject Raiz;
-            public Transform Corpo;
-            public bool OlhaParaDireita;
-            public System.Collections.Generic.Dictionary<string, Transform> Ossos = new System.Collections.Generic.Dictionary<string, Transform>();
-            public Transform Osso(string nome) => Ossos.TryGetValue(nome, out var t) ? t : null;
-        }
-
-        // Monta um personagem de recorte a partir de Art/Sprites/<personagem>/montagem.json:
-        // cada peça vira um osso no ponto de encaixe do pai, com o sprite deslocado para girar no pivô.
-        // Com noCentro, o meio do desenho fica na raiz (aves voando); sem, os pés (personagens de pé).
-        static Recorte MontarRecorte(string personagem, Transform pai, Vector3 posicao, bool noCentro)
-        {
-            string pasta = $"Assets/_Project/Art/Sprites/{personagem}";
-            var montagem = JsonUtility.FromJson<Montagem>(AssetDatabase.LoadAssetAtPath<TextAsset>($"{pasta}/montagem.json").text);
-            float ppu = montagem.PixelsPorUnidade;
-
-            var raiz = new GameObject(personagem);
-            raiz.transform.SetParent(pai, false);
-            raiz.transform.localPosition = posicao;
-            raiz.AddComponent<UnityEngine.Rendering.SortingGroup>();
-            var corpo = new GameObject("Corpo").transform;
-            corpo.SetParent(raiz.transform, false);
-            var recorte = new Recorte { Raiz = raiz, Corpo = corpo, OlhaParaDireita = montagem.OlhaParaDireita };
-
-            var material = MaterialDosPersonagens();
-            var porNome = new System.Collections.Generic.Dictionary<string, PecaDaMontagem>();
-            foreach (var p in montagem.Pecas) porNome[p.Nome] = p;
-
-            Transform Osso(PecaDaMontagem p)
-            {
-                if (recorte.Ossos.TryGetValue(p.Nome, out var existente)) return existente;
-                var osso = new GameObject(p.Nome).transform;
-                if (string.IsNullOrEmpty(p.Pai)) osso.SetParent(corpo, false);
-                else
-                {
-                    var doPai = porNome[p.Pai];
-                    osso.SetParent(Osso(doPai), false);
-                    // Na imagem o Y cresce para baixo; na Unity, para cima
-                    osso.localPosition = new Vector3(p.EncaixeX - doPai.PivoX, -(p.EncaixeY - doPai.PivoY), 0) / ppu;
-                }
-
-                var go = new GameObject("Sprite", typeof(SpriteRenderer));
-                go.transform.SetParent(osso, false);
-                var giro = Quaternion.Euler(0, 0, p.RotacaoDoSprite);
-                go.transform.localRotation = giro;
-                go.transform.localPosition = giro * (new Vector3(p.Largura / 2 - p.PivoX, -(p.Altura / 2 - p.PivoY), 0) / ppu);
-                var sr = go.GetComponent<SpriteRenderer>();
-                sr.sprite = ImportarSprite($"{pasta}/{p.Nome}.png", ppu);
-                sr.sortingOrder = p.Ordem;
-                sr.sharedMaterial = material;
-                recorte.Ossos[p.Nome] = osso;
-                return osso;
-            }
-            foreach (var p in montagem.Pecas) Osso(p);
-
-            var limites = new Bounds();
-            bool primeiro = true;
-            foreach (var sr in raiz.GetComponentsInChildren<SpriteRenderer>())
-            {
-                if (primeiro) { limites = sr.bounds; primeiro = false; }
-                else limites.Encapsulate(sr.bounds);
-            }
-            float alvo = noCentro ? limites.center.y : limites.min.y;
-            corpo.localPosition = new Vector3(0, raiz.transform.position.y - alvo, 0);
-            return recorte;
-        }
-
-        static Material MaterialDosPersonagens()
-        {
-            const string caminho = "Assets/_Project/Art/Sprites/Personagens.mat";
+            const string caminho = "Assets/_Project/Art/Mapa/Sombra.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(caminho);
             if (material) return material;
             var shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
@@ -273,50 +187,25 @@ namespace ALotOfDamage.Ferramentas
             return material;
         }
 
-        static Sprite ImportarSprite(string caminho, float ppu)
-        {
-            var importador = (TextureImporter)AssetImporter.GetAtPath(caminho);
-            importador.textureType = TextureImporterType.Sprite;
-            importador.spriteImportMode = SpriteImportMode.Single;
-            importador.spritePixelsPerUnit = ppu;
-            importador.filterMode = FilterMode.Bilinear;
-            // Mipmaps ligados: a arte pintada aparece bem menor que o original e serrilharia sem eles
-            importador.mipmapEnabled = true;
-            importador.mipMapsPreserveCoverage = true;
-            importador.alphaIsTransparency = true;
-            importador.textureCompression = TextureImporterCompression.CompressedHQ;
-            var android = importador.GetPlatformTextureSettings("Android");
-            android.overridden = true;
-            android.format = TextureImporterFormat.ASTC_6x6;
-            importador.SetPlatformTextureSettings(android);
-            importador.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(caminho);
-        }
-
-        // Personagens um pouco maiores que no desenho original, para ler bem com a câmera alta do mapa
-        const float EscalaNoMapa = 1.3f;
-
         static void CriarSombra(Transform dono, Vector3 posicao, float largura, float profundidade, float opacidade = 0.45f)
         {
             var go = new GameObject("Sombra", typeof(SpriteRenderer));
             go.transform.SetParent(dono, false);
             go.transform.localPosition = posicao;
-            go.GetComponent<SpriteRenderer>().sharedMaterial = MaterialDosPersonagens();
+            go.GetComponent<SpriteRenderer>().sharedMaterial = MaterialDasSombras();
             var sombra = go.AddComponent<SombraDeContato>();
             sombra.largura = largura;
             sombra.profundidade = profundidade;
             sombra.opacidade = opacidade;
         }
 
-        // Follower ativo: raiz que se move (segue o herói no mapa) e, dentro, o modelo low-poly da família dele,
+        // Follower ativo: raiz que se move (segue o herói no mapa) e, dentro, o sprite da família dele,
         // montado em jogo pelo FollowerDaCena conforme o follower escolhido; a sombra é ajustada à altura de cada um
         static FollowerDaCena CriarFollower(Vector3 posicao, Vector3 olharPara)
         {
             var go = new GameObject("Follower");
             go.transform.position = posicao;
-            var modelo = new GameObject("Modelo").AddComponent<FollowerLowPoly>();
-            modelo.transform.SetParent(go.transform, false);
-            modelo.materialBase = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
+            var modelo = NovoSprite<FollowerEmSprite>("Modelo", go.transform);
             CriarSombra(go.transform, Vector3.zero, 0.6f, 0.35f, 0.35f);
             var f = go.AddComponent<FollowerDaCena>();
             f.modelo = modelo;
@@ -329,11 +218,9 @@ namespace ALotOfDamage.Ferramentas
         {
             var go = new GameObject(chefe ? "Ponto do Chefe" : $"Ponto de Monstro {indice + 1}");
             go.transform.position = posicao;
-            // o ponto fica 1 acima do chão (meio do agente); o modelo pisa no chão
-            var modelo = new GameObject("Modelo").AddComponent<MonstroLowPoly>();
-            modelo.transform.SetParent(go.transform, false);
+            // o ponto fica 1 acima do chão (meio do agente); o sprite pisa no chão
+            var modelo = NovoSprite<MonstroEmSprite>("Modelo", go.transform);
             modelo.transform.localPosition = new Vector3(0, -1, 0);
-            modelo.materialBase = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
 
             var agente = go.AddComponent<NavMeshAgent>();
             agente.radius = 0.5f;
@@ -363,6 +250,30 @@ namespace ALotOfDamage.Ferramentas
                 modificador.overrideArea = true;
                 modificador.area = NavMesh.GetAreaFromName("Not Walkable");
             }
+        }
+
+        // Sprite em pixel art (herói, monstro, follower) com o material de recorte por alfa
+        static T NovoSprite<T>(string nome, Transform pai) where T : Component
+        {
+            var go = new GameObject(nome);
+            go.transform.SetParent(pai, false);
+            go.AddComponent<SpriteAnimado>().material = MaterialDosSprites();
+            return go.AddComponent<T>();
+        }
+
+        // URP Lit com recorte por alfa: salvo como asset para o build levar a variante do shader
+        static Material MaterialDosSprites()
+        {
+            var m = MaterialDoMapa("Sprites", "Universal Render Pipeline/Lit");
+            m.SetFloat("_AlphaClip", 1);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            m.SetFloat("_Cull", 0);
+            m.SetFloat("_Smoothness", 0.05f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material MaterialDoMapa(string nome, string shader)
@@ -462,16 +373,14 @@ namespace ALotOfDamage.Ferramentas
             var raiz = new GameObject("Inimigo");
             raiz.transform.position = new Vector3(0, 0, 0);
             // virado para o herói, à esquerda e um pouco à frente
-            var corpo = new GameObject("Modelo").AddComponent<MonstroLowPoly>();
-            corpo.transform.SetParent(raiz.transform, false);
-            corpo.materialBase = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
-            corpo.transform.localRotation = Quaternion.LookRotation(new Vector3(-1, 0, -0.5f));
+            var corpo = NovoSprite<MonstroEmSprite>("Modelo", raiz.transform);
+            corpo.olharInicial = new Vector3(-1, 0, -0.5f);
 
             // ao lado do herói, no chão da arena, virado para o inimigo
-            CriarFollower(new Vector3(-1.6f, 0, -1.6f), new Vector3(1, 0, 0.4f));
+            var follower = CriarFollower(new Vector3(-4.2f, 0, 0.6f), new Vector3(1, 0, -0.3f));
 
-            // de três quartos, virados para o inimigo e um pouco para a câmera
-            var herois = CriarHerois(null, new Vector3(-2.4f, 0, -0.6f), 1.8f, Quaternion.LookRotation(new Vector3(1, 0, -0.6f)));
+            // de lado, virados para o inimigo
+            var herois = CriarHerois(null, new Vector3(-2.4f, 0, -0.6f), new Vector3(1, 0, 0.25f));
 
             // na batalha só marca a presença (a janela de recompensa aparece no mapa)
             new GameObject("Presença").AddComponent<JanelaDaRecompensaAfk>().mostrarJanela = false;
@@ -479,6 +388,7 @@ namespace ALotOfDamage.Ferramentas
             var combate = new GameObject("Combate").AddComponent<CombateClicker>();
             combate.visualDoInimigo = corpo.transform;
             combate.modeloDoInimigo = corpo;
+            combate.modeloDoFollower = follower.modelo;
             combate.herois = herois;
 
             Salvar(cena, "Batalha");
@@ -515,7 +425,7 @@ namespace ALotOfDamage.Ferramentas
             jogador.AddComponent<CharacterController>();
             var movimento = jogador.AddComponent<MovimentoDoJogador>();
             movimento.voltaAoPonto = false;
-            var herois = CriarHerois(jogador.transform, new Vector3(0, -1f, 0), AlturaDoPersonagem3D, Quaternion.identity);
+            var herois = CriarHerois(jogador.transform, new Vector3(0, -1f, 0), Vector3.zero);
             movimento.boneco = herois.herois[0];
             CriarSombra(jogador.transform, new Vector3(0, -0.98f, 0), 0.9f, 0.5f, 0.6f);
             var troca = jogador.AddComponent<TrocaDeHeroi>();
@@ -572,60 +482,25 @@ namespace ALotOfDamage.Ferramentas
             return pronto;
         }
 
-        // Altura no mapa dos personagens 3D, parecida com a do boneco de recorte para comparar
-        const float AlturaDoPersonagem3D = 2.3f;
-
-        // Heróis que o jogador alterna no mapa (pastas de Art/Characters); o primeiro é o padrão
-        static readonly string[] Herois = { "Cavaleiro", "Arqueira", "Ladino", "Mago", "Lanceiro" };
-
-        // Todos os heróis no mesmo lugar, um ativo por vez (TrocaDeHeroi no mapa, CombateClicker na batalha)
-        static HeroisDaCena CriarHerois(Transform pai, Vector3 pes, float altura, Quaternion rotacao)
+        // Heróis que o jogador alterna no mapa (AparenciasDosHerois); o primeiro é o padrão.
+        // Todos no mesmo lugar, um ativo por vez (TrocaDeHeroi no mapa, CombateClicker na batalha)
+        static HeroisDaCena CriarHerois(Transform pai, Vector3 pes, Vector3 olhar)
         {
             var grupo = new GameObject("Herois").AddComponent<HeroisDaCena>();
             grupo.gameObject.AddComponent<BrilhoDasArmas>();
             grupo.transform.SetParent(pai, false);
-            grupo.herois = new PersonagemVisual[Herois.Length];
-            for (int i = 0; i < Herois.Length; i++)
+            var aparencias = AparenciasDosHerois.Todas;
+            grupo.herois = new PersonagemVisual[aparencias.Count];
+            for (int i = 0; i < aparencias.Count; i++)
             {
-                var h = ConstrutorDePersonagens3D.Criar(Herois[i], grupo.transform, pes, altura);
-                h.transform.rotation = rotacao;
+                var h = NovoSprite<PersonagemEmSprite>(aparencias[i].Id, grupo.transform);
+                h.transform.localPosition = pes;
+                h.aparencia = aparencias[i].Id;
+                h.olharInicial = olhar;
                 h.gameObject.SetActive(i == 0);
                 grupo.herois[i] = h;
             }
             return grupo;
-        }
-
-        // Cena só para avaliar a direção de arte: os personagens 3D lado a lado, com a câmera do mapa.
-        // Não entra no build.
-        [MenuItem("A Lot of Damage/Criar cena: Comparação de personagens")]
-        public static void CriarComparacao()
-        {
-            var cena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            new GameObject("Escopo da Cena").AddComponent<EscopoDaCena>();
-
-            var chao = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            chao.name = "Chao";
-            chao.GetComponent<MeshRenderer>().sharedMaterial = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
-
-            var personagens = Herois;
-            for (int i = 0; i < personagens.Length; i++)
-            {
-                var lugar = new GameObject("Lugar de " + personagens[i]).transform;
-                lugar.position = new Vector3((i - (personagens.Length - 1) * 0.5f) * 3.2f, 0, 0);
-                var p = ConstrutorDePersonagens3D.Criar(personagens[i], lugar, Vector3.zero, AlturaDoPersonagem3D);
-                p.transform.rotation = Quaternion.LookRotation(new Vector3(-0.4f, 0, -1));
-                CriarSombra(lugar, new Vector3(0, 0.02f, 0), 0.9f, 0.5f, 0.6f);
-            }
-
-            var cam = Camera.main;
-            var foco = new GameObject("Foco").transform;
-            foco.position = new Vector3(0, 1, 0);
-            var iso = cam.gameObject.AddComponent<CameraIsometrica>();
-            iso.inclinacao = 32f;
-            iso.distancia = 30f;
-            cam.fieldOfView = 24f;
-            iso.alvo = foco;
-            Salvar(cena, "Comparacao");
         }
 
         static void Salvar(UnityEngine.SceneManagement.Scene cena, string nome)

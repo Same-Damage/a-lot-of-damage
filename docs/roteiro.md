@@ -2,21 +2,21 @@
 
 **Roteiro de Game Design e Produção**
 
-Personagens pintados · Cenário HD-2D · Câmera isométrica · Campanha infinita · Combate clicker
+Pixel art · Cenário HD-2D · Câmera isométrica · Campanha infinita · Combate clicker
 
 Versão 0.3 — 23/11/2026. Documento vivo: atualizar conforme as decisões forem tomadas. O PDF é gerado a partir de `docs/roteiro.md`.
 
 ## O que mudou desde a v0.2
 
 - O jogo ganhou nome: **A Lot of Damage**. Repositório privado `Same-Damage/a-lot-of-damage`.
-- **Direção de arte revista:** os personagens deixam de ser pixel art e passam a ser **pintados em estilo anime**, na direção do Legend Online. O cenário continua 3D com pós-processamento HD-2D.
-- **Câmera do mapa** mais baixa e quase sem perspectiva (32°, campo de visão 24°), para os personagens pintados ficarem retos e grandes na tela.
+- **Direção de arte (novembro de 2026): tudo em pixel art**, como Octopath Traveler e Final Fantasy Resonance: cenário 3D com textura em pixel art, plantas como sprites e pós-processamento HD-2D; personagens, followers e monstros também são sprites em pixel art, animados em 4 direções.
+- **Câmera do mapa** mais baixa e quase sem perspectiva (32°, campo de visão 24°), para os sprites ficarem retos e grandes na tela.
 - **Chefes a cada 5 estágios** (a v0.2 dizia 10), com só o chefe avançando o estágio.
 - A Fase 0 e a Fase 1 de código estão prontas. Ver **Estado atual** e **Próximos passos** no fim.
 
 ## 1. Visão geral
 
-**Pitch:** um RPG online para mobile e desktop, com personagens pintados em estilo anime dentro de cenários 3D com pós-processamento HD-2D, câmera isométrica de pouco movimento e um combate clicker que dá satisfação a cada toque. O jogador explora um mundo que muda conforme avança numa campanha infinita, encontra monstros no mapa e entra em batalha, acompanhado por um follower de suporte. No começo o click é o coração da luta; no end game a vitória vem da build, da estratégia e da progressão AFK.
+**Pitch:** um RPG online para mobile e desktop, com personagens em pixel art dentro de cenários 3D com pós-processamento HD-2D, câmera isométrica de pouco movimento e um combate clicker que dá satisfação a cada toque. O jogador explora um mundo que muda conforme avança numa campanha infinita, encontra monstros no mapa e entra em batalha, acompanhado por um follower de suporte. No começo o click é o coração da luta; no end game a vitória vem da build, da estratégia e da progressão AFK.
 
 ### Pilares
 
@@ -234,13 +234,10 @@ Decisão tomada: **Unity 6 (6000.6.10f1) com URP**, Personal (gratuita). Na comp
 
 ## 14. Pipeline de arte
 
-- **Personagens, followers e monstros:** arte 2D **pintada em estilo anime**, gerada no GPT, na direção do Legend Online. Nunca copiar personagens ou arte de terceiros, só o estilo.
-- **Entrega:** uma folha de personagem com o desenho inteiro e as **partes separadas** (cabeça, tronco, braços, antebraços, pernas, arma, capa) em PNG/WebP com fundo transparente. As folhas-fonte ficam em `imagens_entidades/`.
-- **Montagem:** um script recorta as partes e gera o `montagem.json` (pivôs, encaixes, rotação de base, para que lado o desenho olha). O `ConstrutorDeCenas` monta a hierarquia de ossos.
-- **Animação:** procedural, por código, a partir de uma pose: parado (respiração), andar (passo com perna levantada, balanço, virar como papel), golpe e dano. Aves batem as asas.
-- **Exibição:** billboard de frente para a câmera, sombra de contato oval, filtro bilinear com mipmaps, ASTC 6x6 no celular.
-- **Monstros:** por enquanto low-poly animados por código (gosma, quadrúpede, golem), até ganharem arte pintada.
-- **Cenário:** ilha de terra low-poly com praia e mar gerada por código, com textura de chão em pixel art, luz, névoa, partículas e pós-processamento por região (desfoque desligado no celular).
+- **Personagens, followers e monstros:** sprites em **pixel art**, desenhados por regra no código (provisórios até chegar arte feita à mão), em 4 direções (frente, costas e lado espelhado) com parado, andar, golpe e dano. Da direção do Legend Online ficam a proporção heroica, as armaduras com dourado e as auras. Nunca copiar personagens ou arte de terceiros, só o estilo.
+- **Arma do herói:** aparece só com item equipado, na cor da raridade e mais clara com o refino.
+- **Exibição:** sprite de frente para a câmera e inclinado com ela, sem filtro, com sombra de contato oval.
+- **Cenário:** ilha de terra low-poly com praia e mar gerada por código, tudo em pixel art a 12 pixels por metro e sem filtro (chão, areia, água e grão nas pedras e ruínas); árvores, pinheiros, arbustos, grama, pedras, cristais, ruínas e pontos de coleta são sprites desenhados por regra, de frente para a câmera, e as plantas balançam com o vento em degraus de um pixel; luz, névoa, partículas e pós-processamento por região (desfoque desligado no celular).
 - **Interface:** uGUI montada por código, com moldura dourada, botões de bronze e couro gerados por código (9-slice); arte de verdade entra trocando os sprites.
 
 ## 15. Equipe
@@ -249,7 +246,7 @@ Decisão tomada: **Unity 6 (6000.6.10f1) com URP**, Personal (gratuita). Na comp
 |---|---|
 | Programação de gameplay | Combate, câmera, movimento, interface, integração com o servidor. |
 | Programação de backend | Cloud Code, banco, autoridade de batalha, gacha, AFK, guildas, PvP. |
-| Arte (via GPT + curadoria) | Personagens, followers e monstros pintados; folhas de partes. |
+| Arte | Sprites em pixel art de personagens, followers e monstros (hoje desenhados por regra no código). |
 | Game design | Balanceamento, fórmulas, economia, campanha. |
 
 ## 16. Roadmap
@@ -267,11 +264,11 @@ Decisão tomada: **Unity 6 (6000.6.10f1) com URP**, Personal (gratuita). Na comp
 
 O que já existe na `main` (PRs #1 a #15):
 
-- **Mapa:** ilha de terra no mar por região, monstros low-poly animados andando com NavMesh, ataque no mapa com preventivo e emboscada, câmera isométrica com zona morta, controles de teclado, gamepad e toque.
+- **Mapa:** ilha de terra no mar por região, monstros em pixel art andando e atacando com NavMesh, ataque no mapa com preventivo e emboscada, câmera isométrica com zona morta, controles de teclado, gamepad e toque.
 - **Batalha:** auto-ataque, click com combo e limite de 15/s, ponto fraco, ultimate, Fúria do Guerreiro, Pip atacando junto, hit stop, partículas, sons, números de dano.
 - **Progressão:** upgrades com marcos, forja com sucesso crítico, bestiário, Poder Total com ganho relativo, campanha com estágios, chefes e três regiões, save local.
 - **Interface:** HUD do mapa, painel "Pronto para fazer", janelas de Upgrades, Forja e Bestiário, HUD de batalha, tudo com tema ornamentado.
-- **Personagens:** Guerreiro ruivo e Pip, o falcão, pintados e animados por partes.
+- **Personagens:** cinco heróis, monstros e followers em pixel art, animados em 4 direções (parado, andar, golpe e dano).
 - **Qualidade:** arquitetura hexagonal com VContainer, 150+ testes EditMode e testes PlayMode; CI de testes aberto (PR #14), aguardando a licença da Unity nos secrets.
 
 ## 18. Próximos passos
@@ -279,9 +276,8 @@ O que já existe na `main` (PRs #1 a #15):
 ### Agora (fechar a Fase 1)
 
 - **Mesclar o CI (PR #14):** configurar `UNITY_LICENSE`, `UNITY_EMAIL` e `UNITY_PASSWORD` nos secrets e exigir os checks na `main`.
-- **Decidir a animação do humanoide:** as partes rígidas parecem robóticas. Proposta: usar a imagem inteira com movimento procedural (respiração, balanço, avanço no golpe) e um **rastro de golpe** brilhante; animações especiais (ultimate) por quadros gerados com IA de vídeo, se valer a memória.
+- **Arte em pixel art feita à mão** no lugar dos desenhos por regra (mesmas direções, poses e quadros).
 - **Build para teste:** gerar um build de Windows/Android e fazer o **teste com 5 pessoas por 20 minutos** (o click é gostoso? dá vontade de continuar?).
-- **Arte dos monstros:** slime, lobo e golem pintados no mesmo estilo, trocando os modelos low-poly.
 
 ### Fase 2 (vertical slice)
 

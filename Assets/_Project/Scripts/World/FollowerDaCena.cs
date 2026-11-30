@@ -9,7 +9,7 @@ namespace ALotOfDamage.World
     // No mapa segue o herói (SeguidorNoMapa): quem voa fica no alto, quem anda fica no chão; na batalha fica parado ao lado.
     public class FollowerDaCena : MonoBehaviour
     {
-        public FollowerLowPoly modelo;
+        public FollowerEmSprite modelo;
         public SeguidorNoMapa seguidor;          // só no mapa
         public SombraDeContato sombra;
         public float alturaVoando = 1.8f;        // acima do centro do herói (que fica 1 acima do chão)
@@ -20,7 +20,6 @@ namespace ALotOfDamage.World
         CalcularAtributos atributos;
         float proximaConsulta;
         Vector3 ultimaPosicao, chaoNaBatalha;
-        Quaternion olhando = Quaternion.identity;
 
         [Inject]
         public void Construir(CalcularAtributos atributos) => this.atributos = atributos;
@@ -29,7 +28,7 @@ namespace ALotOfDamage.World
         {
             ultimaPosicao = transform.position;
             chaoNaBatalha = transform.position;
-            if (olharPara.sqrMagnitude > 0) olhando = Quaternion.LookRotation(new Vector3(olharPara.x, 0, olharPara.z));
+            if (olharPara.sqrMagnitude > 0) modelo.OlharPara(olharPara);
         }
 
         void Update()
@@ -45,15 +44,16 @@ namespace ALotOfDamage.World
             var delta = transform.position - ultimaPosicao;
             ultimaPosicao = transform.position;
             delta.y = 0;
-            modelo.Andando = delta.sqrMagnitude > 0.0004f;
-            if (modelo.Andando) olhando = Quaternion.LookRotation(delta);
-            modelo.transform.localRotation = Quaternion.Slerp(modelo.transform.localRotation, olhando, 8f * Time.deltaTime);
+            bool andando = delta.sqrMagnitude > 0.0004f;
+            modelo.Andando = andando;
+            if (andando) modelo.OlharPara(delta);
         }
 
         void Trocar(DefinicaoDeFollower f)
         {
             modelo.Montar(f);
-            bool voa = FollowerLowPoly.Voa(f.Familia);
+            if (olharPara.sqrMagnitude > 0) modelo.OlharPara(olharPara);
+            bool voa = DesenhosDeFollower.Voa(f.Familia);
             if (seguidor)
             {
                 // a raiz acompanha o centro do herói; no chão fica 1 abaixo dele

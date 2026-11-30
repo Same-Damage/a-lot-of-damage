@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ALotOfDamage.Visual
 {
-    // O que o mapa e o combate pedem ao visual de um personagem, seja boneco de recorte 2D ou modelo 3D animado
+    // O que o mapa e o combate pedem ao visual de um herói (hoje, o sprite em pixel art: PersonagemEmSprite)
     public abstract class PersonagemVisual : MonoBehaviour
     {
         // Chamado todo quadro pelo movimento: velocidade real no mundo, a máxima e a entrada do jogador

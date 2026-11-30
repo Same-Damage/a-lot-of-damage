@@ -32,7 +32,10 @@ namespace ALotOfDamage.Combat
         public double multiplicadorDaUltimate = 50;
 
         public Transform visualDoInimigo;
-        public MonstroLowPoly modeloDoInimigo;
+        public MonstroEmSprite modeloDoInimigo;
+        public FollowerEmSprite modeloDoFollower;
+        [Tooltip("Segundos entre os ataques do inimigo (só animação: o herói não perde vida)")]
+        public float ataqueDoInimigoACada = 3f;
         public HeroisDaCena herois;
 
         static readonly Color CorDoClick = new Color(1f, 0.85f, 0.3f);
@@ -57,7 +60,7 @@ namespace ALotOfDamage.Combat
         InimigoDaBatalha inimigo;
         double vidaDoInimigo;
         int combo;
-        float ultimoClick, timerAutomatico, timerFollower, timerPontoFraco, pontoFracoRestante, ultimate;
+        float ultimoClick, timerAutomatico, timerFollower, timerAtaqueDoInimigo, timerPontoFraco, pontoFracoRestante, ultimate;
         float cliquesTravadosAte, automaticoComecaEm, voltarEm = -1;
         double ouroMostrado = -1;
         bool enviando;
@@ -171,8 +174,18 @@ namespace ALotOfDamage.Combat
                 if (timerFollower >= follower.IntervaloDeAtaque)
                 {
                     timerFollower = 0;
+                    if (modeloDoFollower) modeloDoFollower.Atacar();
                     Acertar(atributos.DanoDoFollower, TipoDeGolpe.Follower, CorDoFollower, 28);
                 }
+            }
+
+            // o inimigo também ataca de tempos em tempos: só animação, o herói não perde nada
+            timerAtaqueDoInimigo += Time.deltaTime;
+            if (timerAtaqueDoInimigo >= ataqueDoInimigoACada)
+            {
+                timerAtaqueDoInimigo = 0;
+                if (modeloDoInimigo) modeloDoInimigo.Atacar();
+                if (heroi) heroi.LevarDano();
             }
 
             if (combo > 0 && agora - ultimoClick > tempoDoCombo) combo = 0;
@@ -228,6 +241,7 @@ namespace ALotOfDamage.Combat
             if (critico) { tipo = TipoDeGolpe.Critico; cor = CorDoCritico; tamanho += 14; }
 
             if (heroi) heroi.Golpear(1.6f);
+            if (modeloDoInimigo) modeloDoInimigo.LevarDano();
             Acertar(dano, tipo, cor, tamanho);
         }
 
@@ -245,6 +259,7 @@ namespace ALotOfDamage.Combat
             double multiplicador = classe?.MultiplicadorDaUltimate ?? multiplicadorDaUltimate;
             if (!string.IsNullOrEmpty(classe?.NomeDaUltimate)) hud.Faixa.Mostrar(classe.NomeDaUltimate.ToUpperInvariant() + "!");
             if (heroi) heroi.Golpear(0.8f);
+            if (modeloDoInimigo) modeloDoInimigo.LevarDano();
             Acertar(atributos.DanoDoClick * multiplicador * (1 + combo * bonusDeComboPorHit), TipoDeGolpe.Ultimate, CorDaUltimate, 84);
         }
 

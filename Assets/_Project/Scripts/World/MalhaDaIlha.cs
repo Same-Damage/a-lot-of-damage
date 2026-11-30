@@ -10,7 +10,7 @@ namespace ALotOfDamage.World
     {
         public const int Topo = 0, Praia = 1;
         const int Lados = 96;
-        public const float MetrosPorLadrilho = 24;
+        public const float MetrosPorLadrilho = 256 / SpritesDoCenario.PixelsPorMetro;  // textura do chão de 256 px
 
         public static Mesh Criar(ParametrosDaIlha p, int semente)
         {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ALotOfDamage.Visual
 {
-    // Os heróis 3D montados na cena (um por pasta de Art/Characters); só o escolhido fica ativo
+    // Os heróis em sprite montados na cena (um por aparência de AparenciasDosHerois); só o escolhido fica ativo
     public class HeroisDaCena : MonoBehaviour
     {
         public PersonagemVisual[] herois;

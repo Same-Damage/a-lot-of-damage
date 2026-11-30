@@ -19,7 +19,7 @@ namespace ALotOfDamage.Network
 
         public Transform jogador;
         public HeroisDaCena herois;             // de onde saem as cópias dos heróis dos outros
-        public FollowerLowPoly modeloDeFollower;
+        public FollowerEmSprite modeloDeFollower;
         public SombraDeContato modeloDeSombra;
 
         IContaOnline conta;
@@ -200,7 +200,7 @@ namespace ALotOfDamage.Network
 
             readonly CidadeOnline cidade;
             readonly Transform raiz;
-            readonly FollowerLowPoly follower;
+            readonly FollowerEmSprite follower;
             readonly Transform raizDoFollower;
             readonly Text nome;
             PersonagemVisual visual;
@@ -265,7 +265,7 @@ namespace ALotOfDamage.Network
 
             void SeguirComFollower(bool salta)
             {
-                bool voa = follower.IdMontado != null && cidade.catalogo.Follower(follower.IdMontado) is DefinicaoDeFollower f && FollowerLowPoly.Voa(f.Familia);
+                bool voa = follower.IdMontado != null && cidade.catalogo.Follower(follower.IdMontado) is DefinicaoDeFollower f && DesenhosDeFollower.Voa(f.Familia);
                 var lado = posicaoDoFollower - raiz.position;
                 lado.y = 0;
                 if (salta || lado.sqrMagnitude < 0.01f) lado = Vector3.left;
@@ -275,8 +275,9 @@ namespace ALotOfDamage.Network
                 raizDoFollower.position = posicaoDoFollower;
                 var delta = posicaoDoFollower - antes;
                 delta.y = 0;
-                follower.Andando = delta.sqrMagnitude > 0.0004f;
-                if (follower.Andando) follower.transform.rotation = Quaternion.Slerp(follower.transform.rotation, Quaternion.LookRotation(delta), 8f * Time.deltaTime);
+                bool andando = delta.sqrMagnitude > 0.0004f;
+                follower.Andando = andando;
+                if (andando) follower.OlharPara(delta);
             }
 
             public void Destruir()

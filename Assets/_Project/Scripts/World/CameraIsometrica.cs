@@ -10,6 +10,9 @@ namespace ALotOfDamage.World
         [Header("Ângulo")]
         public float inclinacao = 45f;
         public float rotacao = 45f;
+
+        // Ângulo fixo da câmera, já valendo antes do primeiro LateUpdate
+        public Quaternion Orientacao => Quaternion.Euler(inclinacao, rotacao, 0f);
         public float distancia = 18f;
 
         [Header("Zona morta (unidades do mundo no plano XZ)")]
@@ -46,7 +49,7 @@ namespace ALotOfDamage.World
 
         void Posicionar(bool imediato)
         {
-            Quaternion rot = Quaternion.Euler(inclinacao, rotacao, 0f);
+            Quaternion rot = Orientacao;
             Vector3 desejado = foco - rot * Vector3.forward * distancia;
             transform.rotation = rot;
             transform.position = imediato ? desejado

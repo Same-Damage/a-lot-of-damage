@@ -28,7 +28,7 @@ namespace ALotOfDamage.World
         public int indiceDoPonto;
         [Tooltip("Ponto do chefe: só aparece nos estágios de chefe")]
         public bool pontoDoChefe;
-        public MonstroLowPoly modelo;
+        public MonstroEmSprite modelo;
 
         public string Tipo { get; private set; }
 
@@ -113,7 +113,11 @@ namespace ALotOfDamage.World
             if (Perseguindo)
             {
                 MoverPara(jogador.position, velocidadePerseguindo);
-                if (distancia < raioDeToque) Enfrentar(RegrasDoEncontro.AoSerAlcancado());
+                if (distancia < raioDeToque)
+                {
+                    if (modelo) modelo.Atacar();
+                    Enfrentar(RegrasDoEncontro.AoSerAlcancado());
+                }
             }
             else
             {

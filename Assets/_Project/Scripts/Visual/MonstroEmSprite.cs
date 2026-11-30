@@ -1,0 +1,58 @@
+using ALotOfDamage.Core;
+using UnityEngine;
+
+namespace ALotOfDamage.Visual
+{
+    // Monstro em pixel art (DesenhosDeMonstro) na cor da definição: anda, ataca e leva dano.
+    // O dono liga Andando e diz para onde olhar
+    [RequireComponent(typeof(SpriteAnimado))]
+    public class MonstroEmSprite : MonoBehaviour
+    {
+        [Tooltip("Para onde olha ao nascer (no mundo); zero = de frente para a câmera")]
+        public Vector3 olharInicial;
+        public float duracaoDoAtaque = 0.45f;
+
+        static readonly Color CorDoDano = new Color(1f, 0.55f, 0.55f);
+
+        readonly AnimacaoDoSprite animacao = new AnimacaoDoSprite();
+        SpriteAnimado sprite;
+        bool montado;
+
+        public bool Andando { get => animacao.Andando; set => animacao.Andando = value; }
+
+        void Awake()
+        {
+            sprite = GetComponent<SpriteAnimado>();
+            // cada monstro começa o ciclo num ponto diferente, para o bando não andar sincronizado
+            animacao.Desfase = Ruido.Valor(Mathf.RoundToInt(transform.position.x * 10), Mathf.RoundToInt(transform.position.z * 10)) * 3;
+        }
+
+        void Start()
+        {
+            if (olharInicial.sqrMagnitude > 0) OlharPara(olharInicial);
+        }
+
+        public void Montar(FormaDoMonstro forma, Color cor)
+        {
+            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => DesenhosDeMonstro.Criar(forma, d, p, q));
+            var olho = forma == FormaDoMonstro.Golem ? new Color(1f, 0.85f, 0.4f) : new Color(0.97f, 0.97f, 0.93f);
+            sprite.Montar(quadros, Paletas.Criar(cor, Paletas.Sombra(cor, 0.62f), olho, brilho: new Color(0.45f, 0.9f, 1f)));
+            montado = true;
+        }
+
+        public void OlharPara(Vector3 direcao) => animacao.Olhar(direcao.x, direcao.z, sprite.GiroDaCamera);
+
+        public void Atacar() => animacao.Golpear(Time.time, duracaoDoAtaque);
+
+        public void LevarDano()
+        {
+            animacao.Ferir(Time.time);
+            sprite.Piscar(CorDoDano, AnimacaoDoSprite.DuracaoDoDano);
+        }
+
+        void Update()
+        {
+            if (montado) sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
+        }
+    }
+}

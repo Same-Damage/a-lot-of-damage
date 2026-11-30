@@ -5,14 +5,14 @@ using VContainer;
 
 namespace ALotOfDamage.World
 {
-    // Mostra nos heróis a arma equipada (ConsultarVisualDoHeroi): sem item a mão fica vazia; com item, cor da raridade e brilho do refino.
+    // Mostra nos heróis em sprite a arma equipada (ConsultarVisualDoHeroi): sem item a mão fica vazia; com item, cor da raridade, mais clara com o refino.
     // Confere de tempos em tempos, porque o equipamento muda pelo inventário e pela forja.
     public class BrilhoDasArmas : MonoBehaviour
     {
         public float intervalo = 0.5f;
 
         ConsultarVisualDoHeroi consulta;
-        PecaDeEquipamento[] pecas;
+        PersonagemEmSprite[] herois;
         float proximaConsulta;
         VisualDoHeroi atual;
 
@@ -22,7 +22,7 @@ namespace ALotOfDamage.World
         [Inject]
         public void Construir(ConsultarVisualDoHeroi consulta) => this.consulta = consulta;
 
-        void Start() => pecas = GetComponentsInChildren<PecaDeEquipamento>(true);
+        void Start() => herois = GetComponentsInChildren<PersonagemEmSprite>(true);
 
         void Update()
         {
@@ -32,22 +32,19 @@ namespace ALotOfDamage.World
             if (Versao > 0 && v.Equals(atual)) return;
             atual = v;
             Versao++;
-            foreach (var p in pecas) Aplicar(p, v);
+            foreach (var h in herois) Aplicar(h, v);
         }
 
         // Também usado nas cópias do herói (a cópia não leva o MaterialPropertyBlock)
         public void AplicarEm(GameObject raiz)
         {
-            foreach (var p in raiz.GetComponentsInChildren<PecaDeEquipamento>(true)) Aplicar(p, atual);
+            foreach (var h in raiz.GetComponentsInChildren<PersonagemEmSprite>(true)) Aplicar(h, atual);
         }
 
-        static void Aplicar(PecaDeEquipamento p, VisualDoHeroi v)
+        static void Aplicar(PersonagemEmSprite h, VisualDoHeroi v)
         {
-            if (!p.ehArma) return;
-            p.gameObject.SetActive(v.TemArma);
-            if (!v.TemArma) return;
             ColorUtility.TryParseHtmlString(RegrasDosItens.CorDaRaridade(v.RaridadeDaArma), out var cor);
-            p.Mostrar(cor, v.Brilho);
+            h.MostrarArma(v.TemArma, cor, v.Brilho);
         }
     }
 }
