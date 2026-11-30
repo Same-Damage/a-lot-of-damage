@@ -32,7 +32,7 @@ Versão 0.3 — 23/11/2026. Documento vivo: atualizar conforme as decisões fore
 
 | Referência | O que pegamos |
 |---|---|
-| Legend Online (7Road) | Direção de arte dos personagens (pintados, anime, armaduras com dourado, auras), da interface (painéis escuros com moldura dourada, Poder em destaque) e do hub (cidade flutuante). Painel de pendências. Nada do que é pago. |
+| Legend Online (7Road) | Direção de arte dos personagens (proporção heroica, hoje em pixel art, armaduras com dourado, auras), da interface (painéis escuros com moldura dourada, Poder em destaque) e do hub (cidade flutuante). Painel de pendências. Nada do que é pago. |
 | Octopath Traveler II / Final Fantasy Resonance | Cenário HD-2D: profundidade de campo, bloom, iluminação dinâmica. |
 | Lost Ark | Câmera isométrica com zona morta, que o jogador gira em passos de 45°. |
 | AFK Arena / AFK Journey | Campanha infinita, recompensa AFK, mapa que muda com a campanha, gacha de personagens. |
@@ -313,6 +313,5 @@ Contas, save na nuvem e rankings (etapa 1, com Unity Gaming Services), lobby/tav
 
 ### Decisões em aberto
 
-- Animação do humanoide: partes ou imagem inteira com movimento procedural.
 - Número de regiões e capítulos antes dos estágios infinitos.
 - Plataformas de PC: Steam, itch.io ou download próprio.
