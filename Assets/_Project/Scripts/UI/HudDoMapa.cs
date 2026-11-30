@@ -179,7 +179,7 @@ namespace ALotOfDamage.UI
                 Consultar();
             }
 
-            bool visivel = !JanelaDoJogo.AlgumaAberta;
+            bool visivel = !JanelaDoJogo.InterfaceOcupada;
             grupo.alpha = Mathf.MoveTowards(grupo.alpha, visivel ? 1 : 0, Time.unscaledDeltaTime * 8);
             grupo.blocksRaycasts = visivel;
 

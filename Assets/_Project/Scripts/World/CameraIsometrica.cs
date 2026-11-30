@@ -96,6 +96,7 @@ namespace ALotOfDamage.World
         {
             var k = KitDeInterface.Teclado;
             var g = Gamepad.current;
+            if (JanelaDoJogo.MenuAberto) { k = null; g = null; }   // Q/E trocam a categoria do menu
             if ((k != null && k.qKey.wasPressedThisFrame) || (g != null && g.leftShoulder.wasPressedThisFrame)) Girar(-1);
             if ((k != null && k.eKey.wasPressedThisFrame) || (g != null && g.rightShoulder.wasPressedThisFrame)) Girar(1);
             if (g != null && g.dpad.up.wasPressedThisFrame) Aproximar(1);

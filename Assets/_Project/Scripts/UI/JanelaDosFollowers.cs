@@ -17,6 +17,7 @@ namespace ALotOfDamage.UI
 
         protected override string Titulo => "Followers";
         protected override Key Tecla => Key.G;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Companheiros;
         protected override int Ordem => 3;
         protected override IconeDoHud Icone => IconeDoHud.Followers;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Followers;

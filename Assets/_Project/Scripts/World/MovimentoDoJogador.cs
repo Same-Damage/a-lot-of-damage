@@ -80,6 +80,7 @@ namespace ALotOfDamage.World
         static Vector2 LerEntrada()
         {
             Vector2 v = Vector2.zero;
+            if (JanelaDoJogo.MenuAberto) return v;   // no menu, W/S e o direcional escolhem o sistema
             var k = KitDeInterface.Teclado;
             if (k != null)
             {

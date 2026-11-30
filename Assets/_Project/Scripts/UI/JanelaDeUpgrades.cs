@@ -10,6 +10,7 @@ namespace ALotOfDamage.UI
     {
         protected override string Titulo => "Upgrades";
         protected override Key Tecla => Key.U;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Equipamento;
         protected override int Ordem => 1;
         protected override IconeDoHud Icone => IconeDoHud.Upgrades;
         protected override TipoDePendencia? Pendencia => TipoDePendencia.Upgrade;

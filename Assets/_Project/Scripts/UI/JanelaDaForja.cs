@@ -11,6 +11,7 @@ namespace ALotOfDamage.UI
     {
         protected override string Titulo => "Forja";
         protected override Key Tecla => Key.J;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Equipamento;
         protected override int Ordem => 2;
         protected override IconeDoHud Icone => IconeDoHud.Forja;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Forja;

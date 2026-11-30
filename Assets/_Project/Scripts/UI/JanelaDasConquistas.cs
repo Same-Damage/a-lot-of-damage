@@ -12,6 +12,7 @@ namespace ALotOfDamage.UI
     {
         protected override string Titulo => "Conquistas";
         protected override Key Tecla => Key.C;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Poder;
         protected override int Ordem => 4;
         protected override IconeDoHud Icone => IconeDoHud.Conquistas;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Conquistas;

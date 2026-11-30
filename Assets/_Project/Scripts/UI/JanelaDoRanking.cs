@@ -15,7 +15,8 @@ namespace ALotOfDamage.UI
 
         protected override string Titulo => "Ranking";
         protected override Key Tecla => Key.P;
-        protected override int Ordem => 15;
+        protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Mundo;
+        protected override int Ordem => 16;
         protected override IconeDoHud Icone => IconeDoHud.Ranking;
         protected override int Linhas => 0;
         protected override float AlturaDaLinha => 0;
