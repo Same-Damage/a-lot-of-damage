@@ -1216,50 +1216,6 @@ namespace ALotOfDamage.Testes
             Assert.AreEqual(5, r.Carregar().Ouro, 1e-9);
         }
 
-        static readonly string[] Herois = { "Cavaleiro", "Arqueira" };
-
-        [Test]
-        public void Sem_heroi_escolhido_usa_o_primeiro()
-        {
-            Assert.AreEqual("Cavaleiro", new EscolhaDeHeroi(repositorio, catalogo).Atual(Herois));
-        }
-
-        [Test]
-        public void Trocar_heroi_passa_para_o_proximo_volta_ao_primeiro_e_salva()
-        {
-            var escolha = new EscolhaDeHeroi(repositorio, catalogo);
-            Assert.AreEqual("Arqueira", escolha.Trocar(Herois));
-            Assert.AreEqual("Arqueira", escolha.Atual(Herois));
-            Assert.AreEqual(1, repositorio.Salvamentos);
-            Assert.AreEqual("Cavaleiro", escolha.Trocar(Herois));
-        }
-
-        [Test]
-        public void Heroi_salvo_que_saiu_do_jogo_volta_para_o_primeiro()
-        {
-            repositorio.Progresso.TrocarHeroi("Mago");
-            Assert.AreEqual("Cavaleiro", new EscolhaDeHeroi(repositorio, catalogo).Atual(Herois));
-        }
-
-        [Test]
-        public void Giro_da_camera_comeca_no_padrao_e_fica_salvo()
-        {
-            var giro = new GiroDaCamera(repositorio, catalogo);
-            Assert.AreEqual(Progresso.GiroPadraoDaCamera, giro.Atual());
-            giro.Guardar(135);
-            Assert.AreEqual(135, giro.Atual());
-            Assert.AreEqual(1, repositorio.Salvamentos);
-        }
-
-        [Test]
-        public void Giro_da_camera_fica_entre_0_e_360()
-        {
-            var giro = new GiroDaCamera(repositorio, catalogo);
-            giro.Guardar(-45);
-            Assert.AreEqual(315, giro.Atual());
-            giro.Guardar(450);
-            Assert.AreEqual(90, giro.Atual());
-        }
 
         [Test]
         public void Giro_da_camera_passa_pelo_save_e_save_antigo_usa_o_padrao()

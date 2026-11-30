@@ -40,6 +40,13 @@ namespace ALotOfDamage.Core
     }
 
     // Hora atual (UTC), para o teste controlar o tempo; no online, a hora do servidor
+    // Preferências deste aparelho (antes de entrar na conta): a abertura já vista
+    public interface IPreferenciasDoAparelho
+    {
+        bool IntroVista { get; }
+        void MarcarIntroVista();
+    }
+
     public interface IRelogio
     {
         System.DateTime AgoraUtc { get; }

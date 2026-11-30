@@ -93,5 +93,36 @@ namespace ALotOfDamage.Testes
             Assert.IsTrue(r.Avancou);
             Assert.AreEqual(6, r.Estagio);
         }
+
+        [Test]
+        public void Primeiro_estagio_de_cada_regiao_soma_as_duracoes()
+        {
+            var p = new ParametrosDaCampanha { EstagiosPorRegiao = 10 };
+            var regioes = new List<DefinicaoDeRegiao>
+            {
+                new DefinicaoDeRegiao { Nome = "A" }, new DefinicaoDeRegiao { Nome = "B", Estagios = 15 }, new DefinicaoDeRegiao { Nome = "C" },
+            };
+            Assert.AreEqual(1, RegrasDaCampanha.PrimeiroEstagio(p, regioes, 0));
+            Assert.AreEqual(11, RegrasDaCampanha.PrimeiroEstagio(p, regioes, 1));
+            Assert.AreEqual(26, RegrasDaCampanha.PrimeiroEstagio(p, regioes, 2));
+            for (int i = 0; i < regioes.Count; i++)
+                Assert.AreSame(regioes[i], RegrasDaCampanha.Regiao(p, regioes, RegrasDaCampanha.PrimeiroEstagio(p, regioes, i)));
+        }
+
+        [Test]
+        public void Ir_para_um_estagio_zera_as_vitorias_e_sobe_o_maximo()
+        {
+            var p = new Progresso();
+            p.IrParaEstagio(31);
+            Assert.AreEqual(31, p.Estagio);
+            Assert.AreEqual(31, p.EstagioMaximo);
+            Assert.AreEqual(0, p.VitoriasNoEstagio);
+            p.IrParaEstagio(11);
+            Assert.AreEqual(11, p.Estagio);
+            Assert.AreEqual(31, p.EstagioMaximo, "voltar não baixa o maior estágio alcançado");
+            p.IrParaEstagio(0);
+            Assert.AreEqual(1, p.Estagio);
+        }
+
     }
 }

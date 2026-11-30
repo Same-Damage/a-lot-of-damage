@@ -71,6 +71,15 @@ namespace ALotOfDamage.Core
             return regioes[regioes.Count - 1];
         }
 
+        // Primeiro estágio da região de índice i (na primeira volta pelas regiões)
+        public static int PrimeiroEstagio(ParametrosDaCampanha p, IReadOnlyList<DefinicaoDeRegiao> regioes, int indice)
+        {
+            int estagio = 1;
+            for (int i = 0; i < indice && i < regioes.Count; i++)
+                estagio += regioes[i].Estagios > 0 ? regioes[i].Estagios : Math.Max(1, p.EstagiosPorRegiao);
+            return estagio;
+        }
+
         // Qual monstro ocupa cada ponto do mapa: os pontos se revezam entre os monstros da região;
         // o chefe é sempre o último (o mais forte) da lista
         public static string MonstroDoPonto(DefinicaoDeRegiao regiao, int indiceDoPonto, bool chefe)

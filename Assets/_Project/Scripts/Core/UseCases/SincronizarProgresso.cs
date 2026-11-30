@@ -5,17 +5,18 @@ namespace ALotOfDamage.Core
 {
     public enum SituacaoDaNuvem { NaoIniciada, Desligada, Conectando, SemConexao, EmDia, Enviando, Conflito, Recusado, JogoAntigo }
 
-    // Mantém o progresso local e o da nuvem iguais. O local é sempre o que o jogo usa; sem internet, nada muda
+    // Mantém a conta local (personagens, cristais, followers) e a da nuvem iguais. A local é sempre a que o jogo usa;
+    // sem internet, nada muda
     public class SincronizarProgresso
     {
-        readonly IRepositorioDeProgresso repositorio;
+        readonly IRepositorioDaConta repositorio;
         readonly IContaOnline conta;
         readonly INuvemDeProgresso nuvem;
         readonly ISerializadorDeProgresso serializador;
         readonly IGuardaDaSincronia guarda;
         bool ocupado;
 
-        public SincronizarProgresso(IRepositorioDeProgresso repositorio, IContaOnline conta, INuvemDeProgresso nuvem,
+        public SincronizarProgresso(IRepositorioDaConta repositorio, IContaOnline conta, INuvemDeProgresso nuvem,
             ISerializadorDeProgresso serializador, IGuardaDaSincronia guarda)
         {
             this.repositorio = repositorio;
@@ -33,11 +34,12 @@ namespace ALotOfDamage.Core
         // Depois de apagar a conta, não cria outra sozinho até o jogo ser reaberto
         public bool Encerrada { get; private set; }
 
-        DadosDoProgresso Local => repositorio.Carregar().Exportar();
-        string ImpressaoDe(DadosDoProgresso d) => RegrasDaNuvem.Impressao(d, serializador.Escrever);
+        DadosDaConta Local => repositorio.Conta;
+        string ImpressaoDe(DadosDaConta d) => RegrasDaNuvem.Impressao(d, serializador.Escrever);
 
-        public DadosDoProgresso ProgressoLocal => Local;
-        public DadosDoProgresso ProgressoEmConflito => EmConflito == null ? null : serializador.Ler(EmConflito.Progresso);
+        // Para mostrar no conflito: o personagem ativo de cada lado
+        public DadosDoProgresso ProgressoLocal => RegrasDaConta.ProgressoParaValidar(Local);
+        public DadosDoProgresso ProgressoEmConflito => EmConflito == null ? null : RegrasDaConta.ProgressoParaValidar(serializador.Ler(EmConflito.Progresso));
 
         // Entra na conta e compara com a nuvem; chamado ao abrir o jogo e para tentar de novo
         public Task Abrir() => Tentar(async () =>
@@ -141,9 +143,8 @@ namespace ALotOfDamage.Core
             if (RegrasDaNuvem.ProblemaDosDados(dados) != null) throw new FalhaOnline("O progresso da nuvem está ilegível.");
             var local = Local;
             if (!RegrasDaNuvem.Vazio(local)) guarda.GuardarBackup(serializador.Escrever(local));
-            var p = Progresso.Importar(dados);
-            repositorio.Salvar(p);
-            Gravar(save.Revisao, ImpressaoDe(p.Exportar()));
+            repositorio.TrocarConta(dados);
+            Gravar(save.Revisao, ImpressaoDe(dados));
             EmConflito = null;
             Situacao = SituacaoDaNuvem.EmDia;
             Trocas++;

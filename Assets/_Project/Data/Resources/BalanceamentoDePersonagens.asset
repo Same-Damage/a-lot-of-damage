@@ -23,6 +23,9 @@ MonoBehaviour:
     MultiplicadorDaUltimate: 50
     PerfuraACada: 0
     MultiplicadorDaPerfuracao: 1
+    MultiplicadorNoPontoFraco: 1
+    ChanceDeGolpeDuplo: 0
+    ChanceCriticaExtra: 0
   - Id: lanceiro
     Nome: Lanceiro
     NomeDaPassiva: "Perfura\xE7\xE3o"
@@ -33,6 +36,48 @@ MonoBehaviour:
     MultiplicadorDaUltimate: 60
     PerfuraACada: 10
     MultiplicadorDaPerfuracao: 3
+    MultiplicadorNoPontoFraco: 1
+    ChanceDeGolpeDuplo: 0
+    ChanceCriticaExtra: 0
+  - Id: mago
+    Nome: Mago
+    NomeDaPassiva: Arcano
+    BonusDeFuriaPorAcumulo: 0.05
+    CombosPorAcumulo: 0
+    MaximoDeAcumulos: 10
+    NomeDaUltimate: Chuva de Meteoros
+    MultiplicadorDaUltimate: 70
+    PerfuraACada: 0
+    MultiplicadorDaPerfuracao: 1
+    MultiplicadorNoPontoFraco: 1
+    ChanceDeGolpeDuplo: 0
+    ChanceCriticaExtra: 0.15
+  - Id: arqueira
+    Nome: Arqueira
+    NomeDaPassiva: "Olho de \xC1guia"
+    BonusDeFuriaPorAcumulo: 0.05
+    CombosPorAcumulo: 0
+    MaximoDeAcumulos: 10
+    NomeDaUltimate: Chuva de Flechas
+    MultiplicadorDaUltimate: 55
+    PerfuraACada: 0
+    MultiplicadorDaPerfuracao: 1
+    MultiplicadorNoPontoFraco: 1.5
+    ChanceDeGolpeDuplo: 0
+    ChanceCriticaExtra: 0
+  - Id: ladino
+    Nome: Ladino
+    NomeDaPassiva: Golpe Duplo
+    BonusDeFuriaPorAcumulo: 0.05
+    CombosPorAcumulo: 0
+    MaximoDeAcumulos: 10
+    NomeDaUltimate: "Dan\xE7a das L\xE2minas"
+    MultiplicadorDaUltimate: 55
+    PerfuraACada: 0
+    MultiplicadorDaPerfuracao: 1
+    MultiplicadorNoPontoFraco: 1
+    ChanceDeGolpeDuplo: 0.2
+    ChanceCriticaExtra: 0
   gacha:
     CustoPorInvocacao: 100
     CustoDeDez: 900

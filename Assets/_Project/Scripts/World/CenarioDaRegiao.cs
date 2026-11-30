@@ -24,11 +24,19 @@ namespace ALotOfDamage.World
         public ParametrosDaIlha ilha = new ParametrosDaIlha();
         [Tooltip("Parte da quantidade de objetos da região (a arena da batalha usa menos que o mapa)")]
         public float densidadeDeObjetos = 1;
+        [Tooltip("Desligado: usa a primeira região (abertura e tela inicial, antes de haver personagem)")]
+        public bool regiaoDaCampanha = true;
 
         ConsultarCampanha consultarCampanha;
         readonly List<Object> criados = new List<Object>();
         Material mar;
         SpritesDoCenario sprites;
+
+        // Para o mini mapa desenhar o chão: as cores e a semente da região montada
+        public VisualDaRegiao Visual { get; private set; }
+        public int Semente { get; private set; }
+        DepthOfField desfoque;
+        float focoAplicado = -1;
         CameraIsometrica iso;
         Vector2 ondulacao;
         Transform particulas;
@@ -38,9 +46,10 @@ namespace ALotOfDamage.World
 
         void Start()
         {
-            var regiao = consultarCampanha.Executar().Regiao;
+            var regiao = regiaoDaCampanha ? consultarCampanha.Executar().Regiao : null;
             var visual = Densidade(regiao?.Visual ?? new VisualDaRegiao(), densidadeDeObjetos);
-            int semente = Semente(regiao?.Nome);
+            int semente = Semente = SementeDe(regiao?.Nome);
+            Visual = visual;
 
             MontarIlha(visual, semente);
             MontarObjetos(visual, semente);
@@ -60,6 +69,15 @@ namespace ALotOfDamage.World
             }
             if (particulas && jogador) particulas.position = jogador.position;
             if (sprites != null) Balancar();
+            // o desfoque acompanha o zoom: o jogador fica sempre nítido
+            if (desfoque && iso && Mathf.Abs(iso.distancia - focoAplicado) > 0.25f) Focar(iso.distancia);
+        }
+
+        void Focar(float foco)
+        {
+            focoAplicado = foco;
+            desfoque.gaussianStart.Override(foco + 14);
+            desfoque.gaussianEnd.Override(foco + 45);
         }
 
         // Cópia do visual com a quantidade de cada objeto multiplicada
@@ -81,7 +99,7 @@ namespace ALotOfDamage.World
         }
 
         // Mesmo nome de região, mesma semente (string.GetHashCode muda entre plataformas)
-        public static int Semente(string nome)
+        public static int SementeDe(string nome)
         {
             unchecked
             {
@@ -256,10 +274,9 @@ namespace ALotOfDamage.World
             // a câmera ainda pode não ter chegado na posição no Start: usa a distância configurada nela
             var iso = camera_.GetComponent<CameraIsometrica>();
             float foco = iso ? iso.distancia : 30;
-            var desfoque = perfil.Add<DepthOfField>(true);
+            desfoque = perfil.Add<DepthOfField>(true);
             desfoque.mode.Override(DepthOfFieldMode.Gaussian);
-            desfoque.gaussianStart.Override(foco + 14);
-            desfoque.gaussianEnd.Override(foco + 45);
+            Focar(foco);
             desfoque.gaussianMaxRadius.Override(0.8f);
         }
 

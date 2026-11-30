@@ -11,6 +11,17 @@ namespace ALotOfDamage.Core
         public const float DistanciaMinima = 0.15f;     // andou menos que isso, não envia
         public const float DistanciaDoSalto = 9f;       // atrasou mais que isso: aparece direto no lugar
 
+        // Coliseu do duelo: longe da praça, na mesma cena (a sala online continua a mesma)
+        public const float CentroDoColiseuX = 0, CentroDoColiseuZ = 160, RaioDoColiseu = 14;
+        const float AfastamentoNoDuelo = 6;
+
+        // Cada duelista fica de um lado; os dois chegam à mesma divisão comparando os ids
+        public static (float x, float z) LugarNoColiseu(string meuId, string idDoOutro)
+        {
+            float lado = string.CompareOrdinal(meuId ?? "", idDoOutro ?? "") < 0 ? -1 : 1;
+            return (CentroDoColiseuX + lado * AfastamentoNoDuelo, CentroDoColiseuZ);
+        }
+
         public static bool DeveEnviar(float distancia, float segundosDesdeOUltimo) =>
             distancia >= DistanciaMinima && segundosDesdeOUltimo >= 1f / EnviosPorSegundo;
 
@@ -18,6 +29,8 @@ namespace ALotOfDamage.Core
         public static bool Ponto(ref float x, ref float z)
         {
             if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(z) || float.IsInfinity(z)) return false;
+            double cx = x - CentroDoColiseuX, cz = z - CentroDoColiseuZ;
+            if (Math.Sqrt(cx * cx + cz * cz) <= RaioDoColiseu) return true;
             double d = Math.Sqrt((double)x * x + (double)z * z);
             if (d > Raio)
             {

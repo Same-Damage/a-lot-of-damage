@@ -50,12 +50,16 @@ namespace ALotOfDamage.Testes.EditMode
         }
 
         [Test]
-        public void Classe_do_heroi_e_a_de_mesmo_id_ou_a_padrao()
+        public void Todas_as_classes_jogaveis_existem_com_passiva_e_ultimate()
         {
             var classes = Novo<BalanceamentoDePersonagens>().classes;
-            Assert.AreEqual("lanceiro", RegrasDePersonagem.ClasseDoHeroi(classes, "Lanceiro"));
-            Assert.AreEqual(Progresso.ClassePadrao, RegrasDePersonagem.ClasseDoHeroi(classes, "Cavaleiro"));
-            Assert.AreEqual(Progresso.ClassePadrao, RegrasDePersonagem.ClasseDoHeroi(classes, ""));
+            foreach (var id in RegrasDaConta.ClassesJogaveis)
+            {
+                var c = classes.SingleOrDefault(x => x.Id == id);
+                Assert.IsNotNull(c, id);
+                Assert.IsFalse(string.IsNullOrEmpty(c.NomeDaPassiva), id);
+                Assert.IsFalse(string.IsNullOrEmpty(c.NomeDaUltimate), id);
+            }
         }
 
         [Test]

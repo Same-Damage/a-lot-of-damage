@@ -25,6 +25,8 @@ namespace ALotOfDamage.World
         public PersonagemVisual boneco;
         [Tooltip("No mapa, volta ao ponto de onde saiu; na cidade não")]
         public bool voltaAoPonto = true;
+        [Tooltip("Parado por fora (duelo no coliseu): não anda nem cai")]
+        public bool travado;
 
         CharacterController controle;
         float velocidadeVertical;
@@ -49,7 +51,7 @@ namespace ALotOfDamage.World
 
         void Update()
         {
-            Vector2 entrada = LerEntrada();
+            Vector2 entrada = travado ? Vector2.zero : LerEntrada();
 
             Vector3 frente = camera_ ? camera_.forward : Vector3.forward;
             Vector3 direita = camera_ ? camera_.right : Vector3.right;
@@ -64,6 +66,15 @@ namespace ALotOfDamage.World
             controle.Move((velocidadeAtual + Vector3.up * velocidadeVertical) * Time.deltaTime);
 
             if (boneco) boneco.Mover(velocidadeAtual, velocidade, entrada);
+        }
+
+        // Leva o jogador direto a um ponto (o CharacterController não deixa mover a posição com ele ligado)
+        public void Teletransportar(Vector3 posicao)
+        {
+            controle.enabled = false;
+            transform.position = posicao;
+            controle.enabled = true;
+            velocidadeAtual = Vector3.zero;
         }
 
         static Vector2 LerEntrada()

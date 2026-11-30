@@ -66,7 +66,7 @@ namespace ALotOfDamage.Testes
             dados.Remove(Armazens.DoJogador("bia") + "/" + ModuloDaNuvem.Chave);
             var v = Pedir("ana", AcaoDaArena.Ver);
             Assert.That(v.Adversarios.Count, Is.EqualTo(3));
-            Assert.That(v.Adversarios.TrueForAll(a => a.JogadorId != "ana" && a.JogadorId != "bia" && a.HeroiId == "Mago" && !a.Nome.Contains("<")));
+            Assert.That(v.Adversarios.TrueForAll(a => a.JogadorId != "ana" && a.JogadorId != "bia" && a.Aparencia.StartsWith("guerreiro|") && !a.Nome.Contains("<")));
             Assert.That(Pedir("ana", AcaoDaArena.Ver).Adversarios[0].JogadorId, Is.EqualTo(v.Adversarios[0].JogadorId), "as ofertas não mudam sozinhas");
         }
 

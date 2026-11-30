@@ -69,7 +69,6 @@ namespace ALotOfDamage.Combat
         ICatalogo catalogo;
         LutaDaGuilda luta;      // null numa luta comum
 
-        EscolhaDeHeroi escolhaDeHeroi;
         PersonagemVisual heroi;
 
         bool EmEncontro => encontro.Ativo;
@@ -78,11 +77,10 @@ namespace ALotOfDamage.Combat
 
         [Inject]
         public void Construir(FluxoDeEncontro encontro, IRepositorioDeProgresso repositorio, CalcularAtributos calcularAtributos,
-            CalcularInimigo calcularInimigo, RegistrarVitoria registrarVitoria, EscolhaDeHeroi escolhaDeHeroi, GuildaDoJogador guilda, ICatalogo catalogo)
+            CalcularInimigo calcularInimigo, RegistrarVitoria registrarVitoria, GuildaDoJogador guilda, ICatalogo catalogo)
         {
             this.guilda = guilda;
             this.catalogo = catalogo;
-            this.escolhaDeHeroi = escolhaDeHeroi;
             this.encontro = encontro;
             this.repositorio = repositorio;
             this.calcularAtributos = calcularAtributos;
@@ -92,7 +90,7 @@ namespace ALotOfDamage.Combat
 
         void Start()
         {
-            if (herois) heroi = herois.Mostrar(escolhaDeHeroi.Atual(herois.Nomes));
+            if (herois) heroi = herois.Heroi;
             limitador = new LimitadorDeCliques(cliquesPorSegundoMaximo);
             atributos = calcularAtributos.Executar(Tipo);
             hud = new HudDaBatalha(Fugir, PedirUltimate);
@@ -109,11 +107,6 @@ namespace ALotOfDamage.Combat
                     hud.Faixa.Mostrar("ATAQUE PREVENTIVO!");
                     ultimate = 100;
                     Acertar(atributos.DanoDoClick * 20, TipoDeGolpe.Critico, CorDoPreventivo, 64);
-                    break;
-                case Vantagem.Emboscada:
-                    hud.Faixa.Mostrar("EMBOSCADA!");
-                    cliquesTravadosAte = Time.time + 1.5f;
-                    automaticoComecaEm = Time.time + 2.5f;
                     break;
             }
         }
@@ -232,7 +225,7 @@ namespace ALotOfDamage.Combat
             bool critico = Random.value < atributos.ChanceCritica;
             bool pontoFraco = pontoFracoRestante > 0;
             double dano = RegrasDoClick.Dano(Parametros(), combo, critico, pontoFraco)
-                * RegrasDePersonagem.MultiplicadorDaClasse(atributos.Classe, combo);
+                * RegrasDePersonagem.MultiplicadorDaClasse(atributos.Classe, combo, pontoFraco);
 
             var tipo = TipoDeGolpe.Click;
             Color cor = CorDoClick;
@@ -243,6 +236,8 @@ namespace ALotOfDamage.Combat
             if (heroi) heroi.Golpear(1.6f);
             if (modeloDoInimigo) modeloDoInimigo.LevarDano();
             Acertar(dano, tipo, cor, tamanho);
+            // Ladino: às vezes o click acerta de novo
+            if (RegrasDePersonagem.GolpeDuplo(atributos.Classe, Random.value)) Acertar(dano, tipo, cor, tamanho - 6);
         }
 
         // Botão do HUD, Espaço ou Y no controle

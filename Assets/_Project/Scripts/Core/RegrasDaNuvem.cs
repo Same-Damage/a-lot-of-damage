@@ -57,7 +57,7 @@ namespace ALotOfDamage.Core
     public static class RegrasDaNuvem
     {
         // Muda quando o formato do save muda de um jeito que um jogo antigo não pode sobrescrever
-        public const int VersaoDoSave = 1;
+        public const int VersaoDoSave = 2;   // 2: a nuvem guarda a conta inteira (DadosDaConta)
 
         public static AcaoDaSincronia Decidir(int revisaoLocal, int revisaoDaNuvem, bool localMudou, bool localVazio)
         {
@@ -67,8 +67,49 @@ namespace ALotOfDamage.Core
             return localMudou || revisaoDaNuvem < revisaoLocal ? AcaoDaSincronia.Conflito : AcaoDaSincronia.Baixar;
         }
 
+        // Conta sem personagem, ou com um só que ainda não jogou
+        public static bool Vazio(DadosDaConta c) =>
+            c == null || c.Personagens.Count == 0 || (c.Personagens.Count == 1 && c.Cristais == 0 && Vazio(c.Personagens[0].Progresso));
+
         public static bool Vazio(DadosDoProgresso d) =>
             d.Vitorias == 0 && d.Ouro <= 0 && d.Estagio <= 1 && d.EstagioMaximo <= 1 && d.Ascensoes == 0;
+
+        // Impressão da conta inteira: as marcas de presença dos personagens não contam como mudança
+        public static string Impressao(DadosDaConta c, Func<DadosDaConta, string> texto)
+        {
+            var presencas = new long[c.Personagens.Count];
+            for (int i = 0; i < presencas.Length; i++)
+            {
+                var d = c.Personagens[i].Progresso ?? new DadosDoProgresso();
+                presencas[i] = d.UltimaPresencaUtc;
+                d.UltimaPresencaUtc = 0;
+            }
+            string s = texto(c);
+            for (int i = 0; i < presencas.Length; i++) if (c.Personagens[i].Progresso != null) c.Personagens[i].Progresso.UltimaPresencaUtc = presencas[i];
+            return Hash(s);
+        }
+
+        // null se a conta e todos os personagens fazem sentido
+        public static string ProblemaDosDados(DadosDaConta c)
+        {
+            if (c == null || c.Personagens == null || c.Followers == null) return "conta ilegível";
+            if (c.Personagens.Count > RegrasDaConta.MaximoDePersonagens) return "personagens demais";
+            if (c.Cristais < 0) return "cristais negativos";
+            foreach (var f in c.Personagens)
+            {
+                if (f == null || f.Progresso == null) return "personagem ilegível";
+                string problema = ProblemaDosDados(f.Progresso);
+                if (problema != null) return problema;
+            }
+            return null;
+        }
+
+        static string Hash(string s)
+        {
+            ulong h = 14695981039346656037UL;   // FNV-1a
+            foreach (char c in s) { h ^= c; h = unchecked(h * 1099511628211UL); }
+            return h.ToString("x16");
+        }
 
         // Identifica o conteúdo do progresso; a marca de presença muda sozinha e não conta como mudança
         public static string Impressao(DadosDoProgresso d, Func<DadosDoProgresso, string> texto)
@@ -140,39 +181,6 @@ namespace ALotOfDamage.Core
                     OuroInicial = atual.Existe ? atual.OuroInicial : novo.OuroTotalGanho,
                 },
             };
-        }
-    }
-
-    // O que o servidor da Unity aceita no usuário e na senha, para avisar antes de enviar
-    public static class RegrasDaConta
-    {
-        public static string ProblemaDoUsuario(string u)
-        {
-            if (u == null || u.Length < 3 || u.Length > 20) return "O usuário precisa ter de 3 a 20 caracteres.";
-            foreach (char c in u)
-                if (!(c < 128 && char.IsLetterOrDigit(c)) && c != '.' && c != '-' && c != '_' && c != '@') return "Use só letras sem acento, números e . - _ @ no usuário.";
-            return null;
-        }
-
-        public static string ProblemaDaSenha(string s)
-        {
-            if (s == null || s.Length < 8 || s.Length > 30) return "A senha precisa ter de 8 a 30 caracteres.";
-            bool maiuscula = false, minuscula = false, numero = false, simbolo = false;
-            foreach (char c in s)
-            {
-                if (char.IsUpper(c)) maiuscula = true;
-                else if (char.IsLower(c)) minuscula = true;
-                else if (char.IsDigit(c)) numero = true;
-                else simbolo = true;
-            }
-            return maiuscula && minuscula && numero && simbolo ? null : "A senha precisa de maiúscula, minúscula, número e símbolo.";
-        }
-
-        public static string ProblemaDoApelido(string a)
-        {
-            if (a == null || a.Length < 3 || a.Length > 20) return "O apelido precisa ter de 3 a 20 caracteres.";
-            foreach (char c in a) if (char.IsWhiteSpace(c) || char.IsControl(c)) return "O apelido não pode ter espaços.";
-            return null;
         }
     }
 }

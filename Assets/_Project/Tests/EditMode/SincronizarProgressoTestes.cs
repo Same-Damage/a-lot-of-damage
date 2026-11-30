@@ -9,11 +9,19 @@ namespace ALotOfDamage.Testes
 {
     public class SincronizarProgressoTestes
     {
-        class Repositorio : IRepositorioDeProgresso
+        class Armazem : IArmazemDaConta
         {
-            public Progresso P = new Progresso();
-            public Progresso Carregar() => P;
-            public void Salvar(Progresso p) => P = p;
+            DadosDaConta conta;
+            public DadosDaConta Ler() => conta;
+            public void Gravar(DadosDaConta c) => conta = c;
+        }
+
+        // A conta local com um personagem; P é o progresso dele
+        class Repositorio : ContaEmUso
+        {
+            public Repositorio() : base(new Armazem()) => Carregar();
+            public Progresso P => Carregar();
+            public void Mudar(System.Action<Progresso> mudanca) { var p = Carregar(); mudanca(p); Salvar(p); }
         }
 
         class Conta : IContaOnline
@@ -43,7 +51,7 @@ namespace ALotOfDamage.Testes
                 if (SemRede) throw new FalhaOnline("sem rede");
                 Envios++;
                 if (Recusar) return Task.FromResult(new RespostaDoEnvio { Resultado = ResultadoDoEnvio.Recusado, Motivo = "x" });
-                var r = RegrasDaNuvem.Receber(new ParametrosDaNuvem(), new ParametrosDaCampanha(), Save, null, pedido, S.Ler(pedido.Progresso), 0, DateTime.UtcNow);
+                var r = RegrasDaNuvem.Receber(new ParametrosDaNuvem(), new ParametrosDaCampanha(), Save, null, pedido, RegrasDaConta.ProgressoParaValidar(S.Ler(pedido.Progresso)), 0, DateTime.UtcNow);
                 if (r.Resultado == ResultadoDoEnvio.Salvo) Save = r.Nuvem;
                 return Task.FromResult(r);
             }
@@ -61,6 +69,8 @@ namespace ALotOfDamage.Testes
         }
 
         static readonly SerializadorDeProgresso S = new SerializadorDeProgresso();
+
+        static double OuroDe(string texto) => RegrasDaConta.ProgressoDoAtivo(S.Ler(texto)).Ouro;
         Repositorio repositorio;
         Conta conta;
         Nuvem nuvem;
@@ -87,7 +97,7 @@ namespace ALotOfDamage.Testes
             var p = new Progresso();
             p.ReceberOuro(ouro);
             int revisao = nuvem.Save?.Revisao ?? 0;
-            nuvem.Enviar(new PedidoDeEnvio { Progresso = S.Escrever(p.Exportar()), RevisaoBase = revisao, Versao = 1, Dispositivo = "celular", Forcar = true }).GetAwaiter().GetResult();
+            nuvem.Enviar(new PedidoDeEnvio { Progresso = S.Escrever(RegrasDaConta.DeSaveAntigo(p.Exportar())), RevisaoBase = revisao, Versao = RegrasDaNuvem.VersaoDoSave, Dispositivo = "celular", Forcar = true }).GetAwaiter().GetResult();
         }
 
         [Test]
@@ -101,11 +111,11 @@ namespace ALotOfDamage.Testes
         [Test]
         public void Primeira_vez_envia_o_progresso_local()
         {
-            repositorio.P.ReceberOuro(10);
+            repositorio.Mudar(p => p.ReceberOuro(10));
             Abrir();
             Assert.AreEqual(SituacaoDaNuvem.EmDia, s.Situacao);
             Assert.AreEqual(1, guarda.E.Revisao);
-            Assert.AreEqual(10, S.Ler(nuvem.Save.Progresso).Ouro);
+            Assert.AreEqual(10, OuroDe(nuvem.Save.Progresso));
         }
 
         [Test]
@@ -114,10 +124,10 @@ namespace ALotOfDamage.Testes
             Abrir();
             Enviar();
             Assert.AreEqual(1, nuvem.Envios);
-            repositorio.P.MarcarPresenca(DateTime.UtcNow);
+            repositorio.Mudar(p => p.MarcarPresenca(DateTime.UtcNow));
             Enviar();
             Assert.AreEqual(1, nuvem.Envios);
-            repositorio.P.ReceberOuro(1);
+            repositorio.Mudar(p => p.ReceberOuro(1));
             Enviar();
             Assert.AreEqual(2, nuvem.Envios);
         }
@@ -128,11 +138,11 @@ namespace ALotOfDamage.Testes
             conta.SemRede = true;
             Abrir();
             Assert.AreEqual(SituacaoDaNuvem.SemConexao, s.Situacao);
-            repositorio.P.ReceberOuro(5);
+            repositorio.Mudar(p => p.ReceberOuro(5));
             conta.SemRede = false;
             Enviar();
             Assert.AreEqual(SituacaoDaNuvem.EmDia, s.Situacao);
-            Assert.AreEqual(5, S.Ler(nuvem.Save.Progresso).Ouro);
+            Assert.AreEqual(5, OuroDe(nuvem.Save.Progresso));
         }
 
         [Test]
@@ -150,7 +160,7 @@ namespace ALotOfDamage.Testes
         [Test]
         public void So_o_outro_aparelho_mudou_baixa_e_guarda_o_local()
         {
-            repositorio.P.ReceberOuro(10);
+            repositorio.Mudar(p => p.ReceberOuro(10));
             Abrir();
             OutroAparelho(70);
             Reabrir();
@@ -161,10 +171,10 @@ namespace ALotOfDamage.Testes
 
         void AbrirEmConflito()
         {
-            repositorio.P.ReceberOuro(10);
+            repositorio.Mudar(p => p.ReceberOuro(10));
             Abrir();
             OutroAparelho(70);
-            repositorio.P.ReceberOuro(1);
+            repositorio.Mudar(p => p.ReceberOuro(1));
             Reabrir();
             Abrir();
             Assert.AreEqual(SituacaoDaNuvem.Conflito, s.Situacao);
@@ -178,7 +188,7 @@ namespace ALotOfDamage.Testes
             Assert.AreEqual(70, s.ProgressoEmConflito.Ouro);
             s.ResolverConflito(true).GetAwaiter().GetResult();
             Assert.AreEqual(70, repositorio.P.Ouro);
-            Assert.AreEqual(11, S.Ler(guarda.Backups[0]).Ouro);
+            Assert.AreEqual(11, OuroDe(guarda.Backups[0]));
         }
 
         [Test]
@@ -187,8 +197,8 @@ namespace ALotOfDamage.Testes
             AbrirEmConflito();
             s.ResolverConflito(false).GetAwaiter().GetResult();
             Assert.AreEqual(SituacaoDaNuvem.EmDia, s.Situacao);
-            Assert.AreEqual(11, S.Ler(nuvem.Save.Progresso).Ouro);
-            Assert.AreEqual(70, S.Ler(guarda.Backups[0]).Ouro);
+            Assert.AreEqual(11, OuroDe(nuvem.Save.Progresso));
+            Assert.AreEqual(70, OuroDe(guarda.Backups[0]));
         }
 
         [Test]
@@ -223,7 +233,7 @@ namespace ALotOfDamage.Testes
         {
             Abrir();
             OutroAparelho(70);
-            repositorio.P.ReceberOuro(1);
+            repositorio.Mudar(p => p.ReceberOuro(1));
             Enviar();
             Assert.AreEqual(SituacaoDaNuvem.Conflito, s.Situacao);
         }
@@ -241,7 +251,7 @@ namespace ALotOfDamage.Testes
         [Test]
         public void Save_ilegivel_na_nuvem_nao_apaga_o_local()
         {
-            repositorio.P.ReceberOuro(10);
+            repositorio.Mudar(p => p.ReceberOuro(10));
             Abrir();
             OutroAparelho(70);
             nuvem.Save.Progresso = "{ quebrado";
@@ -253,7 +263,7 @@ namespace ALotOfDamage.Testes
         [Test]
         public void Entrar_em_outra_conta_com_progresso_pergunta_qual_vale()
         {
-            repositorio.P.ReceberOuro(10);
+            repositorio.Mudar(p => p.ReceberOuro(10));
             Abrir();
             OutroAparelho(70);
             s.EntrarComConta("u", "s").GetAwaiter().GetResult();
@@ -272,7 +282,7 @@ namespace ALotOfDamage.Testes
         [Test]
         public void Apagar_a_conta_mantem_o_local_e_nao_cria_outra_sozinha()
         {
-            repositorio.P.ReceberOuro(10);
+            repositorio.Mudar(p => p.ReceberOuro(10));
             Abrir();
             s.ApagarConta().GetAwaiter().GetResult();
             Assert.IsNull(nuvem.Save);

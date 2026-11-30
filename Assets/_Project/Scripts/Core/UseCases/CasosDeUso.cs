@@ -80,46 +80,128 @@ namespace ALotOfDamage.Core
     }
 
     // Qual herói aparece no mapa e na batalha, entre os que o jogo tem
-    // Giro da câmera do mapa: fica no progresso para valer depois da batalha, na cidade e na próxima vez que o jogo abrir
-    public class GiroDaCamera : CasoDeUso
+    // Giro e zoom da câmera do mapa e da cidade: ficam no progresso do personagem, para valer depois da batalha,
+    // na cidade e na próxima vez que o jogo abrir
+    public class CameraDoJogador : CasoDeUso
     {
-        public GiroDaCamera(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+        public CameraDoJogador(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
 
-        public float Atual() => repositorio.Carregar().GiroDaCamera;
+        public float Giro => repositorio.Carregar().GiroDaCamera;
+        public float Distancia => repositorio.Carregar().DistanciaDaCamera;
 
-        public void Guardar(float graus)
+        public void GuardarGiro(float graus)
         {
             var p = repositorio.Carregar();
             p.GirarCamera(graus);
             repositorio.Salvar(p);
         }
-    }
 
-    public class EscolhaDeHeroi : CasoDeUso
-    {
-        public EscolhaDeHeroi(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
-
-        public string Atual(IReadOnlyList<string> herois)
+        public void GuardarDistancia(float distancia)
         {
-            string id = repositorio.Carregar().HeroiId;
-            for (int i = 0; i < herois.Count; i++) if (herois[i] == id) return id;
-            return herois.Count > 0 ? herois[0] : "";
-        }
-
-        // Passa para o próximo da lista, voltando ao primeiro no fim
-        public string Trocar(IReadOnlyList<string> herois)
-        {
-            if (herois.Count == 0) return "";
-            int i = 0;
-            string atual = Atual(herois);
-            while (herois[i] != atual) i++;
-            string proximo = herois[(i + 1) % herois.Count];
             var p = repositorio.Carregar();
-            p.TrocarHeroi(proximo);
+            p.AproximarCamera(distancia);
             repositorio.Salvar(p);
-            return proximo;
         }
     }
+
+    // ---------- personagens da conta ----------
+
+    public class ResumoDoPersonagem
+    {
+        public string Id, Nome, ClasseId, Classe;
+        public int Estagio;
+        public bool Ativo;
+        public AparenciaDeHeroi Aparencia;
+    }
+
+    public class ListarPersonagens
+    {
+        readonly IRepositorioDaConta conta;
+        readonly ICatalogo catalogo;
+
+        public ListarPersonagens(IRepositorioDaConta conta, ICatalogo catalogo) { this.conta = conta; this.catalogo = catalogo; }
+
+        public List<ResumoDoPersonagem> Executar()
+        {
+            var c = conta.Conta;
+            var lista = new List<ResumoDoPersonagem>();
+            foreach (var f in c.Personagens)
+                lista.Add(new ResumoDoPersonagem
+                {
+                    Id = f.Id, Nome = f.Nome, ClasseId = f.ClasseId, Classe = catalogo.Classe(f.ClasseId)?.Nome ?? f.ClasseId,
+                    Estagio = Math.Max(1, f.Progresso?.EstagioMaximo ?? 1), Ativo = f.Id == c.AtivoId, Aparencia = RegrasDaConta.Aparencia(f),
+                });
+            return lista;
+        }
+    }
+
+    public class CriarPersonagem
+    {
+        readonly IRepositorioDaConta conta;
+
+        public CriarPersonagem(IRepositorioDaConta conta, ICatalogo catalogo) => this.conta = conta;
+
+        // null se criou; senão, o motivo
+        public string Executar(string nome, string classeId, AparenciaEscolhida aparencia)
+        {
+            string erro = RegrasDaConta.Criar(conta.Conta, nome, classeId, aparencia);
+            if (erro == null) conta.SalvarConta();
+            return erro;
+        }
+    }
+
+    public class ExcluirPersonagem
+    {
+        readonly IRepositorioDaConta conta;
+
+        public ExcluirPersonagem(IRepositorioDaConta conta, ICatalogo catalogo) => this.conta = conta;
+
+        public bool Executar(string id)
+        {
+            if (!RegrasDaConta.Excluir(conta.Conta, id)) return false;
+            conta.SalvarConta();
+            return true;
+        }
+    }
+
+    public class EscolherPersonagem
+    {
+        readonly IRepositorioDaConta conta;
+
+        public EscolherPersonagem(IRepositorioDaConta conta, ICatalogo catalogo) => this.conta = conta;
+
+        public bool Executar(string id)
+        {
+            if (!RegrasDaConta.Escolher(conta.Conta, id)) return false;
+            conta.SalvarConta();
+            return true;
+        }
+    }
+
+    public class PersonagemEmJogo
+    {
+        public string Nome, ClasseId, ParaRede;
+        public AparenciaDeHeroi Aparencia;
+    }
+
+    // O personagem ativo: nome, classe e visual (o sprite e o que vai pela rede da cidade)
+    public class ConsultarPersonagem
+    {
+        readonly IRepositorioDaConta conta;
+
+        public ConsultarPersonagem(IRepositorioDaConta conta, ICatalogo catalogo) => this.conta = conta;
+
+        public PersonagemEmJogo Executar()
+        {
+            conta.Carregar();   // garante um personagem ativo
+            var f = RegrasDaConta.Ativo(conta.Conta);
+            return new PersonagemEmJogo
+            {
+                Nome = f.Nome, ClasseId = f.ClasseId, Aparencia = RegrasDaConta.Aparencia(f), ParaRede = RegrasDaConta.ParaTexto(f.ClasseId, f.Aparencia),
+            };
+        }
+    }
+
 
     public class ComprarUpgrade : CasoDeUso
     {
@@ -1199,6 +1281,24 @@ namespace ALotOfDamage.Core
         }
     }
 
+    // Ferramenta de teste: leva a campanha ao primeiro estágio de uma região (o mapa muda ao recarregar a cena)
+    public class ViajarParaRegiao : CasoDeUso
+    {
+        public ViajarParaRegiao(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public IReadOnlyList<DefinicaoDeRegiao> Regioes => catalogo.Regioes;
+
+        public int PrimeiroEstagio(int indice) => RegrasDaCampanha.PrimeiroEstagio(catalogo.Campanha, catalogo.Regioes, indice);
+
+        public void Executar(int indice)
+        {
+            if (indice < 0 || indice >= catalogo.Regioes.Count) return;
+            var p = repositorio.Carregar();
+            p.IrParaEstagio(PrimeiroEstagio(indice));
+            repositorio.Salvar(p);
+        }
+    }
+
     public class ConsultarCampanha : CasoDeUso
     {
         public ConsultarCampanha(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
@@ -1276,14 +1376,15 @@ namespace ALotOfDamage.Core
                 * (1 + Pocao(p, EfeitoDaPocao.Dano));
             double automatico = Valor(IdsDosUpgrades.Automatico) * Mult(AlvoDoItem.Automatico) * almas * Reliquia(AlvoDaReliquia.Automatico);
             var follower = catalogo.Follower(p.FollowerAtivoId);
+            var classe = catalogo.Classe(p.ClasseId);
             int estrelas = Math.Max(1, p.Estrelas(p.FollowerAtivoId));
             double Efeito(EfeitoDoFollower e) => RegrasDoGacha.Efeito(catalogo.Gacha, follower, estrelas, e);
             return new AtributosDeCombate
             {
                 DanoDoClick = Valor(IdsDosUpgrades.Forca) * Mult(AlvoDoItem.Click) * almas * Reliquia(AlvoDaReliquia.Click),
                 DanoAutomatico = automatico,
-                ChanceCritica = Valor(IdsDosUpgrades.Precisao) + Efeito(EfeitoDoFollower.Critico) + SomaDaReliquia(AlvoDaReliquia.Critico) + Pocao(p, EfeitoDaPocao.Critico),
-                Classe = catalogo.Classe(RegrasDePersonagem.ClasseDoHeroi(catalogo.Classes, p.HeroiId)),
+                ChanceCritica = RegrasDePersonagem.ChanceCritica(classe, Valor(IdsDosUpgrades.Precisao) + Efeito(EfeitoDoFollower.Critico) + SomaDaReliquia(AlvoDaReliquia.Critico) + Pocao(p, EfeitoDaPocao.Critico)),
+                Classe = classe,
                 Follower = follower,
                 EstrelasDoFollower = follower == null ? 0 : estrelas,
                 DanoDoFollower = automatico * RegrasDoGacha.FracaoDoAutoAtaque(catalogo.Gacha, follower, estrelas) * Reliquia(AlvoDaReliquia.Follower),

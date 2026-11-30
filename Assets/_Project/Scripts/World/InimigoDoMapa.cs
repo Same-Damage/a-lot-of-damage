@@ -35,14 +35,9 @@ namespace ALotOfDamage.World
         [Header("Movimento")]
         public float raioDeVagar = 5f;
         public float velocidadeVagando = 1.5f;
-        public float velocidadePerseguindo = 4.5f;
 
-        [Header("Detecção")]
-        public float raioDeVisao = 6f;
-        public float raioDeDesistencia = 10f;
-        public float raioDeToque = 1.1f;
-
-        public bool Perseguindo { get; private set; }
+        // Para onde o monstro olha (a última direção em que andou): atacar pelas costas é preventivo
+        public Vector3 Olhar { get; private set; } = Vector3.back;
 
         Transform jogador;
         Vector3 origem, destino;
@@ -88,6 +83,13 @@ namespace ALotOfDamage.World
         {
             escondido = !visivel;
             foreach (var r in visuais) r.enabled = visivel;
+            var marcador = GetComponent<MarcadorNoMapa>();
+            if (marcador)
+            {
+                marcador.oculto = !visivel;
+                marcador.tipo = pontoDoChefe ? TipoDeMarcador.Chefe : TipoDeMarcador.Monstro;
+                marcador.nome = name;
+            }
         }
 
         void Update()
@@ -102,27 +104,10 @@ namespace ALotOfDamage.World
                 modelo.Andando = agente.velocity.sqrMagnitude > 0.04f;
                 modelo.OlharPara(agente.velocity);
             }
-            if (!jogador || encontro.Ativo) { Parar(); return; }
-
-            Vector3 ateJogador = jogador.position - transform.position;
-            ateJogador.y = 0f;
-            float distancia = ateJogador.magnitude;
-
-            Perseguindo = RegrasDoEncontro.DevePerseguir(Perseguindo, distancia, raioDeVisao, raioDeDesistencia, encontro.EmProtecao);
-
-            if (Perseguindo)
-            {
-                MoverPara(jogador.position, velocidadePerseguindo);
-                if (distancia < raioDeToque)
-                {
-                    if (modelo) modelo.Atacar();
-                    Enfrentar(RegrasDoEncontro.AoSerAlcancado());
-                }
-            }
-            else
-            {
-                Vagar();
-            }
+            if (agente.velocity.sqrMagnitude > 0.04f) Olhar = new Vector3(agente.velocity.x, 0, agente.velocity.z).normalized;
+            if (encontro.Ativo) { Parar(); return; }
+            // só o jogador começa a batalha: o monstro vaga e não persegue
+            Vagar();
         }
 
         public bool Disponivel => !escondido;
@@ -167,7 +152,7 @@ namespace ALotOfDamage.World
         void OnDrawGizmosSelected()
         {
             Gizmos.color = new Color(1f, 0.5f, 0f);
-            Gizmos.DrawWireSphere(transform.position, raioDeVisao);
+            Gizmos.DrawWireSphere(transform.position, raioDeVagar);
         }
     }
 }

@@ -28,7 +28,7 @@ namespace ALotOfDamage.Network
         GuildaDoJogador guilda;
         ConversaDoJogador conversa;
         IPortaoDaCidade portao;
-        EscolhaDeHeroi escolha;
+        ConsultarPersonagem personagem;
 
         readonly SalaDaCidade sala = new SalaDaCidade();
         readonly Dictionary<JogadorNaCidade, Visitante> visitantes = new Dictionary<JogadorNaCidade, Visitante>();
@@ -46,7 +46,7 @@ namespace ALotOfDamage.Network
 
         [Inject]
         public void Construir(IContaOnline conta, ICatalogo catalogo, IRepositorioDeProgresso repositorio, GuildaDoJogador guilda,
-            ConversaDoJogador conversa, IPortaoDaCidade portao, EscolhaDeHeroi escolha)
+            ConversaDoJogador conversa, IPortaoDaCidade portao, ConsultarPersonagem personagem)
         {
             this.conta = conta;
             this.catalogo = catalogo;
@@ -54,7 +54,7 @@ namespace ALotOfDamage.Network
             this.guilda = guilda;
             this.conversa = conversa;
             this.portao = portao;
-            this.escolha = escolha;
+            this.personagem = personagem;
         }
 
         void Start()
@@ -125,7 +125,7 @@ namespace ALotOfDamage.Network
             return new PresencaNaCidade
             {
                 JogadorId = conta.JogadorId, Nome = conta.Apelido, Guilda = guilda.Vista != null && guilda.Vista.TemGuilda ? guilda.Vista.Nome : "",
-                HeroiId = escolha.Atual(herois.Nomes), FollowerId = p.FollowerAtivoId,
+                Aparencia = personagem.Executar().ParaRede, FollowerId = p.FollowerAtivoId,
             };
         }
 
@@ -212,6 +212,7 @@ namespace ALotOfDamage.Network
             {
                 this.cidade = cidade;
                 raiz = new GameObject("Visitante").transform;
+                raiz.gameObject.AddComponent<MarcadorNoMapa>().tipo = TipoDeMarcador.OutroJogador;
                 var sombra = Instantiate(cidade.modeloDeSombra, raiz);
                 sombra.transform.localPosition = new Vector3(0, 0.02f, 0);
                 raizDoFollower = new GameObject("Follower").transform;
@@ -227,7 +228,7 @@ namespace ALotOfDamage.Network
             public void Atualizar(JogadorNaCidade j, Camera camera)
             {
                 var p = j.Presenca();
-                if (p.HeroiId != heroi) TrocarHeroi(p.HeroiId);
+                if (p.Aparencia != heroi) TrocarHeroi(p.Aparencia, p.Nome);
                 if (p.FollowerId != follower.IdMontado && cidade.catalogo.Follower(p.FollowerId) is DefinicaoDeFollower f) follower.Montar(f);
 
                 var d = j.Destino;
@@ -251,15 +252,17 @@ namespace ALotOfDamage.Network
                 if (visivel) ((RectTransform)nome.transform).anchoredPosition = new Vector2(ponto.x, ponto.y) / cidade.tela.scaleFactor;
             }
 
-            void TrocarHeroi(string id)
+            // Cópia do sprite do herói com a classe e o visual que o outro jogador escolheu
+            void TrocarHeroi(string aparencia, string nome)
             {
-                heroi = id;
+                heroi = aparencia;
                 if (visual) Destroy(visual.gameObject);
-                int i = 0;
-                for (int k = 0; k < cidade.herois.herois.Length; k++) if (cidade.herois.Nomes[k] == id) i = k;
-                var copia = Instantiate(cidade.herois.herois[i].gameObject, raiz);
+                var copia = Instantiate(cidade.herois.Heroi.gameObject, raiz);
                 copia.transform.localPosition = Vector3.zero;
                 copia.SetActive(true);
+                var (classe, escolhida) = RegrasDaConta.DeTexto(aparencia);
+                var sprite = copia.GetComponent<PersonagemEmSprite>();
+                if (sprite) sprite.UsarAparencia(RegrasDaConta.Aparencia(nome, classe, escolhida));
                 visual = copia.GetComponent<PersonagemVisual>();
             }
 

@@ -37,6 +37,13 @@ namespace ALotOfDamage.Core
             new AparenciaDeHeroi { Id = "Engenheiro Tobias", Arma = TipoDeArma.Adaga, Penteado = Penteado.Curto, Cabelo = "#5A3A20", Roupa = "#C08A3A", Segunda = "#4A4A5A" },
         };
 
+        // O vilão da história (aparece na abertura): armadura escura, capuz e lança
+        public static readonly AparenciaDeHeroi ReiCaido = new AparenciaDeHeroi
+        {
+            Id = "Rei Caído", Arma = TipoDeArma.Lanca, Penteado = Penteado.Capuz, Tunica = true,
+            Cabelo = "#2A1A2A", Roupa = "#3A2A3A", Segunda = "#1A1A22", Pele = "#B8A8B0", Detalhe = "#C83A3A",
+        };
+
         // Id desconhecido cai no primeiro herói
         public static AparenciaDeHeroi Por(string id)
         {

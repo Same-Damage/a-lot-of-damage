@@ -22,6 +22,7 @@ namespace ALotOfDamage.Visual
         readonly AnimacaoDoSprite animacao = new AnimacaoDoSprite();
         SpriteAnimado sprite;
         bool comArma = true, montado;
+        AparenciaDeHeroi propria;   // visual do personagem da conta (senão, o da lista pelo id)
         Color corDaArma = Metal;
         float brilhoDaArma;
 
@@ -35,7 +36,7 @@ namespace ALotOfDamage.Visual
 
         void Montar()
         {
-            var a = AparenciasDosHerois.Por(aparencia);
+            var a = propria ?? AparenciasDosHerois.Por(aparencia);
             var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => DesenhosDePersonagem.Criar(a, comArma && armado, d, p, q));
             var armaClara = Color.Lerp(Metal, corDaArma, 0.6f) * (1 + 0.25f * Mathf.Clamp01(brilhoDaArma));
             var paleta = Paletas.Criar(Paletas.Cor(a.Roupa, Color.gray), Paletas.Cor(a.Segunda, Color.gray), new Color(0.12f, 0.1f, 0.18f),
@@ -51,6 +52,12 @@ namespace ALotOfDamage.Visual
             comArma = tem;
             corDaArma = cor;
             brilhoDaArma = brilho;
+            if (montado) Montar();
+        }
+
+        public void UsarAparencia(AparenciaDeHeroi a)
+        {
+            propria = a;
             if (montado) Montar();
         }
 

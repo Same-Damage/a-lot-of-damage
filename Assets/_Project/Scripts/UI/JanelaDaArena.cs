@@ -151,7 +151,7 @@ namespace ALotOfDamage.UI
                 var a = v.Adversarios[i];
                 double chance = RegrasDaArena.Chance(catalogo.Arena, v.MeuPoder, a.Poder);
                 nomes[i].text = NomeDe(a.Nome);
-                textos[i].text = $"{(string.IsNullOrEmpty(a.HeroiId) ? "Cavaleiro" : a.HeroiId)}\nEstágio {a.Estagio}\nPoder {FormatadorDeNumeros.Formatar(a.Poder)}\n{a.Pontos} pontos\n"
+                textos[i].text = $"{catalogo.Classe(RegrasDaConta.DeTexto(a.Aparencia).classe)?.Nome ?? "Guerreiro"}\nEstágio {a.Estagio}\nPoder {FormatadorDeNumeros.Formatar(a.Poder)}\n{a.Pontos} pontos\n"
                     + $"Vitória vale {RegrasDaArena.PontosDaVitoria(catalogo.Arena, v.Pontos, a.Pontos)}";
                 textos[i].color = chance >= 0.5 ? KitDeInterface.TextoClaro : KitDeInterface.DouradoClaro;
                 lutar[i].interactable = v.LutasRestantes > 0;

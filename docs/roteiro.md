@@ -67,9 +67,8 @@ Versão 0.3 — 23/11/2026. Documento vivo: atualizar conforme as decisões fore
 
 ### Entrada em batalha
 
-- Atacar o monstro no mapa leva a uma arena separada; ao fim, o jogador volta ao mesmo ponto, com alguns segundos sem emboscada.
+- Atacar o monstro no mapa leva a uma arena separada; ao fim, o jogador volta ao mesmo ponto.
 - **Ataque preventivo:** acertar antes de ser visto dá ultimate cheia e um golpe inicial forte.
-- **Emboscada:** ser alcançado trava os clicks por 1,5 s e atrasa o auto-ataque.
 - Atacar um monstro que já persegue dá batalha normal.
 - Futuro: monstros muito mais fracos vencidos direto no mapa, para reduzir grinding repetitivo.
 
@@ -188,7 +187,11 @@ O jogador nunca é punido por parar de clicar, só deixa de ganhar o bônus. Lim
 
 ## 9. Social e online
 
-- **Classes:** Guerreiro (Fúria) e **Lanceiro** (Perfuração: o 10º golpe de cada bloco do combo causa ×3; ultimate Estocada Celeste). A classe acompanha o herói escolhido; Mago, Arqueiro e Ladino ganham as suas depois.
+- **Conta e personagens** (implementado): usuário e senha obrigatórios; até **6 personagens por conta**, cada um com nome, **uma classe fixa** (Guerreiro, Lanceiro, Mago, Arqueira ou Ladino) e visual escolhido (penteado, pele, cabelo, roupa, túnica ou calça). Cristais e followers são da conta; estágio, ouro, itens e sistemas são de cada personagem. A conta inteira fica na nuvem. Quem já jogava ganha o progresso atual como 1º personagem.
+- **Abertura** (implementado): na primeira vez, cenas curtas contam a história (ilhas, Coroa Celeste partida, monstros, Rei Caído, o herói na praia); pode pular e rever pela tela inicial.
+- **Mapa** (implementado): mini mapa com coordenadas, pontos de interesse e monstros, maximizar e zoom; zoom da câmera com a roda do mouse e botões; os monstros só vagam e a batalha só começa quando o jogador ataca (pelas costas é preventivo).
+- **Duelo no coliseu** (implementado): o duelo leva os dois jogadores a um coliseu ao norte da cidade e os devolve ao lugar de antes.
+- **Classes:** Guerreiro (Fúria), **Lanceiro** (Perfuração: o 10º golpe de cada bloco do combo causa ×3), **Mago** (Arcano: +15% de chance crítica), **Arqueira** (Olho de Águia: ponto fraco ×1,5) e **Ladino** (Golpe Duplo: 20% de chance de acertar duas vezes), cada uma com a sua ultimate.
 - **NPCs e missões diárias na cidade** (implementado): Capitã Marina, Alquimista Vex, Ferreira Brunhilda e Engenheiro Tobias ficam na praça; cada um pede uma tarefa por dia (vencer 30 monstros, colher 5 ingredientes, fabricar 2 itens, derrotar 2 chefes), contada desde a meia-noite UTC, que paga ouro e cristais.
 - **PvP ao vivo — duelo na cidade** (implementado, decidido em novembro de 2026): dois jogadores na mesma sala se desafiam e disputam 30 s de cliques com combo; vence quem fizer mais pontos. Por enquanto vale só o placar de vitórias (sem prêmio) até o servidor validar.
 - **Cidade e arena em pixel art** (implementado): prédios e chão com textura em pixel art (tijolo, telha, lajota, tábua, água) e árvores em sprite; a arena da batalha é uma ilhota da região atual.
@@ -270,7 +273,7 @@ Decisão tomada: **Unity 6 (6000.6.10f1) com URP**, Personal (gratuita). Na comp
 
 O que já existe na `main` (PRs #1 a #15):
 
-- **Mapa:** ilha de terra no mar por região, monstros em pixel art andando e atacando com NavMesh, ataque no mapa com preventivo e emboscada, câmera isométrica com zona morta, controles de teclado, gamepad e toque.
+- **Mapa:** ilha de terra no mar por região, monstros em pixel art vagando com NavMesh, ataque no mapa com preventivo e emboscada, câmera isométrica com zona morta, controles de teclado, gamepad e toque.
 - **Batalha:** auto-ataque, click com combo e limite de 15/s, ponto fraco, ultimate, Fúria do Guerreiro, Pip atacando junto, hit stop, partículas, sons, números de dano.
 - **Progressão:** upgrades com marcos, forja com sucesso crítico, bestiário, Poder Total com ganho relativo, campanha com estágios, chefes e três regiões, save local.
 - **Interface:** HUD do mapa, painel "Pronto para fazer", janelas de Upgrades, Forja e Bestiário, HUD de batalha, tudo com tema ornamentado.

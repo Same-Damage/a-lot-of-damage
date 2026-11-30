@@ -66,7 +66,8 @@ namespace ALotOfDamage.Core
     // O que os outros veem de um jogador na cidade
     public class PresencaNaCidade
     {
-        public string JogadorId = "", Nome = "", Guilda = "", HeroiId = "", FollowerId = "";
+        // Aparencia: classe e visual do personagem (RegrasDaConta.ParaTexto)
+        public string JogadorId = "", Nome = "", Guilda = "", Aparencia = "", FollowerId = "";
     }
 
     // Troca de cena para a cidade e de volta ao mapa
@@ -99,9 +100,10 @@ namespace ALotOfDamage.Core
         void GuardarBackup(string progresso);   // o lado que perdeu um conflito
     }
 
+    // A conta inteira em texto (o que vai para a nuvem); lê também o formato antigo, de um progresso só
     public interface ISerializadorDeProgresso
     {
-        string Escrever(DadosDoProgresso dados);
-        DadosDoProgresso Ler(string texto);     // null se o texto não for um progresso
+        string Escrever(DadosDaConta dados);
+        DadosDaConta Ler(string texto);         // null se o texto não for uma conta nem um progresso
     }
 }

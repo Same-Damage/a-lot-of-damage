@@ -23,6 +23,24 @@ namespace ALotOfDamage.Infrastructure
                 CombosPorAcumulo = 0, PerfuraACada = 10, MultiplicadorDaPerfuracao = 3,
                 NomeDaUltimate = "Estocada Celeste", MultiplicadorDaUltimate = 60,
             },
+            // Magia: a chance crítica sobe e o crítico já é o forte do mago
+            new DefinicaoDeClasse
+            {
+                Id = "mago", Nome = "Mago", NomeDaPassiva = "Arcano", CombosPorAcumulo = 0, ChanceCriticaExtra = 0.15,
+                NomeDaUltimate = "Chuva de Meteoros", MultiplicadorDaUltimate = 70,
+            },
+            // Mira: acertar o ponto fraco vale 1,5 vez mais
+            new DefinicaoDeClasse
+            {
+                Id = "arqueira", Nome = "Arqueira", NomeDaPassiva = "Olho de Águia", CombosPorAcumulo = 0, MultiplicadorNoPontoFraco = 1.5,
+                NomeDaUltimate = "Chuva de Flechas", MultiplicadorDaUltimate = 55,
+            },
+            // Velocidade: 20% de chance de o click acertar duas vezes
+            new DefinicaoDeClasse
+            {
+                Id = "ladino", Nome = "Ladino", NomeDaPassiva = "Golpe Duplo", CombosPorAcumulo = 0, ChanceDeGolpeDuplo = 0.2,
+                NomeDaUltimate = "Dança das Lâminas", MultiplicadorDaUltimate = 55,
+            },
         };
 
         public ParametrosDoGacha gacha = new ParametrosDoGacha();

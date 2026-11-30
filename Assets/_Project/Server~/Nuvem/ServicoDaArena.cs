@@ -113,9 +113,9 @@ namespace ALotOfDamage.Nuvem
                 if (r.Count >= p.Adversarios) break;
                 var save = await Save(l.JogadorId);
                 if (save == null || !save.Existe) continue;
-                var dados = Recepcao.Ler<DadosDoProgresso>(save.Progresso);
+                var dados = Recepcao.ProgressoAtivo(save.Progresso);
                 if (dados == null) continue;
-                r.Add(new AdversarioDaArena { JogadorId = l.JogadorId, Nome = RegrasDaGuilda.NomeLimpo(l.Nome), Pontos = (int)l.Pontos, Poder = save.Poder, HeroiId = dados.HeroiId ?? "", Estagio = dados.EstagioMaximo });
+                r.Add(new AdversarioDaArena { JogadorId = l.JogadorId, Nome = RegrasDaGuilda.NomeLimpo(l.Nome), Pontos = (int)l.Pontos, Poder = save.Poder, Aparencia = Recepcao.AparenciaAtiva(save.Progresso), Estagio = dados.EstagioMaximo });
             }
             r.Sort((a, b) => a.Poder.CompareTo(b.Poder));
             return r;

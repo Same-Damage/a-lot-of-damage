@@ -17,7 +17,7 @@ namespace ALotOfDamage.Network
         readonly NetworkVariable<FixedString64Bytes> jogadorId = Meu<FixedString64Bytes>();
         readonly NetworkVariable<FixedString64Bytes> nome = Meu<FixedString64Bytes>();
         readonly NetworkVariable<FixedString64Bytes> guilda = Meu<FixedString64Bytes>();
-        readonly NetworkVariable<FixedString32Bytes> heroi = Meu<FixedString32Bytes>();
+        readonly NetworkVariable<FixedString64Bytes> aparencia = Meu<FixedString64Bytes>();
         readonly NetworkVariable<FixedString64Bytes> follower = Meu<FixedString64Bytes>();
 
         // Duelo ao vivo (RegrasDoDuelo): quem eu desafio (id do jogador), quando vi o par formado e meus pontos
@@ -51,7 +51,7 @@ namespace ALotOfDamage.Network
         public PresencaNaCidade Presenca() => new PresencaNaCidade
         {
             JogadorId = jogadorId.Value.ToString(), Nome = RegrasDaCidade.NomeParaMostrar(nome.Value.ToString()), Guilda = RegrasDaCidade.NomeParaMostrar(guilda.Value.ToString()),
-            HeroiId = heroi.Value.ToString(), FollowerId = follower.Value.ToString(),
+            Aparencia = aparencia.Value.ToString(), FollowerId = follower.Value.ToString(),
         };
 
         public void Escrever(Vector3 posicao)
@@ -66,9 +66,7 @@ namespace ALotOfDamage.Network
             Definir(nome, p.Nome);
             Definir(guilda, p.Guilda);
             Definir(follower, p.FollowerId);
-            var h = new FixedString32Bytes();
-            h.CopyFromTruncated(p.HeroiId ?? "");
-            if (!heroi.Value.Equals(h)) heroi.Value = h;
+            Definir(aparencia, p.Aparencia);
         }
 
         static void Definir(NetworkVariable<FixedString64Bytes> v, string texto)

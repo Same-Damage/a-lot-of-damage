@@ -214,7 +214,10 @@
             "NomeDaUltimate": "Golpe Devastador",
             "MultiplicadorDaUltimate": 50.0,
             "PerfuraACada": 0,
-            "MultiplicadorDaPerfuracao": 1.0
+            "MultiplicadorDaPerfuracao": 1.0,
+            "MultiplicadorNoPontoFraco": 1.0,
+            "ChanceDeGolpeDuplo": 0.0,
+            "ChanceCriticaExtra": 0.0
         },
         {
             "Id": "lanceiro",
@@ -226,7 +229,55 @@
             "NomeDaUltimate": "Estocada Celeste",
             "MultiplicadorDaUltimate": 60.0,
             "PerfuraACada": 10,
-            "MultiplicadorDaPerfuracao": 3.0
+            "MultiplicadorDaPerfuracao": 3.0,
+            "MultiplicadorNoPontoFraco": 1.0,
+            "ChanceDeGolpeDuplo": 0.0,
+            "ChanceCriticaExtra": 0.0
+        },
+        {
+            "Id": "mago",
+            "Nome": "Mago",
+            "NomeDaPassiva": "Arcano",
+            "BonusDeFuriaPorAcumulo": 0.05,
+            "CombosPorAcumulo": 0,
+            "MaximoDeAcumulos": 10,
+            "NomeDaUltimate": "Chuva de Meteoros",
+            "MultiplicadorDaUltimate": 70.0,
+            "PerfuraACada": 0,
+            "MultiplicadorDaPerfuracao": 1.0,
+            "MultiplicadorNoPontoFraco": 1.0,
+            "ChanceDeGolpeDuplo": 0.0,
+            "ChanceCriticaExtra": 0.15
+        },
+        {
+            "Id": "arqueira",
+            "Nome": "Arqueira",
+            "NomeDaPassiva": "Olho de Águia",
+            "BonusDeFuriaPorAcumulo": 0.05,
+            "CombosPorAcumulo": 0,
+            "MaximoDeAcumulos": 10,
+            "NomeDaUltimate": "Chuva de Flechas",
+            "MultiplicadorDaUltimate": 55.0,
+            "PerfuraACada": 0,
+            "MultiplicadorDaPerfuracao": 1.0,
+            "MultiplicadorNoPontoFraco": 1.5,
+            "ChanceDeGolpeDuplo": 0.0,
+            "ChanceCriticaExtra": 0.0
+        },
+        {
+            "Id": "ladino",
+            "Nome": "Ladino",
+            "NomeDaPassiva": "Golpe Duplo",
+            "BonusDeFuriaPorAcumulo": 0.05,
+            "CombosPorAcumulo": 0,
+            "MaximoDeAcumulos": 10,
+            "NomeDaUltimate": "Dança das Lâminas",
+            "MultiplicadorDaUltimate": 55.0,
+            "PerfuraACada": 0,
+            "MultiplicadorDaPerfuracao": 1.0,
+            "MultiplicadorNoPontoFraco": 1.0,
+            "ChanceDeGolpeDuplo": 0.2,
+            "ChanceCriticaExtra": 0.0
         }
     ],
     "followers": [

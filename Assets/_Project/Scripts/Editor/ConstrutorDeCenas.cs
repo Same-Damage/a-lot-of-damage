@@ -26,11 +26,15 @@ namespace ALotOfDamage.Ferramentas
         public static void CriarTodas()
         {
             CriarBalanceamento();
+            CriarIntro();
+            CriarInicio();
             CriarBatalha();
             CriarCidade();
             CriarMapa();
             EditorBuildSettings.scenes = new[]
             {
+                new EditorBuildSettingsScene($"{Pasta}/Intro.unity", true),
+                new EditorBuildSettingsScene($"{Pasta}/Inicio.unity", true),
                 new EditorBuildSettingsScene($"{Pasta}/Mapa.unity", true),
                 new EditorBuildSettingsScene($"{Pasta}/Batalha.unity", true),
                 new EditorBuildSettingsScene($"{Pasta}/Cidade.unity", true),
@@ -101,10 +105,7 @@ namespace ALotOfDamage.Ferramentas
             CriarSombra(jogador.transform, new Vector3(0, -0.98f, 0), 0.9f, 0.5f, 0.6f);
             movimento.boneco = boneco;
             jogador.GetComponent<AtaqueNoMapa>().boneco = boneco;
-            var troca = jogador.AddComponent<TrocaDeHeroi>();
-            troca.herois = herois;
-            troca.movimento = movimento;
-            troca.ataque = jogador.GetComponent<AtaqueNoMapa>();
+            jogador.AddComponent<MarcadorNoMapa>().tipo = TipoDeMarcador.Jogador;
 
             // Follower ativo acompanhando o jogador
             var follower = CriarFollower(new Vector3(-1.6f, 2.8f, 0), Vector3.back);
@@ -129,6 +130,7 @@ namespace ALotOfDamage.Ferramentas
                 var ponto = new GameObject($"Coleta {i + 1}").AddComponent<PontoDeColeta>();
                 ponto.transform.position = new Vector3(Mathf.Cos(ang) * distancia, 1, Mathf.Sin(ang) * distancia);
                 ponto.recursoId = recursos[i % recursos.Count].Id;
+                ponto.gameObject.AddComponent<MarcadorNoMapa>().tipo = TipoDeMarcador.Coleta;
                 ponto.materialBase = MaterialDosSprites();
             }
 
@@ -144,6 +146,9 @@ namespace ALotOfDamage.Ferramentas
             cenario.jogador = jogador.transform;
             cenario.sol = Object.FindAnyObjectByType<Light>();
 
+            var miniMapa = new GameObject("Mini mapa").AddComponent<MiniMapa>();
+            miniMapa.jogador = jogador.transform;
+            miniMapa.cenario = cenario;
             AssarNavMesh(ilha);
             CriarControlesDeToque();
             var janelas = new GameObject("Janelas");
@@ -163,6 +168,7 @@ namespace ALotOfDamage.Ferramentas
             janelas.AddComponent<JanelaDeChat>();
             janelas.AddComponent<JanelaDoRanking>();
             janelas.AddComponent<JanelaDaConta>();
+            janelas.AddComponent<JanelaDosMapas>();   // só no editor e em build de desenvolvimento
             var vitrine = new GameObject("Vitrine do herói").AddComponent<VitrineDoHeroi>();
             vitrine.herois = herois;
             vitrine.brilho = herois.GetComponent<BrilhoDasArmas>();
@@ -225,6 +231,7 @@ namespace ALotOfDamage.Ferramentas
             var agente = go.AddComponent<NavMeshAgent>();
             agente.radius = 0.5f;
             agente.acceleration = 20f;
+            go.AddComponent<MarcadorNoMapa>().tipo = chefe ? TipoDeMarcador.Chefe : TipoDeMarcador.Monstro;
             var e = go.AddComponent<InimigoDoMapa>();
             e.idDoInimigo = id;
             e.indiceDoPonto = indice;
@@ -256,9 +263,10 @@ namespace ALotOfDamage.Ferramentas
         static T NovoSprite<T>(string nome, Transform pai) where T : Component
         {
             var go = new GameObject(nome);
-            go.transform.SetParent(pai, false);
+            if (pai) go.transform.SetParent(pai, false);
             go.AddComponent<SpriteAnimado>().material = MaterialDosSprites();
-            return go.AddComponent<T>();
+            var existente = go.GetComponent<T>();   // o próprio SpriteAnimado, quando é ele que se pede
+            return existente ? existente : go.AddComponent<T>();
         }
 
         // URP Lit com recorte por alfa: salvo como asset para o build levar a variante do shader
@@ -443,9 +451,7 @@ namespace ALotOfDamage.Ferramentas
             var herois = CriarHerois(jogador.transform, new Vector3(0, -1f, 0), Vector3.zero);
             movimento.boneco = herois.herois[0];
             CriarSombra(jogador.transform, new Vector3(0, -0.98f, 0), 0.9f, 0.5f, 0.6f);
-            var troca = jogador.AddComponent<TrocaDeHeroi>();
-            troca.herois = herois;
-            troca.movimento = movimento;
+            jogador.AddComponent<MarcadorNoMapa>().tipo = TipoDeMarcador.Jogador;
             var follower = CriarFollower(new Vector3(-1.6f, 2.8f, -9), Vector3.back);
             follower.seguidor = follower.gameObject.AddComponent<SeguidorNoMapa>();
             follower.seguidor.alvo = jogador.transform;
@@ -506,6 +512,9 @@ namespace ALotOfDamage.Ferramentas
                 visual.armado = false;
                 visual.olharInicial = -lugar;
                 CriarSombra(raizDoNpc, new Vector3(0, 0.02f, 0), 0.9f, 0.5f, 0.6f);
+                var marcador = raizDoNpc.gameObject.AddComponent<MarcadorNoMapa>();
+                marcador.tipo = TipoDeMarcador.Npc;
+                marcador.nome = nome;
                 var npc = raizDoNpc.gameObject.AddComponent<NpcDaCidade>();
                 npc.nome = nome;
                 npc.janela = missoes;
@@ -515,6 +524,15 @@ namespace ALotOfDamage.Ferramentas
             var duelo = new GameObject("Duelo").AddComponent<DueloNaCidade>();
             duelo.jogador = jogador.transform;
             duelo.herois = herois;
+            duelo.movimento = movimento;
+            duelo.cameraIsometrica = iso;
+            var coliseu = new GameObject("Coliseu").AddComponent<MarcadorNoMapa>();
+            coliseu.transform.position = new Vector3(RegrasDaCidade.CentroDoColiseuX, 0, RegrasDaCidade.CentroDoColiseuZ);
+            coliseu.tipo = TipoDeMarcador.Coliseu;
+            coliseu.nome = "Coliseu";
+            var miniMapaDaCidade = new GameObject("Mini mapa").AddComponent<MiniMapa>();
+            miniMapaDaCidade.jogador = jogador.transform;
+            miniMapaDaCidade.raioDaCidade = RegrasDaCidade.Raio;
             new GameObject("Presença").AddComponent<JanelaDaRecompensaAfk>().mostrarJanela = false;
             new GameObject("Nuvem").AddComponent<SincroniaDaNuvem>().mostrarTelas = false;
             Salvar(cena, "Cidade");
@@ -531,24 +549,99 @@ namespace ALotOfDamage.Ferramentas
         }
 
         // Heróis que o jogador alterna no mapa (AparenciasDosHerois); o primeiro é o padrão.
-        // Todos no mesmo lugar, um ativo por vez (TrocaDeHeroi no mapa, CombateClicker na batalha)
+        // O herói do jogador: um sprite com o visual do personagem ativo da conta (HeroiDoJogador)
         static HeroisDaCena CriarHerois(Transform pai, Vector3 pes, Vector3 olhar)
         {
             var grupo = new GameObject("Herois").AddComponent<HeroisDaCena>();
             grupo.gameObject.AddComponent<BrilhoDasArmas>();
+            grupo.gameObject.AddComponent<HeroiDoJogador>();
             grupo.transform.SetParent(pai, false);
-            var aparencias = AparenciasDosHerois.Todas;
-            grupo.herois = new PersonagemVisual[aparencias.Count];
-            for (int i = 0; i < aparencias.Count; i++)
-            {
-                var h = NovoSprite<PersonagemEmSprite>(aparencias[i].Id, grupo.transform);
-                h.transform.localPosition = pes;
-                h.aparencia = aparencias[i].Id;
-                h.olharInicial = olhar;
-                h.gameObject.SetActive(i == 0);
-                grupo.herois[i] = h;
-            }
+            var h = NovoSprite<PersonagemEmSprite>("Heroi", grupo.transform);
+            h.transform.localPosition = pes;
+            h.olharInicial = olhar;
+            grupo.herois = new PersonagemVisual[] { h };
             return grupo;
+        }
+
+        // Ilha da primeira região, para fundo da abertura e da tela inicial (não consulta a campanha: ainda não há personagem)
+        static CenarioDaRegiao IlhaDeFundo(Camera cam)
+        {
+            var parametros = new ParametrosDaIlha();
+            var ilha = new GameObject("Ilha", typeof(MeshFilter), typeof(MeshRenderer));
+            var material = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
+            ilha.GetComponent<MeshRenderer>().sharedMaterials = new[] { material, material };
+            var cenario = ilha.AddComponent<CenarioDaRegiao>();
+            cenario.ilha = parametros;
+            cenario.regiaoDaCampanha = false;
+            cenario.materialBase = material;
+            cenario.materialDosSprites = MaterialDosSprites();
+            cenario.materialDoMar = MaterialDoMapa("Mar", "Universal Render Pipeline/Unlit");
+            cenario.materialDasParticulas = MaterialDoMapa("Particulas", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            cenario.camera_ = cam;
+            cenario.sol = Object.FindAnyObjectByType<Light>();
+            return cenario;
+        }
+
+        // Abertura: a ilha, a coroa e os fragmentos no céu, monstros, o Rei Caído e o herói na praia
+        [MenuItem("A Lot of Damage/Criar cena: Intro")]
+        public static void CriarIntro()
+        {
+            var cena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            new GameObject("Escopo da Cena").AddComponent<EscopoDaCena>();
+            var cam = Camera.main;
+            cam.fieldOfView = 40;
+            IlhaDeFundo(cam);
+            var intro = new GameObject("Abertura").AddComponent<IntroDoJogo>();
+            intro.cameraDaIntro = cam;
+            intro.coroa = NovoSprite<SpriteAnimado>("Coroa", null);
+            intro.coroa.transform.position = new Vector3(0, 18, 0);
+            intro.fragmentos = new SpriteAnimado[8];
+            for (int i = 0; i < intro.fragmentos.Length; i++) intro.fragmentos[i] = NovoSprite<SpriteAnimado>($"Fragmento {i + 1}", null);
+            intro.monstros = new MonstroEmSprite[3];
+            for (int i = 0; i < 3; i++)
+            {
+                intro.monstros[i] = NovoSprite<MonstroEmSprite>($"Monstro {i + 1}", null);
+                intro.monstros[i].transform.position = new Vector3(9 + i * 3, 0, 8 + (i % 2) * 2);
+                intro.monstros[i].olharInicial = Vector3.back;
+            }
+            intro.rei = NovoSprite<PersonagemEmSprite>("Rei Caído", null);
+            intro.rei.transform.position = new Vector3(-14, 0, 8);
+            intro.rei.olharInicial = Vector3.back;
+            intro.heroi = NovoSprite<PersonagemEmSprite>("Herói", null);
+            intro.heroi.transform.position = new Vector3(0, 0, -44);
+            intro.heroi.olharInicial = Vector3.back;
+            Salvar(cena, "Intro");
+        }
+
+        // Tela inicial: conta, personagens e criação, com a ilha ao fundo e um estúdio para a prévia do personagem
+        [MenuItem("A Lot of Damage/Criar cena: Início")]
+        public static void CriarInicio()
+        {
+            var cena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            new GameObject("Escopo da Cena").AddComponent<EscopoDaCena>();
+            var cam = Camera.main;
+            cam.fieldOfView = 30;
+            cam.transform.position = new Vector3(-60, 34, -60);
+            cam.transform.LookAt(new Vector3(0, 0, 0));
+            IlhaDeFundo(cam);
+
+            var estudio = new Vector3(0, -500, 0);
+            var previa = NovoSprite<PersonagemEmSprite>("Prévia", null);
+            previa.transform.position = estudio;
+            var camPrevia = new GameObject("Câmera da prévia").AddComponent<Camera>();
+            camPrevia.transform.position = estudio + new Vector3(0, 1.6f, -6);
+            camPrevia.transform.LookAt(estudio + Vector3.up * 1.6f);
+            camPrevia.fieldOfView = 30;
+            camPrevia.clearFlags = CameraClearFlags.SolidColor;
+            camPrevia.backgroundColor = new Color(0, 0, 0, 0);
+            camPrevia.nearClipPlane = 0.1f;
+            camPrevia.farClipPlane = 12;
+            previa.GetComponent<SpriteAnimado>().cameraAlvo = camPrevia;
+
+            var tela = new GameObject("Tela inicial").AddComponent<TelaInicial>();
+            tela.previa = previa;
+            tela.cameraDaPrevia = camPrevia;   // a sincronia com a nuvem é feita pela própria tela, depois de entrar na conta
+            Salvar(cena, "Inicio");
         }
 
         static void Salvar(UnityEngine.SceneManagement.Scene cena, string nome)
