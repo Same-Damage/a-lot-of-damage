@@ -36,6 +36,7 @@ namespace ALotOfDamage.Core
                 case "Ultimate": Raio(s); break;
                 case "Fugir": Fuga(s); break;
                 case "Missoes": Pergaminho(s); break;
+                case "Arvore": Arvore(s); break;
                 case "Grade": Grade(s); break;
                 case "HabilidadeGolpe": Espada(s, 3, 3, 15); Corte(s); break;
                 case "HabilidadeReforco": Chama(s, Tons.Arma, Tons.Brilho); Seta(s, Tons.Dourado, Tons.Brilho, Tons.Segunda, 6); break;
@@ -415,6 +416,26 @@ namespace ALotOfDamage.Core
             for (int x = 9; x <= 15; x += 2) s.Linha(x, 3, x, 5, Tons.Contorno);
             s.Pintar(7, 18, Tons.Branco);
             s.Pintar(8, 19, Tons.Branco);
+        }
+
+        // Árvore de habilidades: tronco, copa e três joias ligadas por fios de ouro (os ramos)
+        static void Arvore(DesenhoEmPixels s)
+        {
+            s.Retangulo(10, 1, 13, 9, Tons.Segunda);
+            s.Retangulo(12, 1, 13, 9, Tons.SegundaSombra);
+            s.Linha(6, 0, 10, 2, Tons.Segunda);
+            s.Linha(17, 0, 13, 2, Tons.SegundaSombra);
+            s.Elipse(12, 15, 9, 7, Tons.CabeloSombra);
+            s.Elipse(11, 16, 8, 6, Tons.Cabelo);
+            s.Linha(12, 9, 6, 15, Tons.Dourado);
+            s.Linha(12, 9, 12, 20, Tons.Dourado);
+            s.Linha(12, 9, 18, 15, Tons.Dourado);
+            foreach (var (x, y, t) in new[] { (6, 15, Tons.Olho), (12, 20, Tons.Arma), (18, 15, Tons.Dourado) })
+            {
+                s.Elipse(x, y, 2, 2, Tons.Contorno);
+                s.Elipse(x, y, 1.4f, 1.4f, t);
+                s.Pintar(x - 1, y + 1, Tons.Branco);
+            }
         }
 
         static void GotaDeSangue(DesenhoEmPixels s)

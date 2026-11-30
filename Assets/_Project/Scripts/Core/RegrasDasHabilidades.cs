@@ -8,6 +8,7 @@ namespace ALotOfDamage.Core
     [Serializable]
     public class DefinicaoDeHabilidade
     {
+        public string Id;      // único na árvore da classe; vazio nas que vêm do balanceamento antigo
         public string Nome;
         public TipoDeHabilidade Tipo;
         public float Recarga = 6;
@@ -20,8 +21,8 @@ namespace ALotOfDamage.Core
 
     public static class RegrasDasHabilidades
     {
-        static DefinicaoDeHabilidade H(string nome, TipoDeHabilidade tipo, float recarga, double valor, float duracao = 0) =>
-            new DefinicaoDeHabilidade { Nome = nome, Tipo = tipo, Recarga = recarga, Valor = valor, Duracao = duracao, Custo = RegrasDoRecurso.CustoPadrao(recarga) };
+        internal static DefinicaoDeHabilidade H(string id, string nome, TipoDeHabilidade tipo, float recarga, double valor, float duracao = 0) =>
+            new DefinicaoDeHabilidade { Id = id, Nome = nome, Tipo = tipo, Recarga = recarga, Valor = valor, Duracao = duracao, Custo = RegrasDoRecurso.CustoPadrao(recarga) };
 
         static DefinicaoDeHabilidade F(string nome, TipoDeHabilidade tipo, float recarga, double valor, float duracao = 0) =>
             new DefinicaoDeHabilidade { Nome = nome, Tipo = tipo, Recarga = recarga, Valor = valor, Duracao = duracao };
@@ -30,33 +31,33 @@ namespace ALotOfDamage.Core
         {
             [Progresso.ClassePadrao] = new[]
             {
-                H("Golpe Pesado", TipoDeHabilidade.Golpe, 6, 8),
-                H("Grito de Guerra", TipoDeHabilidade.ReforcoDeDano, 10, 0.5, 5),
-                H("Investida", TipoDeHabilidade.Golpe, 15, 20),
+                H("golpe_pesado", "Golpe Pesado", TipoDeHabilidade.Golpe, 6, 8),
+                H("grito_de_guerra", "Grito de Guerra", TipoDeHabilidade.ReforcoDeDano, 10, 0.5, 5),
+                H("investida", "Investida", TipoDeHabilidade.Golpe, 15, 20),
             },
             ["mago"] = new[]
             {
-                H("Bola de Fogo", TipoDeHabilidade.Golpe, 6, 9),
-                H("Raio Arcano", TipoDeHabilidade.Golpe, 10, 15),
-                H("Concentração", TipoDeHabilidade.Critico, 15, 0.3, 6),
+                H("bola_de_fogo", "Bola de Fogo", TipoDeHabilidade.Golpe, 6, 9),
+                H("raio_arcano", "Raio Arcano", TipoDeHabilidade.Golpe, 10, 15),
+                H("concentracao", "Concentração", TipoDeHabilidade.Critico, 15, 0.3, 6),
             },
             ["arqueira"] = new[]
             {
-                H("Tiro Certeiro", TipoDeHabilidade.Golpe, 6, 8),
-                H("Rajada", TipoDeHabilidade.Golpe, 10, 14),
-                H("Marca do Caçador", TipoDeHabilidade.ReforcoDeDano, 15, 0.4, 8),
+                H("tiro_certeiro", "Tiro Certeiro", TipoDeHabilidade.Golpe, 6, 8),
+                H("rajada", "Rajada", TipoDeHabilidade.Golpe, 10, 14),
+                H("marca_do_cacador", "Marca do Caçador", TipoDeHabilidade.ReforcoDeDano, 15, 0.4, 8),
             },
             ["ladino"] = new[]
             {
-                H("Punhalada", TipoDeHabilidade.Golpe, 6, 8),
-                H("Veneno", TipoDeHabilidade.Veneno, 10, 3, 6),
-                H("Sombras", TipoDeHabilidade.GolpeDuplo, 15, 0.6, 6),
+                H("punhalada", "Punhalada", TipoDeHabilidade.Golpe, 6, 8),
+                H("veneno", "Veneno", TipoDeHabilidade.Veneno, 10, 3, 6),
+                H("sombras", "Sombras", TipoDeHabilidade.GolpeDuplo, 15, 0.6, 6),
             },
             ["lanceiro"] = new[]
             {
-                H("Estocada", TipoDeHabilidade.Golpe, 6, 8),
-                H("Giro de Lança", TipoDeHabilidade.Golpe, 10, 14),
-                H("Perfurar Armadura", TipoDeHabilidade.ReforcoDeDano, 15, 0.5, 6),
+                H("estocada", "Estocada", TipoDeHabilidade.Golpe, 6, 8),
+                H("giro_de_lanca", "Giro de Lança", TipoDeHabilidade.Golpe, 10, 14),
+                H("perfurar_armadura", "Perfurar Armadura", TipoDeHabilidade.ReforcoDeDano, 15, 0.5, 6),
             },
         };
 

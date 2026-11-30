@@ -45,6 +45,10 @@ namespace ALotOfDamage.World
         NavMeshAgent agente;
         bool escondido;
         Renderer[] visuais;
+        DefinicaoDeMonstro definicao;
+        // monstro dourado: raro, brilha e foge se o jogador não o atacar a tempo
+        bool dourado;
+        float fogeEm;
 
         void Start()
         {
@@ -62,6 +66,9 @@ namespace ALotOfDamage.World
                 gameObject.SetActive(false);
                 return;
             }
+            definicao = monstro;
+            dourado = !pontoDoChefe && RegrasDoMonstroDourado.Nasce(Random.value);
+            fogeEm = Time.time + RegrasDoMonstroDourado.SegundosAteFugir;
             Aparencia(monstro);
             visuais = GetComponentsInChildren<Renderer>();
             Mostrar(!encontro.EstaDerrotado(idDoInimigo));
@@ -74,8 +81,14 @@ namespace ALotOfDamage.World
             agente.baseOffset = escala;
             if (!ColorUtility.TryParseHtmlString(m.Cor, out var cor)) cor = Color.magenta;
             if (pontoDoChefe) cor = Color.Lerp(cor, new Color(0.7f, 0.1f, 0.1f), 0.5f);
-            if (modelo) modelo.Montar(m.Forma, cor);
-            name = (pontoDoChefe ? "Chefe " : "") + m.Nome;
+            if (modelo)
+            {
+                modelo.dourado = dourado;
+                modelo.Montar(m.Forma, cor);
+            }
+            name = (pontoDoChefe ? "Chefe " : dourado ? "Dourado " : "") + m.Nome;
+            var marcador = GetComponent<MarcadorNoMapa>();
+            if (marcador) marcador.nome = name;
         }
 
         // Derrotado fica escondido até renascer
@@ -106,6 +119,12 @@ namespace ALotOfDamage.World
             }
             if (agente.velocity.sqrMagnitude > 0.04f) Olhar = new Vector3(agente.velocity.x, 0, agente.velocity.z).normalized;
             if (encontro.Ativo) { Parar(); return; }
+            // o dourado que ninguém atacou foge: vira um monstro comum
+            if (dourado && Time.time >= fogeEm)
+            {
+                dourado = false;
+                Aparencia(definicao);
+            }
             // só o jogador começa a batalha: o monstro vaga e não persegue
             Vagar();
         }
@@ -114,7 +133,7 @@ namespace ALotOfDamage.World
 
         public void Enfrentar(Vantagem vantagem)
         {
-            if (jogador && !escondido) encontro.Iniciar(idDoInimigo, Tipo, pontoDoChefe, vantagem, jogador.position);
+            if (jogador && !escondido) encontro.Iniciar(idDoInimigo, Tipo, pontoDoChefe, vantagem, jogador.position, dourado);
         }
 
         void Vagar()

@@ -44,7 +44,7 @@ namespace ALotOfDamage.World
         static void Aplicar(PersonagemEmSprite h, VisualDoHeroi v)
         {
             ColorUtility.TryParseHtmlString(RegrasDosItens.CorDaRaridade(v.RaridadeDaArma), out var cor);
-            h.MostrarArma(v.TemArma, cor, v.Brilho);
+            h.MostrarArma(v.TemArma, cor, v.Brilho, v.EvolucaoDaArma);
         }
     }
 }

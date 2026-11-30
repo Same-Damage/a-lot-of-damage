@@ -8,7 +8,7 @@ namespace ALotOfDamage.Testes.EditMode
     {
         static readonly string[] Menus = { "Inventario", "Upgrades", "Forja", "Followers", "Conquistas", "Bestiario", "Ascensao", "Reliquias", "Taverna",
             "Expedicoes", "Alquimia", "Ranking", "Conta", "Guilda", "Arena", "Cidade", "Conversa", "Menu", "Heroi", "Ouro", "Espada", "Ultimate", "Fugir", "Missoes",
-            "StatusEnvenenado", "StatusSangrando", "StatusQueimando", "StatusAtordoado", "StatusCongelado" };
+            "StatusEnvenenado", "StatusSangrando", "StatusQueimando", "StatusAtordoado", "StatusCongelado", "Arvore" };
 
         [Test]
         public void Cada_icone_de_menu_tem_desenho_proprio_com_contorno()

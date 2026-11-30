@@ -90,6 +90,10 @@ namespace ALotOfDamage.Combat
         float proximaHabilidadeAutomatica;
         int golpesDados;   // faz as vezes do combo nas passivas de fúria e perfuração
         readonly EfeitosNoInimigo efeitos = new EfeitosNoInimigo();
+        ArvoreDeHabilidades arvore;
+        // as 3 habilidades equipadas na árvore (casas 1 a 3)
+        System.Collections.Generic.IReadOnlyList<DefinicaoDeHabilidade> equipadas;
+        bool Dourado => EmEncontro && encontro.Dourado;
         EfeitosDaArena animacoes;
         MusicaDaArena musica;
         int faseDoChefe;
@@ -103,8 +107,10 @@ namespace ALotOfDamage.Combat
 
         [Inject]
         public void Construir(FluxoDeEncontro encontro, IRepositorioDeProgresso repositorio, CalcularAtributos calcularAtributos,
-            CalcularInimigo calcularInimigo, RegistrarVitoria registrarVitoria, GuildaDoJogador guilda, ICatalogo catalogo, PreferenciaDeCombate preferencia)
+            CalcularInimigo calcularInimigo, RegistrarVitoria registrarVitoria, GuildaDoJogador guilda, ICatalogo catalogo, PreferenciaDeCombate preferencia,
+            ArvoreDeHabilidades arvore)
         {
+            this.arvore = arvore;
             this.preferencia = preferencia;
             this.guilda = guilda;
             this.catalogo = catalogo;
@@ -125,7 +131,8 @@ namespace ALotOfDamage.Combat
             atributos = calcularAtributos.Executar(Tipo);
             hud = new HudDaBatalha(Fugir, PedirUltimate);
             recurso = new RecursoDeCombate(RegrasDoRecurso.DaClasse(atributos.Classe?.Id));
-            habilidades = new CombateDeHabilidades(RegrasDasHabilidades.Da(atributos.Classe), recurso);
+            equipadas = arvore.Equipadas();
+            habilidades = new CombateDeHabilidades(equipadas, recurso);
             afk = preferencia.Automatico;
             feedback = gameObject.AddComponent<FeedbackDoGolpe>();
             feedback.alvo = visualDoInimigo;
@@ -141,7 +148,7 @@ namespace ALotOfDamage.Combat
             {
                 var nomes = new string[habilidades.Quantidade];
                 var icones = new IconeDoHud[habilidades.Quantidade];
-                var lista = RegrasDasHabilidades.Da(atributos.Classe);
+                var lista = equipadas;
                 for (int i = 0; i < nomes.Length; i++)
                 {
                     nomes[i] = lista[i].Nome;
@@ -196,9 +203,12 @@ namespace ALotOfDamage.Combat
             {
                 if (!ColorUtility.TryParseHtmlString(inimigo.Cor, out var cor)) cor = Color.magenta;
                 if (inimigo.Chefe) cor = Color.Lerp(cor, new Color(0.7f, 0.1f, 0.1f), 0.5f);
+                modeloDoInimigo.dourado = Dourado;
+                modeloDoInimigo.Esconder(false);
                 modeloDoInimigo.Montar(inimigo.Forma, cor);
+                if (animacoes) animacoes.Dourado(Dourado);
             }
-            hud.Inimigo(inimigo.Nome);
+            hud.Inimigo(Dourado ? inimigo.Nome + " Dourado" : inimigo.Nome);
             AtualizarVida();
         }
 
@@ -332,11 +342,11 @@ namespace ALotOfDamage.Combat
         void UsarHabilidade(int i)
         {
             if (voltarEm >= 0 || enviando || !habilidades.Usar(i, out double golpe)) return;
-            var h = RegrasDasHabilidades.Da(atributos.Classe)[i];
+            var h = equipadas[i];
             hud.Faixa.Mostrar(h.Nome.ToUpperInvariant());
             habilidades.Carregar(cargaDaUltimatePorHabilidade);
             if (heroi) heroi.Golpear(0.8f);
-            var animacao = AnimacoesDeHabilidade.DaClasse(atributos.Classe?.Id, i);
+            var animacao = AnimacoesDeHabilidade.DaHabilidade(atributos.Classe?.Id, h);
             musica.Som(animacao);
             animacoes.Tocar(animacao, heroi ? heroi.transform : null, () =>
             {
@@ -383,7 +393,7 @@ namespace ALotOfDamage.Combat
         void AtualizarBarra()
         {
             var barra = hud.Barra;
-            var lista = RegrasDasHabilidades.Da(atributos.Classe);
+            var lista = equipadas;
             for (int i = 0; i < habilidades.Quantidade; i++) barra.Recarga(i, habilidades.FracaoDaRecarga(i), recurso.Pode(lista[i].Custo));
             barra.Ultimate(habilidades.Ultimate);
             if (doFollower != null)
@@ -582,10 +592,16 @@ namespace ALotOfDamage.Combat
 
             if (luta != null || vidaDoInimigo > 0) return;
 
-            var v = registrarVitoria.Executar(Tipo, Chefe);
+            var v = registrarVitoria.Executar(Tipo, Chefe, Dourado);
+            // chefe: golpe final de cinema, o monstro se desfaz em pixels antes da faixa de vitória
+            bool finalDeChefe = inimigo.Chefe && modeloDoInimigo;
+            if (finalDeChefe) animacoes.GolpeFinal(modeloDoInimigo);
             if (EmEncontro)
             {
                 string texto = $"VITÓRIA!  +{FormatadorDeNumeros.Formatar(v.Ouro)} ouro";
+                if (v.CristaisGanhos > 0) texto += $"  +{v.CristaisGanhos} cristais";
+                texto += $"  +{FormatadorDeNumeros.Formatar(v.Experiencia)} XP";
+                if (v.NiveisSubidos > 0) texto += $"\nNÍVEL {v.Nivel}!  +{v.NiveisSubidos} ponto{(v.NiveisSubidos > 1 ? "s" : "")} de habilidade";
                 if (v.MaterialGanho > 0) texto += $"  +{v.MaterialGanho} {v.Monstro.NomeDoMaterial}";
                 if (v.AtingiuMarcoDoBestiario) texto += $"\nBESTIÁRIO: {v.Monstro.Nome} ×{v.Derrotas}!";
                 if (v.AvancouEstagio) texto += $"\nESTÁGIO {v.Estagio}!";
@@ -593,12 +609,13 @@ namespace ALotOfDamage.Combat
                     texto += $"\nITEM: {v.NomeDoItem} {RegrasDosItens.Nome(v.ItemGanho.Raridade)}" +
                              (v.ItemVendidoPorFaltaDeEspaco ? " (inventário cheio: vendido)" : "");
                 hud.Faixa.Fixar(texto);
-                voltarEm = Time.unscaledTime + 1.8f;
+                voltarEm = Time.unscaledTime + (finalDeChefe ? 3.2f : 1.8f);
             }
             else
             {
                 // Cena Batalha aberta direto: luta em sequência seguindo a campanha
-                if (v.AvancouEstagio) hud.Faixa.Mostrar($"ESTÁGIO {v.Estagio}!");
+                if (v.NiveisSubidos > 0) hud.Faixa.Mostrar($"NÍVEL {v.Nivel}!");
+                else if (v.AvancouEstagio) hud.Faixa.Mostrar($"ESTÁGIO {v.Estagio}!");
                 NovoInimigo();
             }
         }

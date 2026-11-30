@@ -39,6 +39,10 @@ namespace ALotOfDamage.Core
         public ItemDoJogador ItemGanho;            // null se não caiu item
         public string NomeDoItem;
         public bool ItemVendidoPorFaltaDeEspaco;   // inventário cheio: o item virou ouro na hora
+        public long Experiencia;
+        public int NiveisSubidos;
+        public int Nivel;
+        public long CristaisGanhos;                // do monstro dourado
     }
 
     public struct ResultadoDaFabricacao
@@ -403,12 +407,13 @@ namespace ALotOfDamage.Core
         }
 
         // tipoDoMonstro pode ser null (ex.: cena de Batalha aberta direto, sem encontro)
-        public ResultadoDaVitoria Executar(string tipoDoMonstro, bool chefe)
+        // dourado: monstro raro do mapa, com recompensa multiplicada, cristais e item garantido
+        public ResultadoDaVitoria Executar(string tipoDoMonstro, bool chefe, bool dourado = false)
         {
             var p = repositorio.Carregar();
             var monstro = tipoDoMonstro == null ? null : catalogo.Monstro(tipoDoMonstro);
             var atributos = new CalcularAtributos(repositorio, catalogo, relogio).Executar(tipoDoMonstro);
-            double ouro = CalcularInimigo.Para(p, catalogo, monstro, chefe).Ouro * (1 + atributos.BonusDeOuro);
+            double ouro = CalcularInimigo.Para(p, catalogo, monstro, chefe).Ouro * (1 + atributos.BonusDeOuro) * (dourado ? RegrasDoMonstroDourado.MultiplicadorDeRecompensa : 1);
             p.ReceberOuro(ouro);
             bool marco = p.RegistrarVitoria(monstro, catalogo.Bestiario);
             int estagioDaLuta = p.Estagio;
@@ -418,8 +423,14 @@ namespace ALotOfDamage.Core
                 p.ReceberFragmentos(RegrasDasReliquias.FragmentosDoChefe(catalogo.ParametrosDasReliquias, estagioDaLuta));
                 p.ReceberCristais(catalogo.Gacha.CristaisPorChefe);
             }
+            long experiencia = RegrasDoNivel.ExperienciaDaVitoria(estagioDaLuta, chefe, dourado);
+            int subiu = p.GanharExperiencia(experiencia);
+            if (dourado) p.ReceberCristais(RegrasDoMonstroDourado.Cristais);
             var campanha = p.AvancarCampanha(catalogo.Campanha, chefe);
-            var item = DropDeItens.Talvez(p, catalogo, sorteio, chefe, estagioDaLuta, atributos.BonusDeDrop, out bool vendido);
+            bool vendido = false;
+            var item = dourado && catalogo.Itens.Count > 0
+                ? DropDeItens.Entregar(p, catalogo, sorteio, true, estagioDaLuta, out vendido)
+                : DropDeItens.Talvez(p, catalogo, sorteio, chefe, estagioDaLuta, atributos.BonusDeDrop, out vendido);
             repositorio.Salvar(p);
             return new ResultadoDaVitoria
             {
@@ -433,6 +444,10 @@ namespace ALotOfDamage.Core
                 Derrotas = monstro == null ? 0 : p.Derrotas(monstro.Id),
                 AvancouEstagio = campanha.Avancou,
                 Estagio = campanha.Estagio,
+                Experiencia = experiencia,
+                NiveisSubidos = subiu,
+                Nivel = p.NivelDoHeroi,
+                CristaisGanhos = dourado ? RegrasDoMonstroDourado.Cristais : 0,
             };
         }
 
@@ -1275,6 +1290,7 @@ namespace ALotOfDamage.Core
         public bool TemArma;
         public Raridade RaridadeDaArma;
         public float Brilho;   // RegrasDeAparencia.BrilhoDoItem da arma; 0 sem arma
+        public int EvolucaoDaArma;   // 0 a 3, pelo refino (RegrasDeAparencia.EvolucaoDaArma)
     }
 
     // O que o herói mostra: a arma do slot Arma, com a cor da raridade e o brilho do refino
@@ -1291,7 +1307,74 @@ namespace ALotOfDamage.Core
                 TemArma = true,
                 RaridadeDaArma = arma.Raridade,
                 Brilho = RegrasDeAparencia.BrilhoDoItem(arma.Raridade, arma.Nivel),
+                EvolucaoDaArma = RegrasDeAparencia.EvolucaoDaArma(arma.Nivel),
             };
+        }
+    }
+
+    public struct SituacaoDaArvore
+    {
+        public int Nivel, Pontos;
+        public long Experiencia, ExperienciaDoNivel, ExperienciaDoProximo;
+        public IReadOnlyList<NoDaArvore> Nos;
+        public IReadOnlyList<DefinicaoDeHabilidade> Equipadas;
+        public string ClasseId;
+    }
+
+    // Árvore de habilidades do personagem: consultar, liberar com pontos de nível e equipar nas casas 1 a 3
+    public class ArvoreDeHabilidades : CasoDeUso
+    {
+        public ArvoreDeHabilidades(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public SituacaoDaArvore Consultar()
+        {
+            var p = repositorio.Carregar();
+            return new SituacaoDaArvore
+            {
+                ClasseId = p.ClasseId,
+                Nivel = p.NivelDoHeroi,
+                Pontos = RegrasDaArvore.Pontos(p.ClasseId, p),
+                Experiencia = p.Experiencia,
+                ExperienciaDoNivel = RegrasDoNivel.ExperienciaAte(p.NivelDoHeroi),
+                ExperienciaDoProximo = RegrasDoNivel.ExperienciaAte(p.NivelDoHeroi + 1),
+                Nos = RegrasDaArvore.Da(p.ClasseId),
+                Equipadas = RegrasDaArvore.Equipadas(p.ClasseId, p),
+            };
+        }
+
+        public ResultadoDaArvore PodeLiberar(string id)
+        {
+            var p = repositorio.Carregar();
+            return RegrasDaArvore.PodeLiberar(p.ClasseId, p, id);
+        }
+
+        public bool Liberada(string id)
+        {
+            var p = repositorio.Carregar();
+            return RegrasDaArvore.Liberada(p.ClasseId, p, id);
+        }
+
+        public bool Liberar(string id)
+        {
+            var p = repositorio.Carregar();
+            if (!RegrasDaArvore.Liberar(p.ClasseId, p, id)) return false;
+            repositorio.Salvar(p);
+            return true;
+        }
+
+        public bool Equipar(int casa, string id)
+        {
+            var p = repositorio.Carregar();
+            if (!RegrasDaArvore.Equipar(p.ClasseId, p, casa, id)) return false;
+            repositorio.Salvar(p);
+            return true;
+        }
+
+        // As 3 habilidades da barra de batalha
+        public IReadOnlyList<DefinicaoDeHabilidade> Equipadas()
+        {
+            var p = repositorio.Carregar();
+            return RegrasDaArvore.Equipadas(p.ClasseId, p);
         }
     }
 

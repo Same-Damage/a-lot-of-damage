@@ -16,7 +16,7 @@ namespace ALotOfDamage.Core
         {
             "corte", "corte_pesado", "faisca", "explosao", "bola_de_fogo", "raio", "flecha", "aura", "runas", "nuvem",
             "sombras", "gelo", "mandibula", "onda", "meteoro", "pilar", "laminas", "chuva_de_flechas",
-            "s_veneno", "s_sangue", "s_fogo", "s_estrelas", "s_gelo",
+            "s_veneno", "s_sangue", "s_fogo", "s_estrelas", "s_gelo", "s_dourado",
         };
 
         public static IReadOnlyList<DesenhoEmPixels> Quadros(string id)
@@ -54,6 +54,7 @@ namespace ALotOfDamage.Core
                 case "s_fogo": return Serie(6, 40, 40, Chamas);
                 case "s_estrelas": return Serie(8, 48, 24, EstrelasGirando);
                 case "s_gelo": return Serie(4, 48, 48, Crosta);
+                case "s_dourado": return Serie(6, 64, 64, Cintilar);
                 default: return Serie(6, 48, 48, Faisca);
             }
         }
@@ -691,6 +692,53 @@ namespace ALotOfDamage.Core
                     }
                 }
             }
+        }
+
+        // ---------- golpe final e monstro dourado ----------
+
+        // O inimigo se desfaz em pixels: primeiro pisca em branco, depois cada pixel sobe e se espalha, cada vez mais
+        // pontilhado, até sumir. O desenho entra pronto (o quadro que estava na tela) e as cores são as do monstro
+        public static DesenhoEmPixels[] Desintegrar(DesenhoEmPixels d, int quadros)
+        {
+            int margem = 24;
+            var r = new DesenhoEmPixels[quadros];
+            for (int q = 0; q < quadros; q++)
+            {
+                var s = new DesenhoEmPixels(d.Largura + margem * 2, d.Altura + margem * 2);
+                double t = quadros == 1 ? 1 : (double)q / (quadros - 1);
+                for (int y = 0; y < d.Altura; y++)
+                for (int x = 0; x < d.Largura; x++)
+                {
+                    byte tom = d.Em(x, y);
+                    if (tom == Tons.Vazio) continue;
+                    // quem está mais no alto começa a se soltar antes
+                    double atraso = (1 - (double)y / d.Altura) * 0.35 + Ruido(x, y, 51) * 0.2;
+                    double k = Math.Max(0, (t - atraso) / (1 - atraso));
+                    if (k > 0 && Ruido(x, y, 52) < k * 1.1) continue;
+                    double ang = Ruido(x, y, 53) * Math.PI;
+                    int px = x + margem + (int)(Math.Cos(ang) * k * 18 + (x - d.Largura / 2.0) * k * 0.3);
+                    int py = y + margem + (int)(k * k * 40 + Math.Sin(ang) * k * 8);
+                    byte cor = q == 0 ? (Ruido(x, y, 54) < 0.35 ? Tons.Branco : tom) : k > 0.4 ? (Ruido(x, y, 55) < 0.5 ? Tons.Brilho : Tons.Branco) : tom;
+                    Pixel(s, px, py, cor);
+                }
+                r[q] = s;
+            }
+            return r;
+        }
+
+        // Brilho do monstro dourado: estrelinhas que acendem e apagam em volta e um anel no chão
+        static void Cintilar(DesenhoEmPixels s, double t)
+        {
+            int fase = (int)Math.Round(t * 5);
+            for (int i = 0; i < 9; i++)
+            {
+                int ciclo = (fase + i * 2) % 6;
+                if (ciclo > 3) continue;
+                int x = 6 + (int)(Ruido(i, 0, 61) * 52), y = 8 + (int)(Ruido(i, 1, 61) * 52);
+                Estrela(s, x, y, ciclo == 1 || ciclo == 2 ? 2 : 1, Tons.Brilho, Tons.Branco);
+            }
+            for (double a = 0; a < Math.PI * 2; a += 0.05)
+                if (((int)(a * 20) + fase) % 3 != 0) Pixel(s, (int)(32 + Math.Cos(a) * 24), (int)(3 + Math.Sin(a) * 3), Tons.Brilho);
         }
 
         // ---------- status (laços que ficam no inimigo) ----------

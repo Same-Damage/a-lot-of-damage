@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ALotOfDamage.Core;
+using ALotOfDamage.Visual;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -159,6 +160,50 @@ namespace ALotOfDamage.Combat
             if (Cam) t.r.transform.rotation = Cam.transform.rotation;
         }
 
+        // Golpe final no chefe: câmera lenta, faixas de cinema, clarão e o monstro se desfazendo em pixels
+        public void GolpeFinal(MonstroEmSprite monstro)
+        {
+            var quadro = monstro.QuadroAtual;
+            var paleta = monstro.PaletaAtual;
+            if (quadro == null || paleta == null) return;
+            var t = Livre();
+            if (t == null) return;
+            cinema.Comecar(1.6f, 0.05f);
+            cinema.Clarao();
+            feedback?.CameraLenta(1.1f, 0.25f);
+            feedback?.Tremer(0.35f, 0.6f);
+            t.quadros = SpriteDeEfeito.Desintegrar(quadro, paleta, monstro.Escala);
+            t.comeca = Time.time;
+            t.porQuadro = 0.07f;
+            t.voo = 0;
+            t.laco = false;
+            t.ativo = true;
+            t.lugar = LugarDoEfeito.ChaoDoInimigo;
+            t.origem = inimigo;
+            t.r.transform.localScale = Vector3.one * (inimigo ? inimigo.lossyScale.y : 1);
+            t.r.flipX = monstro.Espelhado;
+            t.r.sprite = t.quadros[0];
+            t.r.gameObject.SetActive(true);
+            Posicionar(t, 0);
+            monstro.Esconder(true);
+            // explosão de luz no meio do corpo
+            Iniciar(new EtapaDoEfeito { Quadros = "explosao", Cores = AnimacoesDeHabilidade.Sagrado, Lugar = LugarDoEfeito.Inimigo, Escala = 1.6f, PorQuadro = 0.06f, Altura = 1.2f }, inimigo);
+            Agendar(0.12f, () => Iniciar(new EtapaDoEfeito { Quadros = "onda", Cores = AnimacoesDeHabilidade.Sagrado, Lugar = LugarDoEfeito.ChaoDoInimigo, Escala = 1.8f, PorQuadro = 0.05f }, inimigo));
+        }
+
+        Tocando brilhoDourado;
+
+        // Estrelinhas e anel de ouro em volta do monstro dourado
+        public void Dourado(bool ligado)
+        {
+            if (ligado && brilhoDourado == null) brilhoDourado = Laco("s_dourado", AnimacoesDeHabilidade.Sagrado, 0, true);
+            if (brilhoDourado != null)
+            {
+                brilhoDourado.r.gameObject.SetActive(ligado);
+                brilhoDourado.r.transform.localScale = Vector3.one * 1.4f * EscalaDoInimigo;
+            }
+        }
+
         // Mostra os laços dos efeitos ativos no inimigo e a fúria do chefe a partir da fase 1
         public void Status(EfeitosNoInimigo efeitos, int faseDoChefe)
         {
@@ -216,6 +261,7 @@ namespace ALotOfDamage.Combat
             foreach (var t in pool) if (t.ativo) Avancar(t, agora);
             foreach (var t in status) if (t != null && t.r.gameObject.activeSelf) Avancar(t, agora);
             if (furia != null && furia.r.gameObject.activeSelf) Avancar(furia, agora);
+            if (brilhoDourado != null && brilhoDourado.r.gameObject.activeSelf) Avancar(brilhoDourado, agora);
             cinema.Atualizar(Cam);
         }
 
@@ -333,6 +379,40 @@ namespace ALotOfDamage.Combat
     // Sprites dos quadros de um efeito, com as cores dele, feitos uma vez e guardados
     static class SpriteDeEfeito
     {
+        // Quadros do monstro se desfazendo, com as cores dele; pivô no pé, como o sprite do monstro
+        public static Sprite[] Desintegrar(DesenhoEmPixels quadro, Color[] paleta, float escala)
+        {
+            var desenhos = DesenhosDeEfeitos.Desintegrar(quadro, 14);
+            int l = desenhos[0].Largura, a = desenhos[0].Altura;
+            var tex = new Texture2D(l * desenhos.Length, a, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontSave,
+                name = "desintegrar",
+            };
+            var px = new Color32[tex.width * a];
+            for (int q = 0; q < desenhos.Length; q++)
+            for (int y = 0; y < a; y++)
+            for (int x = 0; x < l; x++)
+            {
+                byte t = desenhos[q].Em(x, y);
+                px[y * tex.width + q * l + x] = t == Tons.Vazio ? new Color32(0, 0, 0, 0) : (Color32)paleta[t];
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            var s = new Sprite[desenhos.Length];
+            // a margem do desintegrar é de 24 pixels: o pé do monstro fica nela
+            var pivo = new Vector2(0.5f, 24f / a);
+            float ppm = Visual.SpriteAnimado.PixelsPorMetro / Mathf.Max(0.01f, escala);
+            for (int q = 0; q < s.Length; q++)
+            {
+                s[q] = Sprite.Create(tex, new Rect(q * l, 0, l, a), pivo, ppm, 0, SpriteMeshType.FullRect);
+                s[q].hideFlags = HideFlags.DontSave;
+            }
+            return s;
+        }
+
         public const float PixelsPorMetro = 24;
         static readonly Dictionary<string, Sprite[]> cache = new Dictionary<string, Sprite[]>();
 

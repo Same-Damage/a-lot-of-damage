@@ -18,6 +18,7 @@ namespace ALotOfDamage.Infrastructure
         public string IdDoInimigo { get; private set; }
         public string TipoDoInimigo { get; private set; }
         public bool Chefe { get; private set; }
+        public bool Dourado { get; private set; }   // monstro dourado do mapa (RegrasDoMonstroDourado)
         public Vantagem Vantagem { get; private set; }
 
         // Luta contra o chefe da guilda; null numa luta comum
@@ -36,13 +37,14 @@ namespace ALotOfDamage.Infrastructure
             derrotados.TryGetValue(idDoInimigo, out var momento) &&
             !RegrasDoEncontro.Renasceu(momento, Time.realtimeSinceStartup, SegundosParaRenascer);
 
-        public void Iniciar(string idDoInimigo, string tipo, bool chefe, Vantagem vantagem, Vector3 posicaoDoJogador)
+        public void Iniciar(string idDoInimigo, string tipo, bool chefe, Vantagem vantagem, Vector3 posicaoDoJogador, bool dourado = false)
         {
             if (Ativo) return;
             Ativo = true;
             IdDoInimigo = idDoInimigo;
             TipoDoInimigo = tipo;
             Chefe = chefe;
+            Dourado = dourado && !chefe;
             Vantagem = vantagem;
             PosicaoDeRetorno = posicaoDoJogador;
             TemPosicaoDeRetorno = true;
