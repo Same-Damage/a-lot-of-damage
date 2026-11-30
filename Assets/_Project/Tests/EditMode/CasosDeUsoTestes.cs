@@ -1239,5 +1239,35 @@ namespace ALotOfDamage.Testes
             repositorio.Progresso.TrocarHeroi("Mago");
             Assert.AreEqual("Cavaleiro", new EscolhaDeHeroi(repositorio, catalogo).Atual(Herois));
         }
+
+        [Test]
+        public void Giro_da_camera_comeca_no_padrao_e_fica_salvo()
+        {
+            var giro = new GiroDaCamera(repositorio, catalogo);
+            Assert.AreEqual(Progresso.GiroPadraoDaCamera, giro.Atual());
+            giro.Guardar(135);
+            Assert.AreEqual(135, giro.Atual());
+            Assert.AreEqual(1, repositorio.Salvamentos);
+        }
+
+        [Test]
+        public void Giro_da_camera_fica_entre_0_e_360()
+        {
+            var giro = new GiroDaCamera(repositorio, catalogo);
+            giro.Guardar(-45);
+            Assert.AreEqual(315, giro.Atual());
+            giro.Guardar(450);
+            Assert.AreEqual(90, giro.Atual());
+        }
+
+        [Test]
+        public void Giro_da_camera_passa_pelo_save_e_save_antigo_usa_o_padrao()
+        {
+            var p = new Progresso();
+            p.GirarCamera(225);
+            Assert.AreEqual(225, Progresso.Importar(p.Exportar()).GiroDaCamera);
+            var antigo = UnityEngine.JsonUtility.FromJson<DadosDoProgresso>("{\"Estagio\":3}");
+            Assert.AreEqual(Progresso.GiroPadraoDaCamera, Progresso.Importar(antigo).GiroDaCamera);
+        }
     }
 }

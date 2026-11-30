@@ -38,7 +38,9 @@ namespace ALotOfDamage.Visual
 
         void Update()
         {
-            if (IdMontado != null) sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
+            if (IdMontado == null) return;
+            animacao.Girar(sprite.GiroDaCamera);
+            sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
         }
     }
 }

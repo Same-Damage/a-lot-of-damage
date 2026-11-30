@@ -89,12 +89,22 @@ namespace ALotOfDamage.Core
         public bool Espelhar { get; private set; }
 
         float inicioDoGolpe = float.NegativeInfinity, duracaoDoGolpe = 1, fimDoDano = float.NegativeInfinity;
+        float olharX, olharZ;   // para onde olha no mundo; zero = ainda não olhou para lugar nenhum
 
         // Vira para quem anda em (x, z); parado mantém a direção de antes
         public void Olhar(float x, float z, float giroDaCamera)
         {
             if (x * x + z * z < 1e-6f) return;
-            var o = RegrasDoSprite.Direcao(x, z, giroDaCamera);
+            olharX = x;
+            olharZ = z;
+            Girar(giroDaCamera);
+        }
+
+        // A câmera girou: o desenho muda, mas ele continua olhando para o mesmo lado do mundo
+        public void Girar(float giroDaCamera)
+        {
+            if (olharX * olharX + olharZ * olharZ < 1e-6f) return;
+            var o = RegrasDoSprite.Direcao(olharX, olharZ, giroDaCamera);
             Direcao = o.Direcao;
             Espelhar = o.Espelhar;
         }

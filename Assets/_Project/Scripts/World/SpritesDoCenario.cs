@@ -5,16 +5,17 @@ using UnityEngine;
 
 namespace ALotOfDamage.World
 {
-    // Objetos do cenário como sprites em pixel art (DesenhosDoCenario) em pé no chão, de frente para a câmera fixa
-    // do mapa. Um atlas e uma malha para todos (um draw call). O vento balança as plantas em degraus de um pixel:
-    // cada passo do vento é uma malha pronta, e o cenário só troca qual delas mostra
+    // Objetos do cenário como sprites em pixel art (DesenhosDoCenario) em pé no chão, de frente para a câmera
+    // (inclinados com ela, como no HD-2D). Um atlas e uma malha para todos (um draw call). A malha é reescrita
+    // só quando a câmera gira ou o vento passa de um passo para o outro (as plantas balançam em degraus de um pixel)
     public sealed class SpritesDoCenario
     {
         public const float PixelsPorMetro = SpriteAnimado.PixelsPorMetro;
 
         struct Sprite
         {
-            public Vector3 Pe, Lado, Alto;
+            public Vector3 Pe;
+            public float MeiaLargura, Altura;
             public Rect Uv;
             public bool Espelhar;
             public float Balanco;   // metros por pixel de vento
@@ -24,18 +25,14 @@ namespace ALotOfDamage.World
         readonly Dictionary<(TipoDeItemDoCenario, int), int> indices = new Dictionary<(TipoDeItemDoCenario, int), int>();
         readonly List<Sprite> sprites = new List<Sprite>();
         readonly MontadorDeAtlas atlas = new MontadorDeAtlas();
-        readonly Vector3 direita, cima;
+        Vector3[] vertices;
+        Mesh malha;
 
         public Texture2D Atlas { get; }
 
-        // As cores vêm da região; "direita" e "cima" são os eixos da câmera no espaço da malha. O sprite fica de frente
-        // para a câmera (inclinado junto com ela), como no HD-2D, para não aparecer achatado visto de cima
-        public SpritesDoCenario(VisualDaRegiao v, Vector3 direita, Vector3 cima)
+        // As cores vêm da região
+        public SpritesDoCenario(VisualDaRegiao v)
         {
-            direita.y = 0;
-            this.direita = direita.sqrMagnitude > 0 ? direita.normalized : Vector3.right;
-            this.cima = cima.y > 0.1f ? cima.normalized : Vector3.up;
-
             foreach (TipoDeItemDoCenario tipo in System.Enum.GetValues(typeof(TipoDeItemDoCenario)))
             {
                 var paleta = Paleta(v, tipo);
@@ -70,8 +67,8 @@ namespace ALotOfDamage.World
             sprites.Add(new Sprite
             {
                 Pe = new Vector3(item.X, item.Y - 0.08f, item.Z),
-                Lado = direita * (tamanho.x * metro * 0.5f),
-                Alto = cima * (tamanho.y * metro),
+                MeiaLargura = tamanho.x * metro * 0.5f,
+                Altura = tamanho.y * metro,
                 Uv = atlas.Uv(i),
                 Espelhar = ((s >> 3) & 1) == 1,
                 Balanco = DesenhosDoCenario.Balanco(item.Tipo) * metro,
@@ -79,8 +76,8 @@ namespace ALotOfDamage.World
             });
         }
 
-        // Uma malha por passo do vento, todas com os mesmos triângulos e UVs
-        public Mesh[] Criar()
+        // Triângulos e UVs não mudam; os vértices vêm do Posicionar
+        public Mesh Criar()
         {
             int n = sprites.Count;
             var uvs = new Vector2[n * 4];
@@ -100,29 +97,34 @@ namespace ALotOfDamage.World
                 triangulos[t] = v; triangulos[t + 1] = v + 1; triangulos[t + 2] = v + 2;
                 triangulos[t + 3] = v; triangulos[t + 4] = v + 2; triangulos[t + 5] = v + 3;
             }
+            vertices = new Vector3[n * 4];
+            malha = new Mesh { name = "Sprites do Cenario", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            malha.MarkDynamic();
+            malha.vertices = vertices;
+            malha.normals = normais;
+            malha.uv = uvs;
+            malha.triangles = triangulos;
+            return malha;
+        }
 
-            var malhas = new Mesh[RegrasDoSprite.PassosDoVento];
-            var vertices = new Vector3[n * 4];
-            for (int passo = 0; passo < malhas.Length; passo++)
+        // Põe cada sprite de frente para a câmera ("direita" e "cima" dela, no espaço da malha) no passo do vento
+        public void Posicionar(int passoDoVento, Vector3 direita, Vector3 cima)
+        {
+            direita.y = 0;
+            direita = direita.sqrMagnitude > 0 ? direita.normalized : Vector3.right;
+            cima = cima.y > 0.1f ? cima.normalized : Vector3.up;
+            for (int k = 0; k < sprites.Count; k++)
             {
-                for (int k = 0; k < n; k++)
-                {
-                    var sp = sprites[k];
-                    var topo = sp.Pe + sp.Alto + direita * (RegrasDoSprite.Vento(passo, sp.Fase, 1) * sp.Balanco);
-                    vertices[k * 4] = sp.Pe - sp.Lado;
-                    vertices[k * 4 + 1] = topo - sp.Lado;
-                    vertices[k * 4 + 2] = topo + sp.Lado;
-                    vertices[k * 4 + 3] = sp.Pe + sp.Lado;
-                }
-                var malha = new Mesh { name = $"Sprites do Cenario {passo}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                malha.vertices = vertices;
-                malha.normals = normais;
-                malha.uv = uvs;
-                malha.triangles = triangulos;
-                malha.RecalculateBounds();
-                malhas[passo] = malha;
+                var sp = sprites[k];
+                var lado = direita * sp.MeiaLargura;
+                var topo = sp.Pe + cima * sp.Altura + direita * (RegrasDoSprite.Vento(passoDoVento, sp.Fase, 1) * sp.Balanco);
+                vertices[k * 4] = sp.Pe - lado;
+                vertices[k * 4 + 1] = topo - lado;
+                vertices[k * 4 + 2] = topo + lado;
+                vertices[k * 4 + 3] = sp.Pe + lado;
             }
-            return malhas;
+            malha.SetVertices(vertices);
+            malha.RecalculateBounds();
         }
     }
 }

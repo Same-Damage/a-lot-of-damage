@@ -131,6 +131,26 @@ namespace ALotOfDamage.Testes.EditMode
         }
 
         [Test]
+        public void Girar_a_camera_mantem_para_onde_ele_olha_no_mundo()
+        {
+            var a = new AnimacaoDoSprite();
+            a.Olhar(0, 1, 0);                   // de costas para a câmera
+            Assert.AreEqual(DirecaoDoSprite.Costas, a.Direcao);
+            a.Girar(180);                       // a câmera deu meia-volta: agora ele olha para ela
+            Assert.AreEqual(DirecaoDoSprite.Frente, a.Direcao);
+            a.Girar(90);
+            Assert.AreEqual(DirecaoDoSprite.Lado, a.Direcao);
+        }
+
+        [Test]
+        public void Girar_sem_ter_olhado_para_lugar_nenhum_fica_de_frente()
+        {
+            var a = new AnimacaoDoSprite();
+            a.Girar(135);
+            Assert.AreEqual(DirecaoDoSprite.Frente, a.Direcao);
+        }
+
+        [Test]
         public void O_desfase_desencontra_quem_anda_junto()
         {
             var a = new AnimacaoDoSprite { Andando = true };

@@ -80,6 +80,21 @@ namespace ALotOfDamage.Core
     }
 
     // Qual herói aparece no mapa e na batalha, entre os que o jogo tem
+    // Giro da câmera do mapa: fica no progresso para valer depois da batalha, na cidade e na próxima vez que o jogo abrir
+    public class GiroDaCamera : CasoDeUso
+    {
+        public GiroDaCamera(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public float Atual() => repositorio.Carregar().GiroDaCamera;
+
+        public void Guardar(float graus)
+        {
+            var p = repositorio.Carregar();
+            p.GirarCamera(graus);
+            repositorio.Salvar(p);
+        }
+    }
+
     public class EscolhaDeHeroi : CasoDeUso
     {
         public EscolhaDeHeroi(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }

@@ -52,7 +52,9 @@ namespace ALotOfDamage.Visual
 
         void Update()
         {
-            if (montado) sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
+            if (!montado) return;
+            animacao.Girar(sprite.GiroDaCamera);
+            sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
         }
     }
 }

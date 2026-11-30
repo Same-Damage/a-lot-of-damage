@@ -35,8 +35,9 @@ namespace ALotOfDamage.Core
         static DesenhoEmPixels Arvore(Random r)
         {
             var d = new DesenhoEmPixels(32, 48);
-            int topoDoTronco = 16 + r.Next(4);
-            Tronco_(d, 16, 4, topoDoTronco);
+            // o tronco entra na copa, para não sobrar vão entre os dois
+            Tronco_(d, 16, 4, 24);
+            r.Next(4);   // mantém o sorteio das copas igual ao de antes
             // copa: uma bolha grande e três menores em volta
             var copa = new bool[d.Largura, d.Altura];
             Bolha(copa, 16, 30, 11 + r.Next(2), 10);

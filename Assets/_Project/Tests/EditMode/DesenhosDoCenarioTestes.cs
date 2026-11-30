@@ -88,6 +88,19 @@ namespace ALotOfDamage.Testes.EditMode
             }
         }
 
+        [Test]
+        public void Tronco_da_arvore_encosta_na_copa_sem_vao()
+        {
+            for (int v = 0; v < DesenhosDoCenario.Variacoes; v++)
+            {
+                var d = DesenhosDoCenario.Criar(TipoDeItemDoCenario.Arvore, v);
+                int x = d.Largura / 2;
+                int topoDaCopa = 0;
+                for (int y = 0; y < d.Altura; y++) if (d.Em(x, y) != DesenhosDoCenario.Vazio) topoDaCopa = y;
+                for (int y = 0; y <= topoDaCopa; y++) Assert.AreNotEqual(DesenhosDoCenario.Vazio, d.Em(x, y), $"variação {v}, y {y}");
+            }
+        }
+
         static (int, int) Tamanho(DesenhoEmPixels d) => (d.Largura, d.Altura);
     }
 }

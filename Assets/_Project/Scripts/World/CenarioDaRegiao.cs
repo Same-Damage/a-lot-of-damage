@@ -26,10 +26,10 @@ namespace ALotOfDamage.World
         ConsultarCampanha consultarCampanha;
         readonly List<Object> criados = new List<Object>();
         Material mar;
-        MeshFilter vento;
-        Mesh[] passosDoVento;
+        SpritesDoCenario sprites;
+        CameraIsometrica iso;
         int passo;
-        float proximoPasso;
+        float proximoPasso, giroAplicado = float.NaN;
         const float SegundosPorPasso = 0.35f;
         Vector2 ondulacao;
         Transform particulas;
@@ -60,12 +60,23 @@ namespace ALotOfDamage.World
                 mar.mainTextureOffset = ondulacao;
             }
             if (particulas && jogador) particulas.position = jogador.position;
-            if (vento && Time.time >= proximoPasso)
+            if (sprites != null) Balancar();
+        }
+
+        // Reescreve os sprites quando o vento passa para o próximo passo ou a câmera gira
+        void Balancar()
+        {
+            float giro = iso ? iso.rotacao : 0;
+            bool virou = giro != giroAplicado;
+            if (Time.time >= proximoPasso)
             {
                 proximoPasso = Time.time + SegundosPorPasso;
-                passo = (passo + 1) % passosDoVento.Length;
-                vento.sharedMesh = passosDoVento[passo];
+                passo = (passo + 1) % RegrasDoSprite.PassosDoVento;
             }
+            else if (!virou) return;
+            giroAplicado = giro;
+            var olhar = iso ? iso.Orientacao : Quaternion.identity;
+            sprites.Posicionar(passo, transform.InverseTransformDirection(olhar * Vector3.right), transform.InverseTransformDirection(olhar * Vector3.up));
         }
 
         void OnDestroy()
@@ -119,9 +130,8 @@ namespace ALotOfDamage.World
 
             var itens = RegrasDoCenario.Espalhar(ilha, v, semente, livres);
             var cam = camera_ ? camera_ : Camera.main;
-            var iso = cam ? cam.GetComponent<CameraIsometrica>() : null;
-            var olhar = iso ? iso.Orientacao : cam ? cam.transform.rotation : Quaternion.identity;
-            var sprites = new SpritesDoCenario(v, transform.InverseTransformDirection(olhar * Vector3.right), transform.InverseTransformDirection(olhar * Vector3.up));
+            iso = cam ? cam.GetComponent<CameraIsometrica>() : null;
+            sprites = new SpritesDoCenario(v);
             var obstaculos = new GameObject("Obstaculos").transform;
             obstaculos.SetParent(transform, false);
             foreach (var item in itens)
@@ -131,15 +141,15 @@ namespace ALotOfDamage.World
                     CriarObstaculo(obstaculos, item);
             }
 
-            passosDoVento = sprites.Criar();
-            criados.AddRange(passosDoVento);
+            var malha = sprites.Criar();
+            criados.Add(malha);
             criados.Add(sprites.Atlas);
             var folhas = new Material(materialDosSprites ? materialDosSprites : materialBase) { mainTexture = sprites.Atlas };
             criados.Add(folhas);
             var sp = new GameObject("Sprites do Cenario", typeof(MeshFilter), typeof(MeshRenderer));
             sp.transform.SetParent(transform, false);
-            vento = sp.GetComponent<MeshFilter>();
-            vento.sharedMesh = passosDoVento[0];
+            sp.GetComponent<MeshFilter>().sharedMesh = malha;
+            Balancar();
             var r = sp.GetComponent<MeshRenderer>();
             r.sharedMaterial = folhas;
             r.receiveShadows = false;

@@ -34,7 +34,7 @@ Versão 0.3 — 23/11/2026. Documento vivo: atualizar conforme as decisões fore
 |---|---|
 | Legend Online (7Road) | Direção de arte dos personagens (pintados, anime, armaduras com dourado, auras), da interface (painéis escuros com moldura dourada, Poder em destaque) e do hub (cidade flutuante). Painel de pendências. Nada do que é pago. |
 | Octopath Traveler II / Final Fantasy Resonance | Cenário HD-2D: profundidade de campo, bloom, iluminação dinâmica. |
-| Lost Ark | Câmera isométrica de ângulo fixo com zona morta. |
+| Lost Ark | Câmera isométrica com zona morta, que o jogador gira em passos de 45°. |
 | AFK Arena / AFK Journey | Campanha infinita, recompensa AFK, mapa que muda com a campanha, gacha de personagens. |
 | Clair Obscur: Expedition 33 | Monstro visível no mapa, ataque no mapa e batalha numa arena (vantagem para quem acerta primeiro). |
 | Cookie Clicker / Clicker Heroes / Tap Titans | Dopamina do toque, números gigantes, marcos, prestígio, click no celular. |
@@ -75,7 +75,7 @@ Versão 0.3 — 23/11/2026. Documento vivo: atualizar conforme as decisões fore
 
 ### Câmera
 
-- Isométrica de ângulo fixo, com zona morta: a câmera fica parada enquanto o personagem anda no centro da tela e só acompanha perto da borda.
+- Isométrica de inclinação fixa, girando em passos de 45° com Q e E (ombros do controle; botões na tela no toque), com zona morta: a câmera fica parada enquanto o personagem anda no centro da tela e só acompanha perto da borda.
 - **Ângulo atual:** 32° de inclinação, campo de visão 24° (quase sem perspectiva), como no lobby do Legend Online.
 - Na arena, enquadramento travado.
 - Controles: teclado (WASD/setas), gamepad e joystick virtual com botão de ataque no celular.
