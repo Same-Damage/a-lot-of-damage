@@ -20,6 +20,23 @@ namespace ALotOfDamage.Network
         readonly NetworkVariable<FixedString32Bytes> heroi = Meu<FixedString32Bytes>();
         readonly NetworkVariable<FixedString64Bytes> follower = Meu<FixedString64Bytes>();
 
+        // Duelo ao vivo (RegrasDoDuelo): quem eu desafio (id do jogador), quando vi o par formado e meus pontos
+        readonly NetworkVariable<FixedString64Bytes> desafio = Meu<FixedString64Bytes>();
+        readonly NetworkVariable<double> prontoEm = Meu<double>();
+        readonly NetworkVariable<int> pontos = Meu<int>();
+
+        public string Desafio => desafio.Value.ToString();
+        public double ProntoEm => prontoEm.Value;
+        public int Pontos => pontos.Value;
+
+        public void EscreverDuelo(string alvo, double pronto, int meusPontos)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            Definir(desafio, alvo);
+            if (prontoEm.Value != pronto) prontoEm.Value = pronto;
+            if (pontos.Value != meusPontos) pontos.Value = meusPontos;
+        }
+
         public bool EhMeu => IsOwner;
         public Vector3 Destino => destino.Value;
 

@@ -25,6 +25,7 @@ namespace ALotOfDamage.Core
         public List<DefinicaoDePocao> pocoes = new List<DefinicaoDePocao>();
         public List<LiberacaoDeSistema> liberacoes = new List<LiberacaoDeSistema>();
         public List<DefinicaoDeCapitulo> capitulos = new List<DefinicaoDeCapitulo>();
+        public List<DefinicaoDeMissaoDiaria> missoesDiarias = new List<DefinicaoDeMissaoDiaria>();
         public int vagasDeExpedicao;
         public double limiteDaTavernaEmHoras;
         public ParametrosDasReliquias parametrosDasReliquias = new ParametrosDasReliquias();
@@ -54,6 +55,7 @@ namespace ALotOfDamage.Core
             pocoes = new List<DefinicaoDePocao>(c.Pocoes),
             liberacoes = new List<LiberacaoDeSistema>(c.Liberacoes),
             capitulos = new List<DefinicaoDeCapitulo>(c.Capitulos),
+            missoesDiarias = new List<DefinicaoDeMissaoDiaria>(c.MissoesDiarias),
             vagasDeExpedicao = c.VagasDeExpedicao,
             limiteDaTavernaEmHoras = c.LimiteDaTavernaEmHoras,
             parametrosDasReliquias = c.ParametrosDasReliquias,
@@ -81,6 +83,7 @@ namespace ALotOfDamage.Core
         IReadOnlyList<DefinicaoDePocao> ICatalogo.Pocoes => pocoes;
         IReadOnlyList<LiberacaoDeSistema> ICatalogo.Liberacoes => liberacoes;
         IReadOnlyList<DefinicaoDeCapitulo> ICatalogo.Capitulos => capitulos;
+        IReadOnlyList<DefinicaoDeMissaoDiaria> ICatalogo.MissoesDiarias => missoesDiarias;
         int ICatalogo.VagasDeExpedicao => vagasDeExpedicao;
         double ICatalogo.LimiteDaTavernaEmHoras => limiteDaTavernaEmHoras;
         ParametrosDasReliquias ICatalogo.ParametrosDasReliquias => parametrosDasReliquias;

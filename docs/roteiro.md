@@ -61,7 +61,7 @@ Versão 0.3 — 23/11/2026. Documento vivo: atualizar conforme as decisões fore
 
 - O mundo é dividido em regiões que mudam com a campanha: monstros, cenário, cores, luz, névoa e partículas.
 - Hoje cada região é uma **ilha de terra no mar** (morros, praia e água em volta) gerada por regras determinísticas pela semente da região (o mesmo mapa se reproduz sempre, inclusive no servidor).
-- Regiões atuais (trocam a cada 10 estágios e se repetem): **Campos Verdes** (slime e lobo), **Bosque Sombrio** (lobo e golem), **Ruínas Antigas** (slime e golem).
+- Regiões atuais (se repetem depois da última): **Campos Verdes** (slime e lobo), **Bosque Sombrio** (lobo e golem) e **Ruínas Antigas** (slime e golem), 10 estágios cada; **Ilhas do Céu** (harpia e nuvem viva) e **Arquipélago das Tempestades** (harpia, nuvem viva e golem), 15 estágios cada.
 - Monstros ficam visíveis andando pelo mapa e desviam dos obstáculos (NavMesh). Não há encontro aleatório. Derrotado, o monstro volta depois de 30 s.
 - Pontos de interesse (futuro): baús, coleta, NPCs com missões, portais.
 
@@ -177,15 +177,21 @@ O jogador nunca é punido por parar de clicar, só deixa de ganhar o bônus. Lim
 
 - **Estágios** (implementado): 10 vitórias para avançar; vida dos monstros ×1,25 por estágio; ouro proporcional à vida.
 - **Chefe a cada 5 estágios** (implementado): aparece no mapa maior e avermelhado, com ×10 de vida; só derrotá-lo avança.
-- Regiões trocam a cada 10 estágios.
+- Regiões trocam a cada 10 estágios (as do Capítulo 2, a cada 15).
 - **Mundo e história** (implementado no Capítulo 1): um mundo de ilhas de terra num mar sem fim. Quando a Coroa Celeste se partiu, os fragmentos caíram pelas ilhas e despertaram monstros. Ilhas próximas se alcançam de barco; as perigosas demais para o mar, só pelo céu, em naves aéreas. O Rei Caído caça os fragmentos para refazer a coroa.
 - **Capítulo 1 — O Porto de Partida** (implementado, estágios 1 a 30): o herói sobrevive a um naufrágio e ajuda a Capitã Marina a consertar o navio. Termina no chefe do estágio 30, o **Almirante Espectral** (nome próprio e ×3 de vida), e no gancho da nave aérea. As cenas aparecem uma vez numa caixa de diálogo embaixo da tela (nome de quem fala; avança com clique, Enter ou A), quando o maior estágio alcançado chega ao delas (`BalanceamentoDaHistoria`, `RegrasDosCapitulos`).
-- **Liberação dos sistemas** (implementado): cada sistema aparece por estágio, apresentado por uma cena: Forja 3, Inventário 5, Bestiário 7, Followers 10, Conquistas 12, Relíquias 15, Taverna 18, Expedições 21, Alquimia 24, Ascensão 50. Trancado, o ícone some do menu, a tecla não abre e as pendências dele não aparecem.
-- Futuro: capítulos seguintes (nave aérea, ilhas do céu); torre infinita.
+- **Liberação dos sistemas** (implementado): cada sistema aparece por estágio, apresentado por uma cena: Forja 3, Bestiário 7, Followers 10, Conquistas 12, Relíquias 15, Taverna 18, Expedições 21, Alquimia 24, Ascensão 50. Trancado, o ícone some do menu, a tecla não abre e as pendências dele não aparecem.
+- **Capítulo 2 — As Ilhas do Céu** (implementado, estágios 31 a 60): o Engenheiro Tobias leva o herói na nave aérea Andorinha às ilhas que nenhum barco alcança. Regiões Ilhas do Céu e Arquipélago das Tempestades, monstros novos Harpia e Nuvem Viva, o Rei Caído aparece de novo e o chefe do estágio 60 é a **Serpente das Tempestades** (×3 de vida). O inventário já vem aberto desde o começo.
+- Futuro: Capítulo 3; torre infinita.
 - **Recompensa AFK** (implementado): enquanto o jogador está fora, o herói luta sozinho no estágio atual só com auto-ataque e follower (cada luta dura vida ÷ dano por segundo, mais 5 s entre lutas). Rende **25%** dessas lutas em ouro, material dos monstros da região e itens pela chance de drop, até **12 h**. Ao abrir o mapa, uma janela mostra o tempo, as vitórias e o que foi ganho, com o botão Coletar. A presença é marcada a cada 30 s e ao pausar ou fechar o jogo. No online, calculada no servidor pelo tempo e pelo poder.
 - **Save** (implementado): progresso salvo em JSON no dispositivo, com gravação segura (temporário + troca).
 
-## 9. Social e online (futuro)
+## 9. Social e online
+
+- **Classes:** Guerreiro (Fúria) e **Lanceiro** (Perfuração: o 10º golpe de cada bloco do combo causa ×3; ultimate Estocada Celeste). A classe acompanha o herói escolhido; Mago, Arqueiro e Ladino ganham as suas depois.
+- **NPCs e missões diárias na cidade** (implementado): Capitã Marina, Alquimista Vex, Ferreira Brunhilda e Engenheiro Tobias ficam na praça; cada um pede uma tarefa por dia (vencer 30 monstros, colher 5 ingredientes, fabricar 2 itens, derrotar 2 chefes), contada desde a meia-noite UTC, que paga ouro e cristais.
+- **PvP ao vivo — duelo na cidade** (implementado, decidido em novembro de 2026): dois jogadores na mesma sala se desafiam e disputam 30 s de cliques com combo; vence quem fizer mais pontos. Por enquanto vale só o placar de vitórias (sem prêmio) até o servidor validar.
+- **Cidade e arena em pixel art** (implementado): prédios e chão com textura em pixel art (tijolo, telha, lajota, tábua, água) e árvores em sprite; a arena da batalha é uma ilhota da região atual.
 
 | Recurso | Descrição |
 |---|---|
@@ -297,7 +303,7 @@ Contas, save na nuvem e rankings (etapa 1, com Unity Gaming Services), lobby/tav
 | Risco | Mitigação |
 |---|---|
 | Custo de servidor sem receita | Começar com 1 VPS barata; PvP assíncrono; poucos jogadores por instância. |
-| Escopo grande para equipe pequena | Validar a diversão antes; PvP ao vivo, torre e co-op só depois. |
+| Escopo grande para equipe pequena | Validar a diversão antes; torre e co-op só depois. |
 | Animação por partes parecer robótica | Trocar por imagem inteira + movimento procedural + efeitos (decisão pendente). |
 | Arte gerada por IA inconsistente | Uma folha por personagem, pedir sempre "o mesmo personagem", recorte automático. |
 | Click cansativo | Auto-ataque sempre presente, limite de clicks/s, sem punição por parar. |
@@ -309,5 +315,4 @@ Contas, save na nuvem e rankings (etapa 1, com Unity Gaming Services), lobby/tav
 
 - Animação do humanoide: partes ou imagem inteira com movimento procedural.
 - Número de regiões e capítulos antes dos estágios infinitos.
-- PvP ao vivo: entra ou não.
 - Plataformas de PC: Steam, itch.io ou download próprio.

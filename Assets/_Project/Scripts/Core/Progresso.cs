@@ -212,6 +212,30 @@ namespace ALotOfDamage.Core
 
         public void TrocarHeroi(string id) => HeroiId = id ?? "";
 
+        // Missões diárias dos NPCs da cidade: o dia (UTC) em que começaram, o contador de cada tipo naquele momento
+        // e as já coletadas hoje
+        public int DiaDasMissoes { get; private set; } = -1;
+        int[] basesDasMissoes = new int[0];
+        readonly HashSet<string> missoesColetadas = new HashSet<string>();
+        public int BaseDaMissao(int tipo) => tipo >= 0 && tipo < basesDasMissoes.Length ? basesDasMissoes[tipo] : 0;
+        public bool MissaoDiariaColetada(string id) => id != null && missoesColetadas.Contains(id);
+        public void MarcarMissaoDiaria(string id) { if (!string.IsNullOrEmpty(id)) missoesColetadas.Add(id); }
+        public void ComecarDiaDasMissoes(int dia, int[] bases)
+        {
+            DiaDasMissoes = dia;
+            basesDasMissoes = (int[])bases.Clone();
+            missoesColetadas.Clear();
+        }
+
+        // Duelos ao vivo na cidade
+        public int DuelosDisputados { get; private set; }
+        public int DuelosVencidos { get; private set; }
+        public void ContarDuelo(ResultadoDoDuelo r)
+        {
+            DuelosDisputados++;
+            if (r == ResultadoDoDuelo.Vitoria) DuelosVencidos++;
+        }
+
         public void ReceberOuro(double quantidade)
         {
             if (quantidade <= 0) return;
@@ -349,6 +373,8 @@ namespace ALotOfDamage.Core
             Predios = Pares(predios), UltimaColetaDaTavernaUtc = UltimaColetaDaTavernaUtc,
             Expedicoes = new List<ExpedicaoEmAndamento>(expedicoes),
             RecursosColetados = RecursosColetados,
+            DiaDasMissoes = DiaDasMissoes, BasesDasMissoes = new List<int>(basesDasMissoes), MissoesColetadas = new List<string>(missoesColetadas),
+            DuelosDisputados = DuelosDisputados, DuelosVencidos = DuelosVencidos,
             Pocoes = ParesLongos(pocoes),
             CenasVistas = new List<string>(cenasVistas),
             Followers = Pares(followers), InvocacoesSemEpico = InvocacoesSemEpico, InvocacoesSemLendario = InvocacoesSemLendario,
@@ -390,6 +416,11 @@ namespace ALotOfDamage.Core
             Preencher(p.reliquias, d.Reliquias);
             Preencher(p.predios, d.Predios);
             p.RecursosColetados = Math.Max(0, d.RecursosColetados);
+            p.DiaDasMissoes = d.DiaDasMissoes;
+            p.basesDasMissoes = d.BasesDasMissoes != null ? d.BasesDasMissoes.ToArray() : new int[0];
+            if (d.MissoesColetadas != null) foreach (var id in d.MissoesColetadas) p.MarcarMissaoDiaria(id);
+            p.DuelosDisputados = Math.Max(0, d.DuelosDisputados);
+            p.DuelosVencidos = Math.Max(0, Math.Min(d.DuelosVencidos, p.DuelosDisputados));
             if (d.CenasVistas != null) foreach (var c in d.CenasVistas) p.MarcarCenaVista(c);
             if (d.Pocoes != null) foreach (var x in d.Pocoes) if (!string.IsNullOrEmpty(x.Id)) p.pocoes[x.Id] = x.Valor;
             if (d.Expedicoes != null) foreach (var e in d.Expedicoes) if (e != null && !string.IsNullOrEmpty(e.FollowerId)) p.expedicoes.Add(e);
@@ -521,6 +552,11 @@ namespace ALotOfDamage.Core
         public long UltimaColetaDaTavernaUtc;
         public List<ExpedicaoEmAndamento> Expedicoes = new List<ExpedicaoEmAndamento>();
         public int RecursosColetados;
+        public int DiaDasMissoes = -1;
+        public List<int> BasesDasMissoes = new List<int>();
+        public List<string> MissoesColetadas = new List<string>();
+        public int DuelosDisputados;
+        public int DuelosVencidos;
         public List<ParDeValorLongo> Pocoes = new List<ParDeValorLongo>();
         public List<string> CenasVistas = new List<string>();
         public int InvocacoesSemEpico;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ALotOfDamage.Core
 {
@@ -13,6 +14,8 @@ namespace ALotOfDamage.Core
         public int MaximoDeAcumulos = 10;
         public string NomeDaUltimate;
         public double MultiplicadorDaUltimate = 50;
+        public int PerfuraACada;                      // 0 = classe sem perfuração; o golpe que fecha a conta do combo perfura
+        public double MultiplicadorDaPerfuracao = 1;
     }
 
     [Serializable]
@@ -42,6 +45,23 @@ namespace ALotOfDamage.Core
 
         public static double MultiplicadorDeFuria(DefinicaoDeClasse c, int combo) =>
             1 + (c?.BonusDeFuriaPorAcumulo ?? 0) * AcumulosDeFuria(c, combo);
+
+        // Perfuração (Lanceiro): o golpe que completa cada bloco do combo causa dano multiplicado
+        public static double MultiplicadorDePerfuracao(DefinicaoDeClasse c, int combo) =>
+            c != null && c.PerfuraACada > 0 && combo > 0 && combo % c.PerfuraACada == 0 ? Math.Max(1, c.MultiplicadorDaPerfuracao) : 1;
+
+        // Tudo o que a passiva da classe faz no golpe
+        public static double MultiplicadorDaClasse(DefinicaoDeClasse c, int combo) =>
+            MultiplicadorDeFuria(c, combo) * MultiplicadorDePerfuracao(c, combo);
+
+        // A classe vem do herói escolhido: a de mesmo id (sem diferença de maiúsculas) ou a padrão
+        public static string ClasseDoHeroi(IReadOnlyList<DefinicaoDeClasse> classes, string heroiId)
+        {
+            if (!string.IsNullOrEmpty(heroiId))
+                foreach (var c in classes)
+                    if (string.Equals(c.Id, heroiId, StringComparison.OrdinalIgnoreCase)) return c.Id;
+            return Progresso.ClassePadrao;
+        }
 
         public static double DanoDoFollower(DefinicaoDeFollower f, double danoAutomatico) =>
             f == null ? 0 : danoAutomatico * f.FracaoDoAutoAtaque;

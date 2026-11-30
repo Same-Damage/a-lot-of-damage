@@ -146,6 +146,7 @@ MonoBehaviour:
       Arbustos: 80
       Grama: 900
       Particulas: 1
+    Estagios: 0
   - Nome: Bosque Sombrio
     Monstros:
     - lobo
@@ -172,6 +173,7 @@ MonoBehaviour:
       Arbustos: 110
       Grama: 900
       Particulas: 2
+    Estagios: 0
   - Nome: "Ru\xEDnas Antigas"
     Monstros:
     - slime
@@ -198,3 +200,59 @@ MonoBehaviour:
       Arbustos: 60
       Grama: 500
       Particulas: 3
+    Estagios: 0
+  - Nome: "Ilhas do C\xE9u"
+    Monstros:
+    - harpia
+    - nuvem_viva
+    Visual:
+      CorDaGrama: '#8FC77A'
+      CorDaTerra: '#C9B79A'
+      CorDaRocha: '#D8D4E6'
+      CorDaFolhagem: '#6FB38A'
+      CorDoTronco: '#7A6A8A'
+      CorDoCristal: '#7FE0FF'
+      CorDoSol: '#FFF6E0'
+      CorDoCeu: '#BFE2FF'
+      CorDaNevoa: '#E4F2FF'
+      CorDoMar: '#8EC9EE'
+      CorDaAreia: '#DCC795'
+      IntensidadeDoSol: 1.35
+      DensidadeDaNevoa: 0.003
+      Arvores: 30
+      Pinheiros: 10
+      Pedras: 45
+      Cristais: 30
+      Ruinas: 8
+      Arbustos: 70
+      Grama: 700
+      Particulas: 1
+    Estagios: 15
+  - Nome: "Arquip\xE9lago das Tempestades"
+    Monstros:
+    - harpia
+    - nuvem_viva
+    - golem
+    Visual:
+      CorDaGrama: '#4E6E5A'
+      CorDaTerra: '#4A4A52'
+      CorDaRocha: '#5A6070'
+      CorDaFolhagem: '#365A4A'
+      CorDoTronco: '#3A3038'
+      CorDoCristal: '#F2E86A'
+      CorDoSol: '#C8D4F0'
+      CorDoCeu: '#5A6A86'
+      CorDaNevoa: '#6E7C96'
+      CorDoMar: '#2A3E5A'
+      CorDaAreia: '#DCC795'
+      IntensidadeDoSol: 0.85
+      DensidadeDaNevoa: 0.006
+      Arvores: 25
+      Pinheiros: 40
+      Pedras: 70
+      Cristais: 18
+      Ruinas: 12
+      Arbustos: 60
+      Grama: 600
+      Particulas: 3
+    Estagios: 15

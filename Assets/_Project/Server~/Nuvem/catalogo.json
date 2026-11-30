@@ -173,6 +173,28 @@
             "Cor": "#8C5933",
             "Escala": 1.600000023841858,
             "Forma": 2
+        },
+        {
+            "Id": "harpia",
+            "Nome": "Harpia",
+            "MaterialId": "pena_de_tempestade",
+            "NomeDoMaterial": "Pena de Tempestade",
+            "MaterialPorVitoria": 2,
+            "MultiplicadorDeVida": 8.0,
+            "Cor": "#B07A44",
+            "Escala": 1.399999976158142,
+            "Forma": 3
+        },
+        {
+            "Id": "nuvem_viva",
+            "Nome": "Nuvem Viva",
+            "MaterialId": "vapor_celeste",
+            "NomeDoMaterial": "Vapor Celeste",
+            "MaterialPorVitoria": 2,
+            "MultiplicadorDeVida": 12.0,
+            "Cor": "#C9DDF2",
+            "Escala": 1.7000000476837158,
+            "Forma": 4
         }
     ],
     "bestiario": {
@@ -190,7 +212,21 @@
             "CombosPorAcumulo": 10,
             "MaximoDeAcumulos": 10,
             "NomeDaUltimate": "Golpe Devastador",
-            "MultiplicadorDaUltimate": 50.0
+            "MultiplicadorDaUltimate": 50.0,
+            "PerfuraACada": 0,
+            "MultiplicadorDaPerfuracao": 1.0
+        },
+        {
+            "Id": "lanceiro",
+            "Nome": "Lanceiro",
+            "NomeDaPassiva": "Perfuração",
+            "BonusDeFuriaPorAcumulo": 0.05,
+            "CombosPorAcumulo": 0,
+            "MaximoDeAcumulos": 10,
+            "NomeDaUltimate": "Estocada Celeste",
+            "MultiplicadorDaUltimate": 60.0,
+            "PerfuraACada": 10,
+            "MultiplicadorDaPerfuracao": 3.0
         }
     ],
     "followers": [
@@ -1248,10 +1284,6 @@
             "Estagio": 3
         },
         {
-            "Sistema": 2,
-            "Estagio": 5
-        },
-        {
             "Sistema": 3,
             "Estagio": 7
         },
@@ -1342,7 +1374,7 @@
                         },
                         {
                             "Quem": "Narrador",
-                            "Texto": "O Inventário está aberto."
+                            "Texto": "Abra o Inventário para equipar o que os monstros deixam cair."
                         }
                     ]
                 },
@@ -1529,6 +1561,155 @@
                     ]
                 }
             ]
+        },
+        {
+            "Numero": 2,
+            "Nome": "As Ilhas do Céu",
+            "EstagioFinal": 60,
+            "NomeDoChefeFinal": "Serpente das Tempestades",
+            "MultiplicadorDoChefeFinal": 3.0,
+            "Cenas": [
+                {
+                    "Id": "cap2_nave",
+                    "Estagio": 32,
+                    "Falas": [
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Então é você que anda caçando fragmentos da coroa? A Capitã me falou de você."
+                        },
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Esta é a Andorinha, a nave aérea mais teimosa do porto. Ela leva a gente até as ilhas que nenhum barco alcança."
+                        },
+                        {
+                            "Quem": "Capitã Marina",
+                            "Texto": "Eu cuido do porto. Vá com o Tobias, e traga esses fragmentos antes do Rei Caído."
+                        }
+                    ]
+                },
+                {
+                    "Id": "cap2_ceu",
+                    "Estagio": 33,
+                    "Falas": [
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Bem-vindo às Ilhas do Céu! Pedra flutuando, vento o tempo todo... e harpias por todo lado."
+                        },
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Elas guardam o que brilha. Aposto que algum fragmento está num ninho por aqui."
+                        }
+                    ]
+                },
+                {
+                    "Id": "cap2_nuvens",
+                    "Estagio": 38,
+                    "Falas": [
+                        {
+                            "Quem": "Sábio Odran",
+                            "Texto": "Essas nuvens que se mexem sozinhas não são nuvens. São vapor celeste que ganhou vontade própria."
+                        },
+                        {
+                            "Quem": "Sábio Odran",
+                            "Texto": "O poder dos fragmentos está despertando o próprio céu."
+                        }
+                    ]
+                },
+                {
+                    "Id": "cap2_tempestade",
+                    "Estagio": 46,
+                    "Falas": [
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Segure firme! Entramos no Arquipélago das Tempestades."
+                        },
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Os raios aqui só caem onde há fragmentos. Ou seja: vamos direto para onde os raios caem."
+                        }
+                    ]
+                },
+                {
+                    "Id": "cap2_rei",
+                    "Estagio": 52,
+                    "Falas": [
+                        {
+                            "Quem": "Rei Caído",
+                            "Texto": "Você chegou longe, herói. Mas o céu responde a mim, não a você."
+                        },
+                        {
+                            "Quem": "Rei Caído",
+                            "Texto": "Minha serpente guarda o fragmento das tempestades. Vá buscá-lo... se puder."
+                        }
+                    ]
+                },
+                {
+                    "Id": "cap2_chefe",
+                    "Estagio": 60,
+                    "Falas": [
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Lá está ela: a Serpente das Tempestades. A Andorinha não aguenta outra volta, é agora ou nunca!"
+                        }
+                    ]
+                },
+                {
+                    "Id": "cap2_fim",
+                    "Estagio": 61,
+                    "Falas": [
+                        {
+                            "Quem": "Engenheiro Tobias",
+                            "Texto": "Conseguimos! O céu está calmo de novo."
+                        },
+                        {
+                            "Quem": "Capitã Marina",
+                            "Texto": "(pelo rádio) Dois fragmentos! O Rei Caído deve estar furioso."
+                        },
+                        {
+                            "Quem": "Narrador",
+                            "Texto": "Fim do Capítulo 2. Os estágios seguem: fique mais forte para o que vem pela frente."
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "missoesDiarias": [
+        {
+            "Id": "cacada",
+            "Npc": "Capitã Marina",
+            "Fala": "Os monstros não param de chegar ao porto. Derrote 30 deles hoje.",
+            "Tipo": 0,
+            "Meta": 30,
+            "Cristais": 15,
+            "VitoriasDeOuro": 20.0
+        },
+        {
+            "Id": "colheita",
+            "Npc": "Alquimista Vex",
+            "Fala": "Meus frascos estão vazios. Traga 5 ingredientes colhidos no mapa.",
+            "Tipo": 1,
+            "Meta": 5,
+            "Cristais": 10,
+            "VitoriasDeOuro": 10.0
+        },
+        {
+            "Id": "forja",
+            "Npc": "Ferreira Brunhilda",
+            "Fala": "A forja precisa trabalhar. Fabrique 2 itens hoje.",
+            "Tipo": 2,
+            "Meta": 2,
+            "Cristais": 10,
+            "VitoriasDeOuro": 15.0
+        },
+        {
+            "Id": "chefes",
+            "Npc": "Engenheiro Tobias",
+            "Fala": "Preciso de peças de chefe para a Andorinha. Derrote 2 chefes hoje.",
+            "Tipo": 3,
+            "Meta": 2,
+            "Cristais": 20,
+            "VitoriasDeOuro": 30.0
         }
     ],
     "vagasDeExpedicao": 3,

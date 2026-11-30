@@ -12,6 +12,9 @@ namespace ALotOfDamage.Core
             {
                 case FormaDoMonstro.Gosma: return Gosma(d, pose, q);
                 case FormaDoMonstro.Quadrupede: return Quadrupede(32, 24, d, pose, q, false);
+                // as do céu usam os desenhos dos followers alados e do espírito, na cor do monstro
+                case FormaDoMonstro.Ave: return DesenhosDeFollower.Criar(FamiliaDoFollower.Ave, d, pose, q);
+                case FormaDoMonstro.Elemental: return DesenhosDeFollower.Criar(FamiliaDoFollower.Espirito, d, pose, q);
                 default: return Golem(32, 40, d, pose, q);
             }
         }

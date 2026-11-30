@@ -29,6 +29,20 @@ namespace ALotOfDamage.Visual
 
         public Vector2Int Tamanho(int i) => new Vector2Int(itens[i].desenho.Largura, itens[i].desenho.Altura);
 
+        // Um desenho só, no tamanho exato e ladrilhando (texturas de chão e de parede)
+        public static Texture2D Ladrilho(DesenhoEmPixels d, Color[] paleta, string nome)
+        {
+            var t = new Texture2D(d.Largura, d.Altura, TextureFormat.RGBA32, true)
+            {
+                name = nome, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat,
+            };
+            var px = new Color32[d.Largura * d.Altura];
+            for (int i = 0; i < px.Length; i++) px[i] = paleta[d.Pixels[i]];
+            t.SetPixels32(px);
+            t.Apply(true);
+            return t;
+        }
+
         public Texture2D Criar(string nome)
         {
             // prateleiras da esquerda para a direita, numa largura de potência de 2

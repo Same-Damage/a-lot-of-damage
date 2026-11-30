@@ -985,6 +985,75 @@ namespace ALotOfDamage.Core
         public bool TemIngredientes;
     }
 
+    public class SituacaoDaMissaoDiaria
+    {
+        public DefinicaoDeMissaoDiaria Definicao;
+        public int Feito;
+        public bool Pronta, Coletada;
+        public double Ouro;
+    }
+
+    // Missões diárias dos NPCs da cidade: renova à meia-noite (UTC) e mostra o andamento de cada uma
+    public class ListarMissoesDiarias : CasoDeUso
+    {
+        readonly IRelogio relogio;
+
+        public ListarMissoesDiarias(IRepositorioDeProgresso r, ICatalogo c, IRelogio relogio) : base(r, c) => this.relogio = relogio;
+
+        public List<SituacaoDaMissaoDiaria> Executar()
+        {
+            var p = repositorio.Carregar();
+            if (RegrasDasMissoesDiarias.Renovar(p, RegrasDasMissoesDiarias.Dia(relogio.AgoraUtc))) repositorio.Salvar(p);
+            var lista = new List<SituacaoDaMissaoDiaria>();
+            double ouroPorVitoria = CalcularInimigo.Para(p, catalogo, null, false).Ouro;
+            foreach (var m in catalogo.MissoesDiarias)
+                lista.Add(new SituacaoDaMissaoDiaria
+                {
+                    Definicao = m,
+                    Feito = RegrasDasMissoesDiarias.Feito(p, m),
+                    Pronta = RegrasDasMissoesDiarias.Pronta(p, m),
+                    Coletada = p.MissaoDiariaColetada(m.Id),
+                    Ouro = ouroPorVitoria * m.VitoriasDeOuro,
+                });
+            return lista;
+        }
+    }
+
+    // Entrega a recompensa de uma missão diária pronta (uma vez por dia)
+    public class ColetarMissaoDiaria : CasoDeUso
+    {
+        readonly IRelogio relogio;
+
+        public ColetarMissaoDiaria(IRepositorioDeProgresso r, ICatalogo c, IRelogio relogio) : base(r, c) => this.relogio = relogio;
+
+        public bool Executar(string id)
+        {
+            var p = repositorio.Carregar();
+            RegrasDasMissoesDiarias.Renovar(p, RegrasDasMissoesDiarias.Dia(relogio.AgoraUtc));
+            DefinicaoDeMissaoDiaria m = null;
+            foreach (var d in catalogo.MissoesDiarias) if (d.Id == id) m = d;
+            if (m == null || p.MissaoDiariaColetada(id) || !RegrasDasMissoesDiarias.Pronta(p, m)) return false;
+            p.ReceberOuro(CalcularInimigo.Para(p, catalogo, null, false).Ouro * m.VitoriasDeOuro);
+            p.ReceberCristais(m.Cristais);
+            p.MarcarMissaoDiaria(id);
+            repositorio.Salvar(p);
+            return true;
+        }
+    }
+
+    // Guarda o resultado de um duelo ao vivo
+    public class RegistrarDuelo : CasoDeUso
+    {
+        public RegistrarDuelo(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public void Executar(ResultadoDoDuelo resultado)
+        {
+            var p = repositorio.Carregar();
+            p.ContarDuelo(resultado);
+            repositorio.Salvar(p);
+        }
+    }
+
     public class ListarPocoes : CasoDeUso
     {
         readonly IRelogio relogio;
@@ -1214,7 +1283,7 @@ namespace ALotOfDamage.Core
                 DanoDoClick = Valor(IdsDosUpgrades.Forca) * Mult(AlvoDoItem.Click) * almas * Reliquia(AlvoDaReliquia.Click),
                 DanoAutomatico = automatico,
                 ChanceCritica = Valor(IdsDosUpgrades.Precisao) + Efeito(EfeitoDoFollower.Critico) + SomaDaReliquia(AlvoDaReliquia.Critico) + Pocao(p, EfeitoDaPocao.Critico),
-                Classe = catalogo.Classe(p.ClasseId),
+                Classe = catalogo.Classe(RegrasDePersonagem.ClasseDoHeroi(catalogo.Classes, p.HeroiId)),
                 Follower = follower,
                 EstrelasDoFollower = follower == null ? 0 : estrelas,
                 DanoDoFollower = automatico * RegrasDoGacha.FracaoDoAutoAtaque(catalogo.Gacha, follower, estrelas) * Reliquia(AlvoDaReliquia.Follower),
