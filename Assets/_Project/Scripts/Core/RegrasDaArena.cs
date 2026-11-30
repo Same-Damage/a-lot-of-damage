@@ -37,7 +37,7 @@ namespace ALotOfDamage.Core
     [Serializable]
     public class AdversarioDaArena
     {
-        public string JogadorId = "", Nome = "", HeroiId = "";
+        public string JogadorId = "", Nome = "", Aparencia = "";
         public double Poder;
         public int Pontos, Estagio;
     }

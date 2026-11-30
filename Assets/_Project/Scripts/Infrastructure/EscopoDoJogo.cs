@@ -24,15 +24,19 @@ namespace ALotOfDamage.Infrastructure
         public static string CaminhoDoSave => System.IO.Path.Combine(Application.persistentDataPath,
             Application.isEditor ? "progresso-editor.json" : "progresso.json");
 
+        public static string CaminhoDaConta => System.IO.Path.Combine(Application.persistentDataPath,
+            Application.isEditor ? "conta-editor.json" : "conta.json");
+
         static bool RodandoTestes => System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-runTests") >= 0;
 
         protected override void Configure(IContainerBuilder builder)
         {
+            // A conta (personagens, cristais, followers); o jogo vê o progresso do personagem ativo.
             // Testes automáticos não podem mexer no save de quem está desenvolvendo
-            if (RodandoTestes)
-                builder.Register<IRepositorioDeProgresso, RepositorioDeProgressoEmMemoria>(Lifetime.Singleton);
-            else
-                builder.RegisterInstance<IRepositorioDeProgresso>(new RepositorioDeProgressoEmArquivo(CaminhoDoSave));
+            IArmazemDaConta armazem = RodandoTestes ? new ArmazemDaContaEmMemoria() : new ArmazemDaContaEmArquivo(CaminhoDaConta, CaminhoDoSave);
+            builder.RegisterInstance(new ContaEmUso(armazem)).As<IRepositorioDeProgresso, IRepositorioDaConta>();
+            builder.RegisterInstance<IPreferenciasDoAparelho>(new PreferenciasDoAparelho(RodandoTestes ? null
+                : System.IO.Path.Combine(Application.persistentDataPath, "aparelho.json")));
             builder.Register<ICatalogo, CatalogoDeBalanceamento>(Lifetime.Singleton);
             builder.Register<ISorteio, SorteioDaUnity>(Lifetime.Singleton);
             builder.Register<IRelogio, RelogioDoSistema>(Lifetime.Singleton);
@@ -79,8 +83,14 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ConsultarRecompensaAfk>(Lifetime.Singleton);
             builder.Register<ColetarRecompensaAfk>(Lifetime.Singleton);
             builder.Register<ListarPendencias>(Lifetime.Singleton);
-            builder.Register<EscolhaDeHeroi>(Lifetime.Singleton);
-            builder.Register<GiroDaCamera>(Lifetime.Singleton);
+            builder.Register<CameraDoJogador>(Lifetime.Singleton);
+            builder.Register<AberturaDoJogo>(Lifetime.Singleton);
+            builder.Register<ListarPersonagens>(Lifetime.Singleton);
+            builder.Register<CriarPersonagem>(Lifetime.Singleton);
+            builder.Register<ExcluirPersonagem>(Lifetime.Singleton);
+            builder.Register<EscolherPersonagem>(Lifetime.Singleton);
+            builder.Register<ConsultarPersonagem>(Lifetime.Singleton);
+            builder.Register<ViajarParaRegiao>(Lifetime.Singleton);
             builder.Register<ListarMissoesDiarias>(Lifetime.Singleton);
             builder.Register<ColetarMissaoDiaria>(Lifetime.Singleton);
             builder.Register<RegistrarDuelo>(Lifetime.Singleton);

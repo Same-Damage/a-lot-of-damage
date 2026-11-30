@@ -52,7 +52,7 @@ namespace ALotOfDamage.Nuvem
             }
 
             // o ranking não pode derrubar o save
-            try { await Pontuar(ctx, api, Recepcao.Ler<DadosDoProgresso>(r.Nuvem.Progresso).EstagioMaximo, r.Nuvem.Poder); }
+            try { await Pontuar(ctx, api, Recepcao.ProgressoAtivo(r.Nuvem.Progresso).EstagioMaximo, r.Nuvem.Poder); }
             catch (ApiException) { }
             // o cliente já tem o próprio progresso: não precisa voltar
             r.Nuvem.Progresso = "";

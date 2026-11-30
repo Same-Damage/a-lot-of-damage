@@ -49,6 +49,7 @@ namespace ALotOfDamage.World
             int quantidade = coletar.Executar(recursoId);
             Faixa.DoCanvas(KitDeInterface.Canvas()).Mostrar($"+{quantidade} {recurso.NomeDoMaterial}", 1.2f);
             modelo.gameObject.SetActive(false);
+            Marcar(false);
             rebrotaEm = Time.time + recurso.SegundosParaRebrotar;
         }
 
@@ -61,6 +62,7 @@ namespace ALotOfDamage.World
                 {
                     golpes = 0;
                     modelo.gameObject.SetActive(true);
+                    Marcar(true);
                 }
                 return;
             }
@@ -68,6 +70,12 @@ namespace ALotOfDamage.World
             float restante = 1 - 0.35f * golpes / Mathf.Max(1, recurso.Golpes);
             float tremor = Time.time < tremorAte ? Mathf.Sin(Time.time * 80f) * 0.08f : 0;
             modelo.localScale = Vector3.one * (restante + tremor);
+        }
+
+        void Marcar(bool disponivel)
+        {
+            var m = GetComponent<MarcadorNoMapa>();
+            if (m) m.oculto = !disponivel;
         }
 
         void Montar()

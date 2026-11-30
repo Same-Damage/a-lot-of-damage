@@ -8,12 +8,21 @@ namespace ALotOfDamage.Infrastructure
 {
     public class SerializadorDeProgresso : ISerializadorDeProgresso
     {
-        public string Escrever(DadosDoProgresso dados) => JsonUtility.ToJson(dados);
+        public string Escrever(DadosDaConta dados) => JsonUtility.ToJson(dados);
 
-        public DadosDoProgresso Ler(string texto)
+        public DadosDaConta Ler(string texto) => LerConta(texto);
+
+        // Conta, ou um save do formato antigo (um progresso só), que vira o primeiro personagem
+        public static DadosDaConta LerConta(string texto)
         {
             if (string.IsNullOrEmpty(texto)) return null;
-            try { return JsonUtility.FromJson<DadosDoProgresso>(texto); }
+            try
+            {
+                var conta = JsonUtility.FromJson<DadosDaConta>(texto);
+                if (conta != null && conta.Personagens != null && conta.Personagens.Count > 0) return conta;
+                var antigo = JsonUtility.FromJson<DadosDoProgresso>(texto);
+                return antigo == null ? conta : RegrasDaConta.DeSaveAntigo(antigo);
+            }
             catch (ArgumentException) { return null; }
         }
     }

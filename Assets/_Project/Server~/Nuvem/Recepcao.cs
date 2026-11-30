@@ -40,13 +40,43 @@ namespace ALotOfDamage.Nuvem
                 return new RespostaDoEnvio { Resultado = ResultadoDoEnvio.Recusado, Motivo = "pedido inválido", Nuvem = atual };
             if (pedido.Dispositivo != null && pedido.Dispositivo.Length > 60) pedido.Dispositivo = pedido.Dispositivo.Substring(0, 60);
 
-            var novo = Ler<DadosDoProgresso>(pedido.Progresso);
+            DadosDaConta conta = null;
+            DadosDoProgresso novo = null;
             double poder = 0;
-            // os dados vêm do cliente: se nem o jogo consegue ler, não são um progresso
-            try { if (RegrasDaNuvem.ProblemaDosDados(novo) == null) poder = CalcularPoder.De(novo, Catalogo.Value); }
-            catch (Exception e) when (e is NullReferenceException || e is ArgumentException) { novo = null; }
+            // os dados vêm do cliente: se nem o jogo consegue ler, não são uma conta
+            try
+            {
+                conta = LerConta(pedido.Progresso);
+                if (RegrasDaNuvem.ProblemaDosDados(conta) == null)
+                {
+                    novo = RegrasDaConta.ProgressoParaValidar(conta);
+                    if (novo != null) poder = CalcularPoder.De(novo, Catalogo.Value);
+                }
+            }
+            catch (Exception e) when (e is NullReferenceException || e is ArgumentException || e is System.Text.Json.JsonException) { novo = null; conta = null; }
             if (double.IsNaN(poder) || double.IsInfinity(poder)) poder = 0;
-            return RegrasDaNuvem.Receber(new ParametrosDaNuvem(), Catalogo.Value.campanha, atual, Ler<DadosDoProgresso>(atual.Progresso), pedido, novo, poder, agoraUtc);
+            // o antes é o mesmo personagem na conta que já estava na nuvem
+            var anterior = conta == null ? null : RegrasDaConta.ProgressoDe(LerConta(atual.Progresso), conta.AtivoId);
+            return RegrasDaNuvem.Receber(new ParametrosDaNuvem(), Catalogo.Value.campanha, atual, anterior, pedido, novo, poder, agoraUtc);
+        }
+
+        // Conta, ou um save do formato antigo (um progresso só), que vira o primeiro personagem
+        public static DadosDaConta LerConta(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            var conta = Ler<DadosDaConta>(json);
+            if (conta != null && conta.Personagens != null && conta.Personagens.Count > 0) return conta;
+            var antigo = Ler<DadosDoProgresso>(json);
+            return antigo == null ? null : RegrasDaConta.DeSaveAntigo(antigo);
+        }
+
+        public static DadosDoProgresso ProgressoAtivo(string json) => RegrasDaConta.ProgressoParaValidar(LerConta(json));
+
+        public static string AparenciaAtiva(string json)
+        {
+            var c = LerConta(json);
+            var f = c == null ? null : RegrasDaConta.Ativo(c);
+            return f == null ? "" : RegrasDaConta.ParaTexto(f.ClasseId, f.Aparencia);
         }
     }
 }

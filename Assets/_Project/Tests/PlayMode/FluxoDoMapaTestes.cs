@@ -149,7 +149,7 @@ namespace ALotOfDamage.Testes
             var iso = Object.FindAnyObjectByType<CameraIsometrica>();
             iso.Girar(1);
             iso.Girar(1);
-            float giro = EscopoDoJogo.Instancia.Container.Resolve<GiroDaCamera>().Atual();
+            float giro = EscopoDoJogo.Instancia.Container.Resolve<CameraDoJogador>().Giro;
             yield return new WaitForSecondsRealtime(0.6f);
 
             var jogador = GameObject.FindWithTag("Player");

@@ -16,35 +16,84 @@ namespace ALotOfDamage.Infrastructure
         public void Salvar(Progresso p) { }
     }
 
-    // Progresso salvo em JSON num arquivo do dispositivo. Grava num temporário e troca, para não corromper o save.
-    public class RepositorioDeProgressoEmArquivo : IRepositorioDeProgresso
+    // Preferências do aparelho num arquivo pequeno ao lado do save (a abertura já vista); nos testes, só na memória
+    public class PreferenciasDoAparelho : IPreferenciasDoAparelho
     {
+        [Serializable]
+        class Dados { public bool IntroVista; }
+
         readonly string caminho;
-        Progresso progresso;
+        Dados dados;
 
-        public RepositorioDeProgressoEmArquivo(string caminho) => this.caminho = caminho;
+        public PreferenciasDoAparelho(string caminho) => this.caminho = caminho;
 
-        public Progresso Carregar()
+        Dados Atual
         {
-            if (progresso != null) return progresso;
-            DadosDoProgresso dados = null;
+            get
+            {
+                if (dados != null) return dados;
+                try { if (caminho != null && File.Exists(caminho)) dados = JsonUtility.FromJson<Dados>(File.ReadAllText(caminho)); }
+                catch (Exception) { }
+                return dados ?? (dados = new Dados());
+            }
+        }
+
+        public bool IntroVista => Atual.IntroVista;
+
+        public void MarcarIntroVista()
+        {
+            Atual.IntroVista = true;
+            if (caminho == null) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(caminho));
+            File.WriteAllText(caminho, JsonUtility.ToJson(Atual));
+        }
+    }
+
+    // Conta guardada só na memória (testes automáticos não mexem no save de quem desenvolve)
+    public class ArmazemDaContaEmMemoria : IArmazemDaConta
+    {
+        DadosDaConta conta;
+        public DadosDaConta Ler() => conta;
+        public void Gravar(DadosDaConta c) => conta = c;
+    }
+
+    // Conta salva em JSON num arquivo do dispositivo. Grava num temporário e troca, para não corromper o save.
+    // Sem conta ainda, lê o save antigo (um progresso só), que vira o primeiro personagem
+    public class ArmazemDaContaEmArquivo : IArmazemDaConta
+    {
+        readonly string caminho, caminhoDoSaveAntigo;
+
+        public ArmazemDaContaEmArquivo(string caminho, string caminhoDoSaveAntigo = null)
+        {
+            this.caminho = caminho;
+            this.caminhoDoSaveAntigo = caminhoDoSaveAntigo;
+        }
+
+        public DadosDaConta Ler()
+        {
             try
             {
-                if (File.Exists(caminho)) dados = JsonUtility.FromJson<DadosDoProgresso>(File.ReadAllText(caminho));
+                if (File.Exists(caminho))
+                {
+                    var conta = SerializadorDeProgresso.LerConta(File.ReadAllText(caminho));
+                    if (conta == null) Debug.LogWarning("Save ilegível, começando do zero.");
+                    return conta;
+                }
+                if (!string.IsNullOrEmpty(caminhoDoSaveAntigo) && File.Exists(caminhoDoSaveAntigo))
+                    return SerializadorDeProgresso.LerConta(File.ReadAllText(caminhoDoSaveAntigo));
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"Save ilegível, começando do zero: {e.Message}");
             }
-            return progresso = Progresso.Importar(dados);
+            return null;
         }
 
-        public void Salvar(Progresso p)
+        public void Gravar(DadosDaConta conta)
         {
-            progresso = p;
             Directory.CreateDirectory(Path.GetDirectoryName(caminho));
             string temporario = caminho + ".tmp";
-            File.WriteAllText(temporario, JsonUtility.ToJson(p.Exportar()));
+            File.WriteAllText(temporario, JsonUtility.ToJson(conta));
             if (File.Exists(caminho)) File.Delete(caminho);
             File.Move(temporario, caminho);
         }

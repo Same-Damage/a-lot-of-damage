@@ -16,6 +16,9 @@ namespace ALotOfDamage.Core
         public double MultiplicadorDaUltimate = 50;
         public int PerfuraACada;                      // 0 = classe sem perfuração; o golpe que fecha a conta do combo perfura
         public double MultiplicadorDaPerfuracao = 1;
+        public double MultiplicadorNoPontoFraco = 1;  // Arqueira: o ponto fraco vale mais
+        public double ChanceDeGolpeDuplo;             // Ladino: chance de o click acertar duas vezes
+        public double ChanceCriticaExtra;             // Mago: soma na chance crítica
     }
 
     [Serializable]
@@ -51,17 +54,14 @@ namespace ALotOfDamage.Core
             c != null && c.PerfuraACada > 0 && combo > 0 && combo % c.PerfuraACada == 0 ? Math.Max(1, c.MultiplicadorDaPerfuracao) : 1;
 
         // Tudo o que a passiva da classe faz no golpe
-        public static double MultiplicadorDaClasse(DefinicaoDeClasse c, int combo) =>
-            MultiplicadorDeFuria(c, combo) * MultiplicadorDePerfuracao(c, combo);
+        public static double MultiplicadorDaClasse(DefinicaoDeClasse c, int combo, bool pontoFraco = false) =>
+            MultiplicadorDeFuria(c, combo) * MultiplicadorDePerfuracao(c, combo)
+            * (pontoFraco && c != null ? Math.Max(1, c.MultiplicadorNoPontoFraco) : 1);
 
-        // A classe vem do herói escolhido: a de mesmo id (sem diferença de maiúsculas) ou a padrão
-        public static string ClasseDoHeroi(IReadOnlyList<DefinicaoDeClasse> classes, string heroiId)
-        {
-            if (!string.IsNullOrEmpty(heroiId))
-                foreach (var c in classes)
-                    if (string.Equals(c.Id, heroiId, StringComparison.OrdinalIgnoreCase)) return c.Id;
-            return Progresso.ClassePadrao;
-        }
+        // sorteio em [0, 1)
+        public static bool GolpeDuplo(DefinicaoDeClasse c, double sorteio) => c != null && sorteio < c.ChanceDeGolpeDuplo;
+
+        public static double ChanceCritica(DefinicaoDeClasse c, double chanceBase) => Math.Min(1, chanceBase + (c?.ChanceCriticaExtra ?? 0));
 
         public static double DanoDoFollower(DefinicaoDeFollower f, double danoAutomatico) =>
             f == null ? 0 : danoAutomatico * f.FracaoDoAutoAtaque;

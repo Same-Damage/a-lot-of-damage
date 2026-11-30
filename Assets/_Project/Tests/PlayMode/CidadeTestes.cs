@@ -74,17 +74,17 @@ namespace ALotOfDamage.Testes
             Assert.IsTrue(outro.IsConnectedClient);
 
             var dele = outro.LocalClient.PlayerObject.GetComponent<JogadorNaCidade>();
-            dele.Escrever(new PresencaNaCidade { JogadorId = "b", Nome = "<b>Bia", Guilda = "Os Testes", HeroiId = "Mago", FollowerId = "pip" });
+            dele.Escrever(new PresencaNaCidade { JogadorId = "b", Nome = "<b>Bia", Guilda = "Os Testes", Aparencia = RegrasDaConta.ParaTexto("mago", new AparenciaEscolhida()), FollowerId = "pip" });
             dele.Escrever(new Vector3(3, 0, 4));
             JogadorNaCidade copia = null;
             for (float t = 0; t < 5; t += Time.unscaledDeltaTime)
             {
                 copia = JogadorNaCidade.Presentes.Find(j => j.NetworkManager == dono && !j.EhMeu);
-                if (copia && copia.Presenca().HeroiId == "Mago" && copia.Destino.x > 2) break;
+                if (copia && copia.Presenca().Aparencia.StartsWith("mago|") && copia.Destino.x > 2) break;
                 yield return null;
             }
             Assert.IsNotNull(copia);
-            Assert.AreEqual("Mago", copia.Presenca().HeroiId);
+            Assert.AreEqual(RegrasDaConta.ParaTexto("mago", new AparenciaEscolhida()), copia.Presenca().Aparencia);
             Assert.AreEqual("bBia", copia.Presenca().Nome);
             Assert.AreEqual(new Vector3(3, 0, 4), copia.Destino);
             yield return new WaitForSeconds(0.5f);

@@ -1,19 +1,15 @@
 namespace ALotOfDamage.Core
 {
-    public enum Vantagem { Normal, Preventivo, Emboscada }
+    public enum Vantagem { Normal, Preventivo }
 
-    // Regras puras de quem começa com vantagem e de quando o monstro persegue
+    // Só o jogador começa a batalha: os monstros vagam e não perseguem. Atacar pelas costas (sem ser visto) é preventivo
     public static class RegrasDoEncontro
     {
-        public static Vantagem AoAtacar(bool inimigoPerseguindo) =>
-            inimigoPerseguindo ? Vantagem.Normal : Vantagem.Preventivo;
-
-        public static Vantagem AoSerAlcancado() => Vantagem.Emboscada;
-
-        public static bool DevePerseguir(bool perseguindo, float distancia, float raioDeVisao, float raioDeDesistencia, bool emProtecao)
+        // (olharX, olharZ) é para onde o monstro olha; (paraOJogadorX, paraOJogadorZ) vai do monstro até o jogador
+        public static Vantagem AoAtacar(float olharX, float olharZ, float paraOJogadorX, float paraOJogadorZ)
         {
-            if (perseguindo) return distancia <= raioDeDesistencia;
-            return distancia < raioDeVisao && !emProtecao;
+            if (olharX * olharX + olharZ * olharZ < 1e-6f) return Vantagem.Preventivo;
+            return olharX * paraOJogadorX + olharZ * paraOJogadorZ < 0 ? Vantagem.Preventivo : Vantagem.Normal;
         }
 
         // Monstro derrotado volta ao mapa depois de um tempo, para o bestiário poder ser completado

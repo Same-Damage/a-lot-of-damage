@@ -1,14 +1,15 @@
 using ALotOfDamage.Core;
 using ALotOfDamage.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using VContainer;
 
 namespace ALotOfDamage.World
 {
     // Câmera isométrica que só se move quando o alvo sai da zona morta central.
-    // Gira em passos com Q e E (ombros do controle; botões na tela em aparelho com toque); o giro fica no progresso
-    // (GiroDaCamera), para a câmera voltar igual depois da batalha, na cidade e ao abrir o jogo.
+    // Gira em passos com Q e E (ombros do controle; botões na tela no toque) e aproxima com a roda do mouse,
+    // os botões + e − na tela ou o direcional do controle. Giro e zoom ficam no progresso (CameraDoJogador).
     // Começa depois dos outros Start, para enquadrar o jogador já no ponto de retorno da batalha
     [DefaultExecutionOrder(100)]
     public class CameraIsometrica : MonoBehaviour
@@ -25,7 +26,11 @@ namespace ALotOfDamage.World
 
         // Ângulo atual da câmera, já valendo antes do primeiro LateUpdate
         public Quaternion Orientacao => Quaternion.Euler(inclinacao, rotacao, 0f);
-        public float distancia = 18f;
+
+        [Header("Zoom")]
+        public float distancia = RegrasDaCamera.DistanciaPadrao;
+        [Tooltip("Segundos para chegar ao zoom novo")]
+        public float tempoDoZoom = 0.15f;
 
         [Header("Zona morta (unidades do mundo no plano XZ)")]
         public Vector2 zonaMorta = new Vector2(4f, 2.5f);
@@ -33,30 +38,54 @@ namespace ALotOfDamage.World
 
         Vector3 foco;
         Vector3 velocidade;
-        float rotacaoAlvo, velocidadeDoGiro;
-        GiroDaCamera giroSalvo;
+        float rotacaoAlvo, velocidadeDoGiro, distanciaAlvo, velocidadeDoZoom, salvarZoomEm = -1;
+        CameraDoJogador salvo;
 
         [Inject]
-        public void Construir(GiroDaCamera giroSalvo) => this.giroSalvo = giroSalvo;
+        public void Construir(CameraDoJogador salvo) => this.salvo = salvo;
 
         void Start()
         {
-            if (giroSalvo != null) rotacao = giroSalvo.Atual();
+            if (salvo != null)
+            {
+                rotacao = salvo.Giro;
+                distancia = salvo.Distancia;
+            }
             rotacaoAlvo = rotacao;
+            distanciaAlvo = distancia = RegrasDaCamera.Limitar(distancia);
             if (alvo) foco = alvo.position;
             Posicionar(true);
-            if (Application.isMobilePlatform || Touchscreen.current != null) CriarBotoesDeGiro();
+            CriarBotoes();
         }
 
         public void Girar(int sentido)
         {
             rotacaoAlvo += sentido * passoDoGiro;
-            giroSalvo?.Guardar(rotacaoAlvo);
+            salvo?.GuardarGiro(rotacaoAlvo);
         }
 
-        void CriarBotoesDeGiro()
+        // Passos positivos aproximam
+        public void Aproximar(float passos)
+        {
+            distanciaAlvo = RegrasDaCamera.Zoom(distanciaAlvo, passos);
+            salvarZoomEm = Time.unscaledTime + 0.5f;   // salva quando parar de mexer
+        }
+
+        // Vai direto para o alvo, sem deslizar (o alvo foi teletransportado)
+        public void Saltar()
+        {
+            if (alvo) foco = alvo.position;
+            Posicionar(true);
+        }
+
+        void CriarBotoes()
         {
             var canvas = KitDeInterface.Canvas();
+            var mais = KitDeInterface.Botao("Aproximar", canvas, "+", () => Aproximar(1), 34);
+            KitDeInterface.Ancorar((RectTransform)mais.transform, new Vector2(1, 0.5f), new Vector2(-70, 20), new Vector2(64, 64));
+            var menos = KitDeInterface.Botao("Afastar", canvas, "−", () => Aproximar(-1), 34);
+            KitDeInterface.Ancorar((RectTransform)menos.transform, new Vector2(1, 0.5f), new Vector2(-70, -52), new Vector2(64, 64));
+            if (!Application.isMobilePlatform && Touchscreen.current == null) return;
             var esquerda = KitDeInterface.Botao("GirarEsquerda", canvas, "↺", () => Girar(-1), 34);
             KitDeInterface.Ancorar((RectTransform)esquerda.transform, new Vector2(1, 0.5f), new Vector2(-160, 120), new Vector2(72, 72));
             var direita = KitDeInterface.Botao("GirarDireita", canvas, "↻", () => Girar(1), 34);
@@ -69,8 +98,25 @@ namespace ALotOfDamage.World
             var g = Gamepad.current;
             if ((k != null && k.qKey.wasPressedThisFrame) || (g != null && g.leftShoulder.wasPressedThisFrame)) Girar(-1);
             if ((k != null && k.eKey.wasPressedThisFrame) || (g != null && g.rightShoulder.wasPressedThisFrame)) Girar(1);
+            if (g != null && g.dpad.up.wasPressedThisFrame) Aproximar(1);
+            if (g != null && g.dpad.down.wasPressedThisFrame) Aproximar(-1);
+            // a roda do mouse vale só fora da interface (no mini mapa ela é do mini mapa)
+            var mouse = Mouse.current;
+            if (mouse != null && !(EventSystem.current && EventSystem.current.IsPointerOverGameObject()))
+            {
+                float roda = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(roda) > 0.01f) Aproximar(Mathf.Sign(roda));
+            }
+
             rotacao = Mathf.SmoothDampAngle(rotacao, rotacaoAlvo, ref velocidadeDoGiro, tempoDoGiro * 0.4f);
             if (Mathf.Abs(Mathf.DeltaAngle(rotacao, rotacaoAlvo)) < 0.05f) rotacao = rotacaoAlvo;
+            distancia = Mathf.SmoothDamp(distancia, distanciaAlvo, ref velocidadeDoZoom, tempoDoZoom);
+            if (Mathf.Abs(distancia - distanciaAlvo) < 0.01f) distancia = distanciaAlvo;
+            if (salvarZoomEm > 0 && Time.unscaledTime >= salvarZoomEm)
+            {
+                salvarZoomEm = -1;
+                salvo?.GuardarDistancia(distanciaAlvo);
+            }
         }
 
         void LateUpdate()
@@ -97,9 +143,9 @@ namespace ALotOfDamage.World
             Quaternion rot = Orientacao;
             Vector3 desejado = foco - rot * Vector3.forward * distancia;
             transform.rotation = rot;
-            // girando, a posição acompanha o ângulo na hora (sem atraso da suavização)
-            if (velocidadeDoGiro * velocidadeDoGiro > 0.01f) { transform.position = desejado; return; }
-            transform.position = imediato ? desejado
+            // girando ou aproximando, a posição acompanha na hora (sem atraso da suavização)
+            bool mexendo = velocidadeDoGiro * velocidadeDoGiro > 0.01f || velocidadeDoZoom * velocidadeDoZoom > 0.0001f;
+            transform.position = imediato || mexendo ? desejado
                 : Vector3.SmoothDamp(transform.position, desejado, ref velocidade, suavizacao);
         }
 

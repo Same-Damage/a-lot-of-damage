@@ -56,6 +56,7 @@ namespace ALotOfDamage.World
             Casa(m, 242, 22.5f, 6, 5, 3.4f, TelhaAzul, false);
             Casa(m, 298, 22, 7.5f, 5.5f, 3.6f, Telha, false);
             Ferraria(m);
+            Coliseu(m);
             for (int i = 0; i < 8; i++) Poste(m, i * 45 + 22.5f, 13.5f);
             for (int i = 0; i < 4; i++) Barraca(m, 40 + i * 80 + (i > 1 ? 40 : 0), 14.2f);
             m.Transformacao = Matrix4x4.identity;
@@ -106,6 +107,34 @@ namespace ALotOfDamage.World
             if (!placa) return;
             Bloco(m, Madeira, new Vector3(0, 2.8f, frente + 0.3f), new Vector3(3f, 0.9f, 0.2f));
             Bloco(m, Ouro, new Vector3(0, 3.05f, frente + 0.36f), new Vector3(1.6f, 0.4f, 0.2f));
+        }
+
+        // Coliseu do duelo, numa ilhota ao norte: chão de areia, muro em anel, arquibancadas e bandeiras
+        static void Coliseu(Malhas m)
+        {
+            var c = new Vector3(RegrasDaCidade.CentroDoColiseuX, 0, RegrasDaCidade.CentroDoColiseuZ);
+            float r = RegrasDaCidade.RaioDoColiseu;
+            m.Transformacao = Matrix4x4.identity;
+            m.Cilindro(Grama, c + new Vector3(0, -1f, 0), r + 12, r + 10, 1f, 32);
+            m.Cilindro(Areia, c + new Vector3(0, -3f, 0), r + 16, r + 12, 2.2f, 32);
+            m.Cilindro(Areia, c + new Vector3(0, -0.3f, 0), r, r, 0.32f, 32);
+            const int pedras = 28;
+            for (int i = 0; i < pedras; i++)
+            {
+                float a = i * 360f / pedras;
+                var rot = Quaternion.Euler(0, a, 0);
+                // muro baixo em volta da areia, arquibancada em dois degraus atrás
+                m.Transformacao = Matrix4x4.TRS(c + rot * new Vector3(0, 0, r + 0.6f), rot, Vector3.one);
+                Bloco(m, PedraEscura, Vector3.zero, new Vector3(3.6f, 1.6f, 1.1f));
+                m.Transformacao = Matrix4x4.TRS(c + rot * new Vector3(0, 0, r + 2.4f), rot, Vector3.one);
+                Bloco(m, Pedra, Vector3.zero, new Vector3(4.2f, 2.4f, 2f));
+                m.Transformacao = Matrix4x4.TRS(c + rot * new Vector3(0, 0, r + 4.2f), rot, Vector3.one);
+                Bloco(m, Pedra, Vector3.zero, new Vector3(4.8f, 3.6f, 2f));
+                if (i % 4 != 0) continue;
+                m.Cilindro(Madeira, new Vector3(0, 3.6f, 0), 0.1f, 0.08f, 2.4f, 5);
+                Bloco(m, i % 8 == 0 ? Telha : TelhaAzul, new Vector3(0.6f, 5.2f, 0), new Vector3(1.2f, 0.7f, 0.06f));
+            }
+            m.Transformacao = Matrix4x4.identity;
         }
 
         static void Ferraria(Malhas m)

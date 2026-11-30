@@ -1,33 +1,21 @@
-using System.Collections.Generic;
+using System;
+using ALotOfDamage.Core;
 using UnityEngine;
 
 namespace ALotOfDamage.Visual
 {
-    // Os heróis em sprite montados na cena (um por aparência de AparenciasDosHerois); só o escolhido fica ativo
+    // O herói do jogador na cena: um sprite com o visual do personagem ativo da conta (classe, penteado e cores).
+    // Quem monta a cena passa a aparência por Aplicar
     public class HeroisDaCena : MonoBehaviour
     {
         public PersonagemVisual[] herois;
 
-        string[] nomes;
+        public PersonagemVisual Heroi => herois.Length > 0 ? herois[0] : null;
 
-        public IReadOnlyList<string> Nomes
+        public void Aplicar(AparenciaDeHeroi aparencia)
         {
-            get
-            {
-                if (nomes != null) return nomes;
-                nomes = new string[herois.Length];
-                for (int i = 0; i < herois.Length; i++) nomes[i] = herois[i].name;
-                return nomes;
-            }
-        }
-
-        // Liga o herói com esse nome e desliga os outros; nome desconhecido liga o primeiro
-        public PersonagemVisual Mostrar(string nome)
-        {
-            int escolhido = 0;
-            for (int i = 0; i < herois.Length; i++) if (herois[i].name == nome) escolhido = i;
-            for (int i = 0; i < herois.Length; i++) herois[i].gameObject.SetActive(i == escolhido);
-            return herois[escolhido];
+            foreach (var h in herois)
+                if (h is PersonagemEmSprite s) s.UsarAparencia(aparencia);
         }
     }
 }

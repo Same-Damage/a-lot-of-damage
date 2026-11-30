@@ -1,6 +1,7 @@
 using ALotOfDamage.Core;
 using ALotOfDamage.UI;
 using ALotOfDamage.Visual;
+using ALotOfDamage.World;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,10 +13,13 @@ namespace ALotOfDamage.Network
 {
     // Duelo ao vivo na cidade (RegrasDoDuelo). Perto de outro jogador: "Desafiar" (V ou o botão). Quando os dois se
     // desafiam, começa uma contagem e cada um clica por 30 s (clique, Espaço ou A no controle); vale o combo.
-    // Cada um escreve só os próprios dados na rede (JogadorNaCidade) e calcula o resultado com os do outro
+    // Cada um escreve só os próprios dados na rede (JogadorNaCidade) e calcula o resultado com os do outro.
+    // Durante o duelo os dois ficam no coliseu (longe da praça, na mesma cena) e depois voltam para onde estavam
     public class DueloNaCidade : MonoBehaviour
     {
         public Transform jogador;
+        public MovimentoDoJogador movimento;
+        public CameraIsometrica cameraIsometrica;
         public HeroisDaCena herois;
         public float distanciaParaDesafiar = 4f;
         public float segundosParaPerderOCombo = 1f;
@@ -33,7 +37,8 @@ namespace ALotOfDamage.Network
         double meuPronto;
         int pontos, combo;
         float ultimoClique, limparEm = -1;
-        bool resultadoGuardado;
+        bool resultadoGuardado, noColiseu;
+        Vector3 voltarPara;
         string textoMostrado, rotuloMostrado;
         float proximoTexto;
 
@@ -75,6 +80,7 @@ namespace ALotOfDamage.Network
             if (pareados)
             {
                 if (meuPronto <= 0) meuPronto = Agora;
+                if (!noColiseu) IrAoColiseu(meuId, outro.Presenca().JogadorId);
                 if (outro.ProntoEm > 0) { Lutar(); return; }
                 Escrever();
                 if (Pode(0.25f)) Situacao($"Preparando o duelo com {outro.Presenca().Nome}...", null, false);
@@ -161,8 +167,35 @@ namespace ALotOfDamage.Network
             Escrever();
         }
 
+        // Os dois vão para lados opostos da areia, de frente um para o outro; a câmera vai junto
+        void IrAoColiseu(string meuId, string idDoOutro)
+        {
+            noColiseu = true;
+            voltarPara = jogador.position;
+            var (x, z) = RegrasDaCidade.LugarNoColiseu(meuId, idDoOutro);
+            Levar(new Vector3(x, voltarPara.y, z), true);
+            var heroi = Heroi() as PersonagemEmSprite;
+            if (heroi) heroi.OlharPara(new Vector3(RegrasDaCidade.CentroDoColiseuX - x, 0, 0));
+        }
+
+        void Levar(Vector3 ponto, bool travar)
+        {
+            if (movimento)
+            {
+                movimento.Teletransportar(ponto);
+                movimento.travado = travar;
+            }
+            else jogador.position = ponto;
+            if (cameraIsometrica) cameraIsometrica.Saltar();
+        }
+
         void Limpar()
         {
+            if (noColiseu)
+            {
+                noColiseu = false;
+                Levar(voltarPara, false);
+            }
             meuDesafio = "";
             meuPronto = 0;
             pontos = combo = 0;

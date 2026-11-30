@@ -54,7 +54,9 @@ namespace ALotOfDamage.World
             }
             if (maisPerto)
             {
-                maisPerto.Enfrentar(RegrasDoEncontro.AoAtacar(maisPerto.Perseguindo));
+                var paraOJogador = transform.position - maisPerto.transform.position;
+                var olhar = maisPerto.Olhar;
+                maisPerto.Enfrentar(RegrasDoEncontro.AoAtacar(olhar.x, olhar.z, paraOJogador.x, paraOJogador.z));
                 return;
             }
 
