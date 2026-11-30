@@ -28,5 +28,19 @@ namespace ALotOfDamage.Testes.EditMode
             foreach (TipoDeHabilidade t in System.Enum.GetValues(typeof(TipoDeHabilidade)))
                 Assert.IsFalse(DesenhosDeIcones.Do(DesenhosDeIcones.DaHabilidade(t)).Pixels.SequenceEqual(padrao), t.ToString());
         }
+    
+        [Test]
+        public void Cada_slot_de_item_tem_desenho_proprio_com_joia_da_raridade()
+        {
+            var slots = (SlotDeItem[])System.Enum.GetValues(typeof(SlotDeItem));
+            var desenhos = slots.Select(sl => DesenhosDeIcones.DoItem(sl).Pixels).ToList();
+            for (int i = 0; i < desenhos.Count; i++)
+            {
+                Assert.Contains(Tons.Contorno, desenhos[i], slots[i].ToString());
+                Assert.Contains(DesenhosDeIcones.TomDaRaridade, desenhos[i], slots[i].ToString());
+                for (int j = i + 1; j < desenhos.Count; j++)
+                    Assert.IsFalse(desenhos[i].SequenceEqual(desenhos[j]), slots[i] + " = " + slots[j]);
+            }
+        }
     }
 }
