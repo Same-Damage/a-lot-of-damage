@@ -13,6 +13,8 @@ namespace ALotOfDamage.Visual
         [Tooltip("Para onde olha ao nascer (no mundo); zero = de frente para a câmera")]
         public Vector3 olharInicial;
         public float duracaoDoGolpe = 0.3f;
+        [Tooltip("NPCs não mostram arma")]
+        public bool armado = true;
 
         static readonly Color Metal = new Color(0.72f, 0.75f, 0.8f);
         static readonly Color CorDoDano = new Color(1f, 0.45f, 0.45f);
@@ -34,7 +36,7 @@ namespace ALotOfDamage.Visual
         void Montar()
         {
             var a = AparenciasDosHerois.Por(aparencia);
-            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => DesenhosDePersonagem.Criar(a, comArma, d, p, q));
+            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => DesenhosDePersonagem.Criar(a, comArma && armado, d, p, q));
             var armaClara = Color.Lerp(Metal, corDaArma, 0.6f) * (1 + 0.25f * Mathf.Clamp01(brilhoDaArma));
             var paleta = Paletas.Criar(Paletas.Cor(a.Roupa, Color.gray), Paletas.Cor(a.Segunda, Color.gray), new Color(0.12f, 0.1f, 0.18f),
                 Paletas.Cor(a.Pele, Color.white), Paletas.Cor(a.Cabelo, Color.black), armaClara);

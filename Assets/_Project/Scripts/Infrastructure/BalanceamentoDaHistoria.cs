@@ -12,11 +12,10 @@ namespace ALotOfDamage.Infrastructure
     [CreateAssetMenu(menuName = "A Lot of Damage/Balanceamento da História")]
     public class BalanceamentoDaHistoria : Balanceamento<BalanceamentoDaHistoria>
     {
-        // Um sistema novo a cada poucos estágios, sempre apresentado por uma cena
+        // Um sistema novo a cada poucos estágios, sempre apresentado por uma cena (o inventário já vem aberto)
         public List<LiberacaoDeSistema> liberacoes = new List<LiberacaoDeSistema>
         {
             L(SistemaDoJogo.Forja, 3),
-            L(SistemaDoJogo.Inventario, 5),
             L(SistemaDoJogo.Bestiario, 7),
             L(SistemaDoJogo.Followers, 10),
             L(SistemaDoJogo.Conquistas, 12),
@@ -46,7 +45,7 @@ namespace ALotOfDamage.Infrastructure
                     C("cap1_inventario", 5,
                         ("Capitã Marina", "Um chefe guardava esta trilha! Olhe só o que ele deixou cair."),
                         ("Capitã Marina", "Os monstros carregam equipamentos de quem eles venceram. Guarde, equipe e venda o que sobrar."),
-                        ("Narrador", "O Inventário está aberto.")),
+                        ("Narrador", "Abra o Inventário para equipar o que os monstros deixam cair.")),
                     C("cap1_bestiario", 7,
                         ("Sábio Odran", "Cada criatura tem seus pontos fracos. Quanto mais você enfrenta, mais aprende sobre ela."),
                         ("Narrador", "O Bestiário está aberto: derrotar um tipo de monstro muitas vezes dá bônus permanentes.")),
@@ -89,6 +88,49 @@ namespace ALotOfDamage.Infrastructure
                         ("Narrador", "A Ascensão está aberta: recomece em troca de Almas, que multiplicam todo o dano para sempre.")),
                 },
             },
+            new DefinicaoDeCapitulo
+            {
+                Numero = 2, Nome = "As Ilhas do Céu", EstagioFinal = 60,
+                NomeDoChefeFinal = "Serpente das Tempestades", MultiplicadorDoChefeFinal = 3,
+                Cenas = new List<DefinicaoDeCena>
+                {
+                    C("cap2_nave", 32,
+                        ("Engenheiro Tobias", "Então é você que anda caçando fragmentos da coroa? A Capitã me falou de você."),
+                        ("Engenheiro Tobias", "Esta é a Andorinha, a nave aérea mais teimosa do porto. Ela leva a gente até as ilhas que nenhum barco alcança."),
+                        ("Capitã Marina", "Eu cuido do porto. Vá com o Tobias, e traga esses fragmentos antes do Rei Caído.")),
+                    C("cap2_ceu", 33,
+                        ("Engenheiro Tobias", "Bem-vindo às Ilhas do Céu! Pedra flutuando, vento o tempo todo... e harpias por todo lado."),
+                        ("Engenheiro Tobias", "Elas guardam o que brilha. Aposto que algum fragmento está num ninho por aqui.")),
+                    C("cap2_nuvens", 38,
+                        ("Sábio Odran", "Essas nuvens que se mexem sozinhas não são nuvens. São vapor celeste que ganhou vontade própria."),
+                        ("Sábio Odran", "O poder dos fragmentos está despertando o próprio céu.")),
+                    C("cap2_tempestade", 46,
+                        ("Engenheiro Tobias", "Segure firme! Entramos no Arquipélago das Tempestades."),
+                        ("Engenheiro Tobias", "Os raios aqui só caem onde há fragmentos. Ou seja: vamos direto para onde os raios caem.")),
+                    C("cap2_rei", 52,
+                        ("Rei Caído", "Você chegou longe, herói. Mas o céu responde a mim, não a você."),
+                        ("Rei Caído", "Minha serpente guarda o fragmento das tempestades. Vá buscá-lo... se puder.")),
+                    C("cap2_chefe", 60,
+                        ("Engenheiro Tobias", "Lá está ela: a Serpente das Tempestades. A Andorinha não aguenta outra volta, é agora ou nunca!")),
+                    C("cap2_fim", 61,
+                        ("Engenheiro Tobias", "Conseguimos! O céu está calmo de novo."),
+                        ("Capitã Marina", "(pelo rádio) Dois fragmentos! O Rei Caído deve estar furioso."),
+                        ("Narrador", "Fim do Capítulo 2. Os estágios seguem: fique mais forte para o que vem pela frente.")),
+                },
+            },
+        };
+
+        // Missões diárias dos NPCs da cidade: renovam à meia-noite (UTC)
+        public List<DefinicaoDeMissaoDiaria> missoesDiarias = new List<DefinicaoDeMissaoDiaria>
+        {
+            new DefinicaoDeMissaoDiaria { Id = "cacada", Npc = "Capitã Marina", Tipo = TipoDeMissaoDiaria.VencerMonstros, Meta = 30, Cristais = 15, VitoriasDeOuro = 20,
+                Fala = "Os monstros não param de chegar ao porto. Derrote 30 deles hoje." },
+            new DefinicaoDeMissaoDiaria { Id = "colheita", Npc = "Alquimista Vex", Tipo = TipoDeMissaoDiaria.ColetarRecursos, Meta = 5, Cristais = 10, VitoriasDeOuro = 10,
+                Fala = "Meus frascos estão vazios. Traga 5 ingredientes colhidos no mapa." },
+            new DefinicaoDeMissaoDiaria { Id = "forja", Npc = "Ferreira Brunhilda", Tipo = TipoDeMissaoDiaria.FabricarItens, Meta = 2, Cristais = 10, VitoriasDeOuro = 15,
+                Fala = "A forja precisa trabalhar. Fabrique 2 itens hoje." },
+            new DefinicaoDeMissaoDiaria { Id = "chefes", Npc = "Engenheiro Tobias", Tipo = TipoDeMissaoDiaria.DerrotarChefes, Meta = 2, Cristais = 20, VitoriasDeOuro = 30,
+                Fala = "Preciso de peças de chefe para a Andorinha. Derrote 2 chefes hoje." },
         };
 
         static LiberacaoDeSistema L(SistemaDoJogo s, int estagio) => new LiberacaoDeSistema { Sistema = s, Estagio = estagio };

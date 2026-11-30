@@ -27,6 +27,9 @@ namespace ALotOfDamage.World
         readonly MontadorDeAtlas atlas = new MontadorDeAtlas();
         Vector3[] vertices;
         Mesh malha;
+        int passo;
+        float proximoPasso, giroAplicado = float.NaN;
+        const float SegundosPorPasso = 0.35f;
 
         public Texture2D Atlas { get; }
 
@@ -105,6 +108,22 @@ namespace ALotOfDamage.World
             malha.uv = uvs;
             malha.triangles = triangulos;
             return malha;
+        }
+
+        // Chamado todo quadro: só reescreve a malha quando o vento passa de passo ou a câmera gira.
+        // "olhar" é a orientação da câmera; "dono" é o objeto que tem a malha
+        public void Atualizar(float agora, Quaternion olhar, Transform dono)
+        {
+            float giro = olhar.eulerAngles.y;
+            bool virou = giro != giroAplicado;
+            if (agora >= proximoPasso)
+            {
+                proximoPasso = agora + SegundosPorPasso;
+                passo = (passo + 1) % RegrasDoSprite.PassosDoVento;
+            }
+            else if (!virou) return;
+            giroAplicado = giro;
+            Posicionar(passo, dono.InverseTransformDirection(olhar * Vector3.right), dono.InverseTransformDirection(olhar * Vector3.up));
         }
 
         // Põe cada sprite de frente para a câmera ("direita" e "cima" dela, no espaço da malha) no passo do vento

@@ -232,7 +232,7 @@ namespace ALotOfDamage.Combat
             bool critico = Random.value < atributos.ChanceCritica;
             bool pontoFraco = pontoFracoRestante > 0;
             double dano = RegrasDoClick.Dano(Parametros(), combo, critico, pontoFraco)
-                * RegrasDePersonagem.MultiplicadorDeFuria(atributos.Classe, combo);
+                * RegrasDePersonagem.MultiplicadorDaClasse(atributos.Classe, combo);
 
             var tipo = TipoDeGolpe.Click;
             Color cor = CorDoClick;

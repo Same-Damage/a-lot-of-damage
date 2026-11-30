@@ -28,10 +28,20 @@ namespace ALotOfDamage.Core
             new AparenciaDeHeroi { Id = "Lanceiro", Arma = TipoDeArma.Lanca, Penteado = Penteado.Curto, Cabelo = "#2A2020", Roupa = "#A83A30", Segunda = "#5A4030", Pele = "#D8A880" },
         };
 
-        // Id desconhecido cai no primeiro
+        // NPCs da cidade (os das missões diárias): mesmo desenho dos heróis, sem virar herói jogável
+        public static readonly IReadOnlyList<AparenciaDeHeroi> Npcs = new[]
+        {
+            new AparenciaDeHeroi { Id = "Capitã Marina", Arma = TipoDeArma.Espada, Penteado = Penteado.Longo, Cabelo = "#2A3A5A", Roupa = "#2E5E9A", Segunda = "#E8DCC0" },
+            new AparenciaDeHeroi { Id = "Alquimista Vex", Arma = TipoDeArma.Cajado, Penteado = Penteado.Capuz, Tunica = true, Cabelo = "#6A3A8A", Roupa = "#5A8A4A", Segunda = "#3A2A4A" },
+            new AparenciaDeHeroi { Id = "Ferreira Brunhilda", Arma = TipoDeArma.Espada, Penteado = Penteado.Longo, Cabelo = "#C8A040", Roupa = "#6A4A3A", Segunda = "#3A3A3A", Pele = "#E8B890" },
+            new AparenciaDeHeroi { Id = "Engenheiro Tobias", Arma = TipoDeArma.Adaga, Penteado = Penteado.Curto, Cabelo = "#5A3A20", Roupa = "#C08A3A", Segunda = "#4A4A5A" },
+        };
+
+        // Id desconhecido cai no primeiro herói
         public static AparenciaDeHeroi Por(string id)
         {
             foreach (var a in Todas) if (a.Id == id) return a;
+            foreach (var a in Npcs) if (a.Id == id) return a;
             return Todas[0];
         }
     }

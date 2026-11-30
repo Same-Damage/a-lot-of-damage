@@ -45,3 +45,21 @@ MonoBehaviour:
     Cor: '#8C5933'
     Escala: 1.6
     Forma: 2
+  - Id: harpia
+    Nome: Harpia
+    MaterialId: pena_de_tempestade
+    NomeDoMaterial: Pena de Tempestade
+    MaterialPorVitoria: 2
+    MultiplicadorDeVida: 8
+    Cor: '#B07A44'
+    Escala: 1.4
+    Forma: 3
+  - Id: nuvem_viva
+    Nome: Nuvem Viva
+    MaterialId: vapor_celeste
+    NomeDoMaterial: Vapor Celeste
+    MaterialPorVitoria: 2
+    MultiplicadorDeVida: 12
+    Cor: '#C9DDF2'
+    Escala: 1.7
+    Forma: 4

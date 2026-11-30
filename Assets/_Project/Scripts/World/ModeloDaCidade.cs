@@ -1,9 +1,12 @@
+using System.Collections.Generic;
+using ALotOfDamage.Core;
 using ALotOfDamage.Visual;
 using UnityEngine;
 
 namespace ALotOfDamage.World
 {
-    // Praça da cidade, low-poly e numa malha só: mar, ilha, calçada, fonte, taverna, ferraria, casas, barracas, postes e árvores
+    // Praça da cidade, low-poly e numa malha só: mar, ilha, calçada, fonte, taverna, ferraria, casas, barracas e postes.
+    // Cada parte tem uma textura em pixel art (Texturas); as árvores são sprites (Arvores), postas pelo CenarioDaCidade
     public static class ModeloDaCidade
     {
         public static readonly string[] Cores =
@@ -11,6 +14,32 @@ namespace ALotOfDamage.World
             "#4C9A57", "#CFC4AE", "#B8AB94", "#E9DCC3", "#A8483C", "#4C6FA8", "#7A5233", "#59B7D9", "#F2C14E", "#3E7C46", "#D8C08A", "#6E6A66", "#2F7FB0",
         };
         const int Grama = 0, Pedra = 1, PedraEscura = 2, Parede = 3, Telha = 4, TelhaAzul = 5, Madeira = 6, Agua = 7, Ouro = 8, Folha = 9, Areia = 10, Ferro = 11, Mar = 12;
+
+        // Textura de cada parte, na ordem das Cores
+        public static readonly TipoDeTextura[] Texturas =
+        {
+            TipoDeTextura.Grama, TipoDeTextura.Lajota, TipoDeTextura.Lajota, TipoDeTextura.Tijolo, TipoDeTextura.Telha, TipoDeTextura.Telha,
+            TipoDeTextura.Tabua, TipoDeTextura.Agua, TipoDeTextura.Liso, TipoDeTextura.Grama, TipoDeTextura.Liso, TipoDeTextura.Liso, TipoDeTextura.Agua,
+        };
+
+        // Metros de mundo por ladrilho das texturas (16 px): a mesma densidade de pixels dos sprites
+        public const float MetrosPorLadrilho = TexturasEmPixels.Lado / SpriteAnimado.PixelsPorMetro;
+
+        // Árvores em volta da praça e na borda da ilha: tipo, posição no chão (y = 0) e escala
+        public static List<ItemDoCenario> Arvores(float raio)
+        {
+            var lista = new List<ItemDoCenario>();
+            void Por(float graus, float distancia, float escala, TipoDeItemDoCenario tipo)
+            {
+                var p = Quaternion.Euler(0, graus, 0) * new Vector3(0, 0, distancia);
+                lista.Add(new ItemDoCenario { Tipo = tipo, X = p.x, Y = 0, Z = p.z, Escala = escala });
+            }
+            for (int i = 0; i < 26; i++)
+                Por(i * 137.5f, raio + 1.5f + (i % 3) * 1.6f, 0.9f + (i % 4) * 0.12f, i % 3 == 0 ? TipoDeItemDoCenario.Pinheiro : TipoDeItemDoCenario.Arvore);
+            for (int i = 0; i < 8; i++) Por(i * 45 + 30, 27.5f, 0.85f + (i % 3) * 0.1f, TipoDeItemDoCenario.Arvore);
+            for (int i = 0; i < 24; i++) Por(i * 15 + 7, raio + 4 + (i % 2), 0.9f, TipoDeItemDoCenario.Arbusto);
+            return lista;
+        }
 
         public static Mesh Criar(float raio)
         {
@@ -29,10 +58,10 @@ namespace ALotOfDamage.World
             Ferraria(m);
             for (int i = 0; i < 8; i++) Poste(m, i * 45 + 22.5f, 13.5f);
             for (int i = 0; i < 4; i++) Barraca(m, 40 + i * 80 + (i > 1 ? 40 : 0), 14.2f);
-            for (int i = 0; i < 26; i++) Arvore(m, i * 137.5f, raio + 1.5f + (i % 3) * 1.6f, 0.85f + (i % 4) * 0.16f);
-            for (int i = 0; i < 8; i++) Arvore(m, i * 45 + 30, 27.5f, 0.8f + (i % 3) * 0.12f);
             m.Transformacao = Matrix4x4.identity;
-            return m.Criar("Cidade");
+            var malha = m.Criar("Cidade");
+            Malhas.ProjetarUv(malha, 1 / MetrosPorLadrilho);
+            return malha;
         }
 
         // Origem no ponto da circunferência, olhando para o centro da praça
@@ -120,14 +149,6 @@ namespace ALotOfDamage.World
             m.Quad(cor, new Vector3(1.6f, 2f, 0.9f), new Vector3(1.6f, 2.6f, -0.8f), new Vector3(-1.6f, 2.6f, -0.8f), new Vector3(-1.6f, 2f, 0.9f));
             m.Quad(cor, new Vector3(-1.6f, 2f, 0.9f), new Vector3(-1.6f, 2.6f, -0.8f), new Vector3(1.6f, 2.6f, -0.8f), new Vector3(1.6f, 2f, 0.9f));
             for (int i = 0; i < 3; i++) m.Cilindro(i == 1 ? Ouro : Folha, new Vector3(-0.8f + i * 0.8f, 0.9f, 0), 0.26f, 0.12f, 0.34f, 6);
-        }
-
-        static void Arvore(Malhas m, float graus, float distancia, float escala)
-        {
-            Em(m, graus, distancia, escala);
-            m.Cilindro(Madeira, Vector3.zero, 0.3f, 0.22f, 1.3f, 6);
-            m.Cilindro(Folha, new Vector3(0, 1.1f, 0), 1.5f, 0, 2f, 7, 0.4f);
-            m.Cilindro(Folha, new Vector3(0, 2.2f, 0), 1.15f, 0, 1.8f, 7);
         }
     }
 }
