@@ -15,17 +15,17 @@ namespace ALotOfDamage.Infrastructure
             new DefinicaoDeUpgrade
             {
                 Id = IdsDosUpgrades.Forca, Nome = "Força do Golpe", Descricao = "Dano de cada click",
-                CustoBase = 10, CrescimentoDoCusto = 1.07, ValorBase = 3, Tipo = TipoDeUpgrade.ComMarcos,
+                CustoBase = 10, CrescimentoDoCusto = 1.12, ValorBase = 3, Tipo = TipoDeUpgrade.ComMarcos,
             },
             new DefinicaoDeUpgrade
             {
                 Id = IdsDosUpgrades.Automatico, Nome = "Ataque Automático", Descricao = "Dano do auto-ataque por segundo",
-                CustoBase = 15, CrescimentoDoCusto = 1.08, ValorBase = 5, Tipo = TipoDeUpgrade.ComMarcos,
+                CustoBase = 15, CrescimentoDoCusto = 1.13, ValorBase = 5, Tipo = TipoDeUpgrade.ComMarcos,
             },
             new DefinicaoDeUpgrade
             {
                 Id = IdsDosUpgrades.Precisao, Nome = "Precisão", Descricao = "Chance de crítico",
-                CustoBase = 50, CrescimentoDoCusto = 1.15, ValorBase = 0.05, ValorPorNivel = 0.01, Teto = 0.5,
+                CustoBase = 50, CrescimentoDoCusto = 1.22, ValorBase = 0.05, ValorPorNivel = 0.01, Teto = 0.5,
                 Tipo = TipoDeUpgrade.Linear,
             },
         };

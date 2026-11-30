@@ -74,5 +74,49 @@ namespace ALotOfDamage.Testes
             var r = RegrasDaForja.Forjar(Espada(), 0, 1000, 1, 0.9);
             Assert.IsFalse(r.Forjou);
         }
+    
+        [Test]
+        public void Tela_de_equipamento_compara_com_o_item_equipado()
+        {
+            Assert.AreEqual(0.5, RegrasDaTelaDeEquipamento.Ganho(3, 2), 1e-9);
+            Assert.AreEqual(1, RegrasDaTelaDeEquipamento.Ganho(2, 0), 1e-9);   // slot vazio vale ×1
+            Assert.AreEqual("+50%", RegrasDaTelaDeEquipamento.TextoDoGanho(0.5));
+            Assert.AreEqual("-25%", RegrasDaTelaDeEquipamento.TextoDoGanho(-0.25));
+            Assert.AreEqual("×4", RegrasDaTelaDeEquipamento.TextoDoGanho(3));
+            Assert.AreEqual("", RegrasDaTelaDeEquipamento.TextoDoGanho(0));
+        }
+
+        [Test]
+        public void Tela_de_equipamento_barra_em_escala_logaritmica()
+        {
+            Assert.AreEqual(1f, RegrasDaTelaDeEquipamento.FracaoDaBarra(1e12, 1e12), 1e-6);
+            Assert.AreEqual(0.5f, RegrasDaTelaDeEquipamento.FracaoDaBarra(1e6, 1e12), 0.01);
+            Assert.AreEqual(0f, RegrasDaTelaDeEquipamento.FracaoDaBarra(0, 100));
+        }
+
+        [Test]
+        public void Tela_de_equipamento_encaixes_e_itens_do_slot()
+        {
+            Assert.AreEqual(0, RegrasDaTelaDeEquipamento.Encaixes(Raridade.Comum));
+            Assert.AreEqual(3, RegrasDaTelaDeEquipamento.Encaixes(Raridade.Lendario));
+            var inventario = new[]
+            {
+                new ItemDoJogador { Id = 1, Slot = SlotDeItem.Arma },
+                new ItemDoJogador { Id = 2, Slot = SlotDeItem.Elmo },
+                new ItemDoJogador { Id = 3, Slot = SlotDeItem.Arma },
+            };
+            var saida = new System.Collections.Generic.List<int> { 99 };
+            RegrasDaTelaDeEquipamento.ItensDoSlot(inventario, SlotDeItem.Arma, saida);
+            CollectionAssert.AreEqual(new[] { 1, 3 }, saida);
+        }
+    
+        [Test]
+        public void Proximo_refino_multiplica_o_item_pelo_bonus_do_nivel()
+        {
+            var regras = new ParametrosDosItens();
+            var item = new ItemDoJogador { TipoId = "espada", Raridade = Raridade.Raro, Nivel = 2 };
+            double agora = RegrasDosItens.Multiplicador(regras, Espada(), item);
+            Assert.AreEqual(agora * 1.25, RegrasDosItens.MultiplicadorDepoisDoRefino(regras, Espada(), item), 1e-9);
+        }
     }
 }

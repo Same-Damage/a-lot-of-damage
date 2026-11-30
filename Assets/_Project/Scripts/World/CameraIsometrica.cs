@@ -87,10 +87,6 @@ namespace ALotOfDamage.World
             botoes = KitDeInterface.Novo("Botões da câmera", raiz);
             KitDeInterface.Esticar(botoes);
             var canvas = botoes;
-            var mais = KitDeInterface.Botao("Aproximar", canvas, "+", () => Aproximar(1), 34);
-            KitDeInterface.Ancorar((RectTransform)mais.transform, new Vector2(1, 0.5f), new Vector2(-70, 20), new Vector2(64, 64));
-            var menos = KitDeInterface.Botao("Afastar", canvas, "−", () => Aproximar(-1), 34);
-            KitDeInterface.Ancorar((RectTransform)menos.transform, new Vector2(1, 0.5f), new Vector2(-70, -52), new Vector2(64, 64));
             if (!Application.isMobilePlatform && Touchscreen.current == null) return;
             var esquerda = KitDeInterface.Botao("GirarEsquerda", canvas, "↺", () => Girar(-1), 34);
             KitDeInterface.Ancorar((RectTransform)esquerda.transform, new Vector2(1, 0.5f), new Vector2(-160, 120), new Vector2(72, 72));

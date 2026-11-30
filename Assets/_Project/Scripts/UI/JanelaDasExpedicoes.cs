@@ -2,14 +2,13 @@ using System.Collections.Generic;
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Expedições: linha 0 escolhe quem vai (followers que tem, fora o ativo e os que já estão fora);
-    // as outras são as vagas: livre (botões das missões) ou ocupada (tempo restante e Coletar)
-    public class JanelaDasExpedicoes : JanelaDoJogo
+    // Primeiro um cartão por vaga (quem está fora e quando volta, Coletar), depois um por missão (Mandar o follower
+    // escolhido, com Trocar para passar ao próximo livre). O detalhe mostra o que a vaga ou a missão rende.
+    public class JanelaDasExpedicoes : JanelaDeCartoes
     {
         protected override string Titulo => "Expedições";
         protected override Key Tecla => Key.X;   // Q e E giram a câmera
@@ -17,21 +16,15 @@ namespace ALotOfDamage.UI
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Expedicoes;
         protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Companheiros;
         protected override int Ordem => 9;
-        protected override int Linhas => catalogo.VagasDeExpedicao + 1;
-        protected override float AlturaDaLinha => 96;
 
         ListarExpedicoes listar;
         IniciarExpedicao iniciar;
         ColetarExpedicao coletar;
         ListarFollowers listarFollowers;
 
-        Text[] textos;
-        Button[] coletarBotoes;
-        Button[][] missaoBotoes;
-        Text escolhido;
         readonly List<DefinicaoDeFollower> disponiveis = new List<DefinicaoDeFollower>();
-        int indiceEscolhido;
         List<SituacaoDaExpedicao> expedicoes;
+        int indiceDoFollower;
 
         [Inject]
         public void Construir(ListarExpedicoes listar, IniciarExpedicao iniciar, ColetarExpedicao coletar, ListarFollowers listarFollowers)
@@ -42,51 +35,30 @@ namespace ALotOfDamage.UI
             this.listarFollowers = listarFollowers;
         }
 
-        protected override void Start()
-        {
-            int n = catalogo.VagasDeExpedicao + 1;
-            textos = new Text[n]; coletarBotoes = new Button[n]; missaoBotoes = new Button[n][];
-            base.Start();
-        }
+        int Vagas => catalogo.VagasDeExpedicao;
+        protected override int Cartoes => Vagas + catalogo.Missoes.Count;
+        protected override Sprite IconeDoCartao(int i) => SpriteDoIcone(i < Vagas ? IconeDoHud.Followers : IconeDoHud.Expedicoes);
+        protected override string RotuloExtra(int i) => i < Vagas ? null : "Trocar";
 
-        protected override void MontarLinha(int i, RectTransform linha)
+        DefinicaoDeFollower FollowerEscolhido => disponiveis.Count == 0 ? null : disponiveis[indiceDoFollower % disponiveis.Count];
+        bool TemVagaLivre => expedicoes.Count < Vagas;
+
+        protected override void AgirExtra(int i) => indiceDoFollower++;
+
+        protected override void Agir(int i)
         {
-            if (i == 0)
+            if (i < Vagas)
             {
-                escolhido = Texto(linha, 24, 20, 24, KitDeInterface.Dourado, 640, true);
-                Botao(linha, "Trocar follower", 30, 260, () => { indiceEscolhido++; AtualizarConteudo(); });
+                var r = coletar.Executar(i);
+                if (r == null) return;
+                string texto = $"{r.Value.Follower} voltou: +{r.Value.Cristais} cristais";
+                foreach (var m in r.Value.Materiais) texto += $"  +{m.Valor} {catalogo.NomeDoMaterial(m.Id)}";
+                if (r.Value.Itens > 0) texto += $"  +{r.Value.Itens} item(ns)";
+                faixa.Mostrar(texto, 2.5f);
                 return;
             }
-            textos[i] = Texto(linha, 24, 10, 22, KitDeInterface.TextoClaro, 600);
-            int vaga = i - 1;
-            coletarBotoes[i] = Botao(linha, "Coletar", 30, 220, () => Coletar(vaga));
-            var missoes = catalogo.Missoes;
-            missaoBotoes[i] = new Button[missoes.Count];
-            for (int m = 0; m < missoes.Count; m++)
-            {
-                string id = missoes[m].Id;
-                missaoBotoes[i][m] = Botao(linha, $"{missoes[m].Nome} ({missoes[m].Horas:0} h)", 30 + m * 210, 200, () => Mandar(id));
-                ((RectTransform)missaoBotoes[i][m].transform).anchoredPosition = new Vector2(-(30 + m * 210), -36);
-            }
-        }
-
-        void Mandar(string missaoId)
-        {
-            if (disponiveis.Count == 0) return;
-            var f = disponiveis[indiceEscolhido % disponiveis.Count];
-            if (iniciar.Executar(missaoId, f.Id)) faixa.Mostrar($"{f.Nome} partiu em expedição!", 1.5f);
-            AtualizarConteudo();
-        }
-
-        void Coletar(int vaga)
-        {
-            var r = coletar.Executar(vaga);
-            if (r == null) return;
-            string texto = $"{r.Value.Follower} voltou: +{r.Value.Cristais} cristais";
-            foreach (var m in r.Value.Materiais) texto += $"  +{m.Valor} {catalogo.NomeDoMaterial(m.Id)}";
-            if (r.Value.Itens > 0) texto += $"  +{r.Value.Itens} item(ns)";
-            faixa.Mostrar(texto, 2.5f);
-            AtualizarConteudo();
+            var f = FollowerEscolhido;
+            if (f != null && iniciar.Executar(catalogo.Missoes[i - Vagas].Id, f.Id)) faixa.Mostrar($"{f.Nome} partiu em expedição!", 1.5f);
         }
 
         protected override void AtualizarConteudo()
@@ -98,34 +70,71 @@ namespace ALotOfDamage.UI
                 if (s.Estrelas > 0 && !s.Ativo && !p.EmExpedicao(s.Definicao.Id)) disponiveis.Add(s.Definicao);
             // os mais raros primeiro: trazem mais
             disponiveis.Sort((a, b) => b.Raridade.CompareTo(a.Raridade));
-            escolhido.text = disponiveis.Count == 0
-                ? "Nenhum follower livre (o ativo luta com você)"
-                : $"Mandar: {disponiveis[indiceEscolhido % disponiveis.Count].Nome} ({RegrasDosItens.Nome(disponiveis[indiceEscolhido % disponiveis.Count].Raridade)})";
             base.AtualizarConteudo();
         }
 
-        protected override void AtualizarLinha(int i)
+        static string Tempo(double segundos)
         {
-            if (i == 0) return;
-            int vaga = i - 1;
-            bool ocupada = vaga < expedicoes.Count;
-            coletarBotoes[i].gameObject.SetActive(ocupada);
-            foreach (var b in missaoBotoes[i])
+            int min = (int)System.Math.Ceiling(segundos / 60);
+            return $"{min / 60} h {min % 60:00} min";
+        }
+
+        protected override void PreencherCartao(int i, Cartao c)
+        {
+            c.BarraDoMarco(-1, "");
+            if (i < Vagas)
             {
-                b.gameObject.SetActive(!ocupada);
-                b.interactable = disponiveis.Count > 0;
-            }
-            if (!ocupada)
-            {
-                textos[i].text = $"Vaga {i}: livre";
+                c.Titulo($"VAGA {i + 1}");
+                if (i >= expedicoes.Count)
+                {
+                    c.Valor("Livre: escolha uma missão abaixo.");
+                    c.ProximoNeutro("");
+                    c.Acao(null, false);
+                    return;
+                }
+                var e = expedicoes[i];
+                c.Valor($"{e.Follower?.Nome} em {e.Missao?.Nome}");
+                c.Proximo(e.Pronta ? "Voltou! Colete a recompensa." : $"Volta em {Tempo(e.SegundosRestantes)}", e.Pronta);
+                c.Acao("Coletar", e.Pronta);
                 return;
             }
-            var e = expedicoes[vaga];
-            int min = (int)System.Math.Ceiling(e.SegundosRestantes / 60);
-            textos[i].text = e.Pronta
-                ? $"{e.Follower?.Nome} voltou de {e.Missao?.Nome}!"
-                : $"{e.Follower?.Nome} em {e.Missao?.Nome}: volta em {min / 60} h {min % 60:00} min";
-            coletarBotoes[i].interactable = e.Pronta;
+            var m = catalogo.Missoes[i - Vagas];
+            var f = FollowerEscolhido;
+            bool pode = f != null && TemVagaLivre;
+            c.Titulo(m.Nome.ToUpperInvariant(), $"· {m.Horas:0} h");
+            c.Valor($"{m.Cristais} cristais, material de {m.Lutas} lutas e chance de item");
+            if (f == null) c.ProximoNeutro("Nenhum follower livre (o ativo luta com você)");
+            else c.Proximo($"Mandar: {f.Nome} ({RegrasDosItens.Nome(f.Raridade)})", pode);
+            c.Acao("Mandar", pode);
+            c.AcaoExtra("Trocar", disponiveis.Count > 1);
+        }
+
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            d.Custo(null);
+            if (i < Vagas)
+            {
+                bool ocupada = i < expedicoes.Count;
+                d.Nome($"VAGA {i + 1}", "Followers que você tem, fora o ativo, saem em missão e voltam com cristais, material da região e itens.");
+                if (!ocupada)
+                {
+                    d.Atual("Situação", "Livre");
+                    d.Proximo("Próximo passo", "Escolha uma missão e mande um follower.");
+                    d.Acao(null, false);
+                    return;
+                }
+                var e = expedicoes[i];
+                d.Atual("Em missão", $"{e.Follower?.Nome} em {e.Missao?.Nome}");
+                d.Proximo("Retorno", e.Pronta ? "<color=#73ff80>Voltou!</color>" : $"Em {Tempo(e.SegundosRestantes)}");
+                d.Acao("COLETAR", e.Pronta);
+                return;
+            }
+            var m = catalogo.Missoes[i - Vagas];
+            var f = FollowerEscolhido;
+            d.Nome(m.Nome.ToUpperInvariant(), $"Dura {m.Horas:0} h. O que volta cresce com a raridade e as estrelas do follower.");
+            d.Atual("Recompensa base", $"{m.Cristais} cristais · material de {m.Lutas} lutas · {m.ChanceDeItem * 100:0}% de item");
+            d.Proximo("Follower", f == null ? "Nenhum livre" : $"{f.Nome} ({RegrasDosItens.Nome(f.Raridade)})");
+            d.Acao(TemVagaLivre ? "MANDAR" : "SEM VAGA", f != null && TemVagaLivre);
         }
     }
 }

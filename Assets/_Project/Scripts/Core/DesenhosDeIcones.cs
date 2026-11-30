@@ -36,6 +36,7 @@ namespace ALotOfDamage.Core
                 case "Ultimate": Raio(s); break;
                 case "Fugir": Fuga(s); break;
                 case "Missoes": Pergaminho(s); break;
+                case "Grade": Grade(s); break;
                 case "HabilidadeGolpe": Espada(s, 3, 3, 15); Corte(s); break;
                 case "HabilidadeReforco": Chama(s, Tons.Arma, Tons.Brilho); Seta(s, Tons.Dourado, Tons.Brilho, Tons.Segunda, 6); break;
                 case "HabilidadeCritico": Alvo(s); break;
@@ -53,6 +54,41 @@ namespace ALotOfDamage.Core
         }
 
         public static string DaHabilidade(TipoDeHabilidade tipo) => "Habilidade" + (tipo == TipoDeHabilidade.ReforcoDeDano ? "Reforco" : tipo.ToString());
+
+        // Bandeja de bronze com 4 casas fundas e um item em cada (espada, rubi, moeda, anel): ver todos os itens
+        static void Grade(DesenhoEmPixels s)
+        {
+            s.Retangulo(1, 1, 22, 22, Tons.Segunda);
+            s.Linha(1, 22, 22, 22, Tons.Brilho);
+            s.Linha(1, 1, 1, 21, Tons.Dourado);
+            s.Linha(2, 1, 22, 1, Tons.SegundaSombra);
+            s.Linha(22, 2, 22, 21, Tons.SegundaSombra);
+            foreach (int x in new[] { 3, 13 })
+            foreach (int y in new[] { 3, 13 })
+            {
+                s.Retangulo(x, y, x + 7, y + 7, Tons.Contorno);
+                s.Retangulo(x + 1, y + 1, x + 6, y + 6, Tons.Pele);
+                s.Linha(x + 1, y + 6, x + 6, y + 6, Tons.PeleSombra);
+                s.Linha(x + 1, y + 1, x + 1, y + 5, Tons.PeleSombra);
+                s.Pintar(x + 7, y, Tons.Brilho);   // quina da casa pega luz
+            }
+            // espada (em cima à esquerda)
+            s.Linha(5, 14, 9, 18, Tons.Brilho);
+            s.Linha(6, 14, 9, 17, Tons.BaseLuz);
+            s.Linha(5, 17, 7, 15, Tons.Dourado);
+            // rubi (em cima à direita)
+            s.Poligono(Tons.Arma, 16, 14, 19, 17, 16, 20, 15, 17);
+            s.Pintar(16, 18, Tons.ArmaLuz);
+            s.Pintar(16, 19, Tons.Branco);
+            // moeda (embaixo à esquerda)
+            s.Elipse(6.5f, 6.5f, 2.5f, 2.5f, Tons.Dourado);
+            s.Pintar(6, 7, Tons.Brilho);
+            s.Pintar(7, 5, Tons.Segunda);
+            // anel (embaixo à direita)
+            s.Elipse(16.5f, 6, 2.5f, 2.5f, Tons.Dourado);
+            s.Elipse(16.5f, 6, 1.2f, 1.2f, Tons.Pele);
+            s.Pintar(16, 9, Tons.Arma);
+        }
 
         static void Mochila(DesenhoEmPixels s)
         {

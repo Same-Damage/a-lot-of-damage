@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: ALotOfDamage.Infraestrutura::ALotOfDamage.Infrastructure.BalanceamentoDaCampanha
   parametros:
     VidaBase: 100
-    CrescimentoPorEstagio: 1.25
-    OuroPorVida: 0.5
-    VitoriasParaAvancar: 10
+    CrescimentoPorEstagio: 1.32
+    OuroPorVida: 0.35
+    VitoriasParaAvancar: 15
     ChefeACada: 5
     MultiplicadorDeVidaDoChefe: 10
     EstagiosPorRegiao: 10
