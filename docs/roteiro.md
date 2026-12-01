@@ -203,7 +203,7 @@ O jogador nunca é punido por parar de clicar, só deixa de ganhar o bônus. Lim
 | Taverna | Missões em grupo, recrutamento, NPCs com histórias. |
 | Co-op | Até 3-4 jogadores na mesma batalha; chefes com pontos fracos para cada um. |
 | Guildas | Chefe semanal compartilhado (implementado: até 20 membros, 3 lutas de 60 s por dia, dano relativo, recompensa por fase); depois loja, ranking e salão. |
-| PvP | Arena assíncrona contra a build salva de outro jogador, por temporada mensal com ligas (implementado). |
+| PvP | Arena assíncrona contra a build salva de outro jogador, por temporada mensal com ligas (implementado). A luta é simulada no servidor com os dois personagens no Auto (classe, habilidades, recurso, ultimate, follower e passivas), até 90 s, e quem desafia assiste à reprodução; tempo esgotado dá a vitória ao defensor. O Poder só serve para mostrar e achar adversários. |
 | Rankings | Estágio, torre, boss de guilda, PvP. |
 
 ## 10. End game

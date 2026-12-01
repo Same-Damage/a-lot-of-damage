@@ -18,7 +18,7 @@ namespace ALotOfDamage.Nuvem
         public double Proximo() => RandomNumberGenerator.GetInt32(1 << 30) / (double)(1 << 30);
     }
 
-    // PvP assíncrono: a luta é decidida aqui, com o Poder dos saves guardados
+    // PvP assíncrono: a luta é simulada aqui (SimuladorDeDuelo) com os saves guardados dos dois; o cliente só assiste o registro
     public class ServicoDaArena
     {
         const int Tentativas = 4, Alcance = 8;
@@ -53,13 +53,22 @@ namespace ALotOfDamage.Nuvem
 
                 long premio = 0;
                 ResultadoDaArena resultado = null;
+                CombatenteDoDuelo eu = null, defensor = null;
+                if (pedido.Acao == AcaoDaArena.Lutar)
+                {
+                    eu = Recepcao.Combatente(meu, "Você");
+                    var alvo = (await Ler()).Ofertas.Find(o => o.JogadorId == pedido.Texto);
+                    if (alvo != null) defensor = Recepcao.Combatente(await Save(alvo.JogadorId), alvo.Nome);
+                    if (eu == null || alvo != null && defensor == null) throw new Erro("Este adversário não está mais disponível.");
+                }
+                int semente = (int)(sorteio.Proximo() * int.MaxValue);
                 var j = await Mudar(x =>
                 {
                     premio = RegrasDaArena.Virar(p, x, agora);
                     if (pedido.Acao == AcaoDaArena.OutrosAdversarios) x.Ofertas.Clear();
                     if (pedido.Acao != AcaoDaArena.Lutar) return;
                     if (RegrasDaArena.LutasRestantes(p, x, agora) <= 0) throw new Erro("Suas lutas de hoje acabaram.");
-                    resultado = RegrasDaArena.Enfrentar(p, x, pedido.Texto, meu.Poder, sorteio, agora) ?? throw new Erro("Este adversário não está mais disponível.");
+                    resultado = (defensor == null ? null : RegrasDaArena.Enfrentar(p, x, pedido.Texto, eu, defensor, semente, agora)) ?? throw new Erro("Este adversário não está mais disponível.");
                 });
                 await posicoes.Pontuar(j.Pontos);
 
@@ -83,6 +92,12 @@ namespace ALotOfDamage.Nuvem
         {
             var (texto, _) = await armazem.Ler(jogadorId == "" ? "" : Armazens.DoJogador(jogadorId), ModuloDaNuvem.Chave);
             return Recepcao.Ler<SaveNaNuvem>(texto);
+        }
+
+        async Task<JogadorNaArena> Ler()
+        {
+            var (texto, _) = await armazem.Ler("", Chave);
+            return (string.IsNullOrEmpty(texto) ? null : Recepcao.Ler<JogadorNaArena>(texto)) ?? new JogadorNaArena();
         }
 
         async Task<JogadorNaArena> Mudar(Action<JogadorNaArena> mudanca)

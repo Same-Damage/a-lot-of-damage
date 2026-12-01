@@ -8,10 +8,10 @@ using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Arena: três adversários (cópias dos saves de outros jogadores); o servidor decide a luta e a janela mostra as rodadas
+    // Arena: três adversários (cópias dos saves de outros jogadores); o servidor simula a luta e a janela a reproduz
     public class JanelaDaArena : JanelaDoJogo
     {
-        const float Validade = 60f, SegundosPorRodada = 0.7f;
+        const float Validade = 60f;
 
         protected override string Titulo => "Arena";
         protected override Key Tecla => Key.V;
@@ -27,18 +27,16 @@ namespace ALotOfDamage.UI
         ArenaDoJogador arena;
         IContaOnline conta;
 
-        Text liga, meus, tempo, aviso, duelo, rodadas;
+        Text liga, meus, tempo, aviso, duelo;
         Image[] cartoes;
         Text[] nomes, textos;
         Button[] lutar;
         Button outros;
         GameObject lista;
-        RectTransform luta;
         bool fazendo;
-        float buscadoEm = float.NegativeInfinity, inicioDaLuta = -1;
+        float buscadoEm = float.NegativeInfinity;
         VistaDaArena mostrada;
-        ResultadoDaArena resultado;
-        int rodadasMostradas;
+        ReproducaoDoDuelo reproducao;
 
         [Inject]
         public void Construir(ArenaDoJogador arena, IContaOnline conta)
@@ -75,14 +73,10 @@ namespace ALotOfDamage.UI
             outros = KitDeInterface.Botao("Outros", l, "Outros adversários", () => Fazer(() => arena.Pedir(AcaoDaArena.OutrosAdversarios)));
             KitDeInterface.Ancorar((RectTransform)outros.transform, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(360, 56));
 
-            luta = KitDeInterface.Novo("Luta", painel);
-            KitDeInterface.Esticar(luta);
-            duelo = KitDeInterface.Texto("Duelo", luta, 34, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            reproducao = new ReproducaoDoDuelo(painel, GetComponent<IRetratosDoDuelo>(), id => catalogo.Follower(id));
+            duelo = KitDeInterface.Texto("Duelo", painel, 34, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
             duelo.supportRichText = false;
-            KitDeInterface.Ancorar((RectTransform)duelo.transform, new Vector2(0.5f, 1), new Vector2(0, -230), new Vector2(1000, 50));
-            rodadas = KitDeInterface.Texto("Rodadas", luta, 30, KitDeInterface.TextoClaro, TextAnchor.UpperCenter);
-            KitDeInterface.Ancorar((RectTransform)rodadas.transform, new Vector2(0.5f, 1), new Vector2(0, -310), new Vector2(1000, 330));
-            luta.gameObject.SetActive(false);
+            KitDeInterface.Ancorar((RectTransform)duelo.transform, new Vector2(0.5f, 1), new Vector2(0, -100), new Vector2(1000, 50));
 
             aviso = KitDeInterface.Texto("Aviso", painel, 22, KitDeInterface.Dourado, TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(1060, 40));
@@ -92,18 +86,17 @@ namespace ALotOfDamage.UI
         void Lutar(int i)
         {
             var v = arena.Vista;
-            if (inicioDaLuta >= 0 || v == null || i >= v.Adversarios.Count) return;
+            if (reproducao.Ativa || v == null || i >= v.Adversarios.Count) return;
             string id = v.Adversarios[i].JogadorId;
             Fazer(async () =>
             {
                 await arena.Pedir(AcaoDaArena.Lutar, id);
                 if (!this) return;
-                resultado = arena.Vista.Resultado;
-                inicioDaLuta = Time.unscaledTime;
-                rodadasMostradas = -1;
-                duelo.text = $"Você  ×  {NomeDe(resultado.Adversario)}";
+                var r = arena.Vista.Resultado;
+                duelo.text = $"Você  ×  {NomeDe(r.Adversario)}";
                 lista.SetActive(false);
-                luta.gameObject.SetActive(true);
+                liga.text = meus.text = tempo.text = "";
+                reproducao.Iniciar(r, catalogo.Arena.CristaisPorVitoria);
             });
         }
 
@@ -133,7 +126,12 @@ namespace ALotOfDamage.UI
 
         protected override void AtualizarConteudo()
         {
-            if (inicioDaLuta >= 0) { MostrarLuta(); return; }
+            if (reproducao.Ativa)
+            {
+                if (reproducao.Atualizar(Time.unscaledDeltaTime)) return;
+                duelo.text = "";
+                mostrada = null;
+            }
             if (conta.Conectada && !fazendo && Time.unscaledTime - buscadoEm > Validade) Fazer(() => arena.Pedir(AcaoDaArena.Ver));
             var v = arena.Vista;
             if (v == null || v == mostrada) return;
@@ -149,34 +147,13 @@ namespace ALotOfDamage.UI
                 cartoes[i].gameObject.SetActive(ha);
                 if (!ha) continue;
                 var a = v.Adversarios[i];
-                double chance = RegrasDaArena.Chance(catalogo.Arena, v.MeuPoder, a.Poder);
                 nomes[i].text = NomeDe(a.Nome);
                 textos[i].text = $"{catalogo.Classe(RegrasDaConta.DeTexto(a.Aparencia).classe)?.Nome ?? "Guerreiro"}\nEstágio {a.Estagio}\nPoder {FormatadorDeNumeros.Formatar(a.Poder)}\n{a.Pontos} pontos\n"
                     + $"Vitória vale {RegrasDaArena.PontosDaVitoria(catalogo.Arena, v.Pontos, a.Pontos)}";
-                textos[i].color = chance >= 0.5 ? KitDeInterface.TextoClaro : KitDeInterface.DouradoClaro;
+                textos[i].color = v.MeuPoder >= a.Poder ? KitDeInterface.TextoClaro : KitDeInterface.DouradoClaro;
                 lutar[i].interactable = v.LutasRestantes > 0;
             }
             if (v.Adversarios.Count == 0) aviso.text = "Ainda não há outros jogadores na arena.";
-        }
-
-        void MostrarLuta()
-        {
-            float passou = Time.unscaledTime - inicioDaLuta;
-            int n = Mathf.Min(resultado.Rodadas.Count, (int)(passou / SegundosPorRodada));
-            if (n != rodadasMostradas)
-            {
-                rodadasMostradas = n;
-                var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < n; i++)
-                    sb.Append(resultado.Rodadas[i] ? "<color=#73FF80>" : "<color=#E0545C>").Append("Rodada ").Append(i + 1).Append(resultado.Rodadas[i] ? ": você venceu" : ": perdeu").Append("</color>\n");
-                if (n == resultado.Rodadas.Count)
-                    sb.Append('\n').Append(resultado.Venceu ? $"<color=#FFCC52>VITÓRIA!  +{resultado.PontosGanhos} pontos  +{catalogo.Arena.CristaisPorVitoria} cristais</color>" : "Derrota. Nenhum ponto perdido.");
-                rodadas.text = sb.ToString();
-            }
-            if (passou < (resultado.Rodadas.Count + 4) * SegundosPorRodada) return;
-            inicioDaLuta = -1;
-            luta.gameObject.SetActive(false);
-            mostrada = null;
         }
     }
 }

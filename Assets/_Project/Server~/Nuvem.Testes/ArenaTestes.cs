@@ -54,8 +54,8 @@ namespace ALotOfDamage.Testes
             foreach (var j in new[] { "bia", "caio", "duda", "edu" }) Pedir(j, AcaoDaArena.Ver);
         }
 
-        void Save(string j, double poder) => dados[Armazens.DoJogador(j) + "/" + ModuloDaNuvem.Chave] =
-            Recepcao.Escrever(new SaveNaNuvem { Revisao = 1, Poder = poder, Progresso = Recepcao.Escrever(new DadosDoProgresso { HeroiId = "Mago" }) });
+        void Save(string j, double poder, long almas = 0) => dados[Armazens.DoJogador(j) + "/" + ModuloDaNuvem.Chave] =
+            Recepcao.Escrever(new SaveNaNuvem { Revisao = 1, Poder = poder, Progresso = Recepcao.Escrever(new DadosDoProgresso { HeroiId = "Mago", Almas = almas }) });
 
         VistaDaArena Pedir(string eu, AcaoDaArena acao, string texto = "") =>
             new ServicoDaArena(new Armazem(dados, eu), new Posicoes(pontos, eu), p, sorteio, eu, agora).Executar(new PedidoDaArena { Acao = acao, Texto = texto }).GetAwaiter().GetResult();
@@ -74,16 +74,33 @@ namespace ALotOfDamage.Testes
         public void Sem_save_na_nuvem_nao_entra() { dados.Clear(); Assert.That(Pedir("ana", AcaoDaArena.Ver).Erro, Is.Not.Empty); }
 
         [Test]
-        public void Vitoria_da_pontos_e_cristais_e_derrota_nao_tira()
+        public void A_luta_e_simulada_com_os_saves_e_so_a_vitoria_da_pontos()
         {
+            Save("ana", 100, almas: 1000);
             var v = Pedir("ana", AcaoDaArena.Lutar, Pedir("ana", AcaoDaArena.Ver).Adversarios[0].JogadorId);
-            Assert.That(v.Resultado.Venceu && v.Resultado.Rodadas.Count == 3);
+            Assert.That(v.Resultado.Venceu, Is.True, "Almas ×100 tem que vencer");
+            Assert.That(v.Resultado.Duelo.Lances, Is.Not.Empty);
+            Assert.That(v.Resultado.Duelo.Defensor.Nome, Is.EqualTo(v.Resultado.Adversario));
             Assert.That(v.Pontos, Is.EqualTo(1020));
             Assert.That(v.CristaisTotais, Is.EqualTo(p.CristaisPorVitoria));
-            sorteio.V = 0.999;
+
+            Save("ana", 100);
+            foreach (var j in new[] { "bia", "caio", "duda", "edu" }) Save(j, 100, almas: 1000);
             v = Pedir("ana", AcaoDaArena.Lutar, v.Adversarios[0].JogadorId);
             Assert.That(v.Resultado.Venceu, Is.False);
-            Assert.That(v.Pontos, Is.EqualTo(1020));
+            Assert.That(v.Pontos, Is.EqualTo(1020), "perder não tira pontos");
+        }
+
+        [Test]
+        public void A_mesma_semente_refaz_a_mesma_luta()
+        {
+            string alvo = Pedir("ana", AcaoDaArena.Ver).Adversarios[0].JogadorId;
+            var r = Pedir("ana", AcaoDaArena.Lutar, alvo).Resultado.Duelo;
+            var de = Recepcao.Combatente(Recepcao.Ler<SaveNaNuvem>(dados[Armazens.DoJogador(alvo) + "/" + ModuloDaNuvem.Chave]), r.Defensor.Nome);
+            var eu = Recepcao.Combatente(Recepcao.Ler<SaveNaNuvem>(dados[Armazens.DoJogador("ana") + "/" + ModuloDaNuvem.Chave]), "Você");
+            var de_novo = SimuladorDeDuelo.Simular(p, eu, de, r.Semente);
+            Assert.That(de_novo.Venceu, Is.EqualTo(r.Venceu));
+            Assert.That(de_novo.Lances.Count, Is.EqualTo(r.Lances.Count));
         }
 
         [Test]
@@ -108,15 +125,6 @@ namespace ALotOfDamage.Testes
             Assert.That(v.Pontos, Is.EqualTo(p.PontosIniciais));
             Assert.That(Pedir("ana", AcaoDaArena.Ver).RecompensaDaTemporada, Is.Zero);
             Assert.That(Pedir("bia", AcaoDaArena.Ver).RecompensaDaTemporada, Is.Zero, "quem não lutou não ganha");
-        }
-
-        [Test]
-        public void Chance_favorece_o_mais_forte_sem_ser_certa()
-        {
-            Assert.That(RegrasDaArena.Chance(p, 100, 100), Is.EqualTo(0.5));
-            Assert.That(RegrasDaArena.Chance(p, 1000, 100), Is.InRange(0.7, 0.8));
-            Assert.That(RegrasDaArena.Chance(p, 1e300, 1), Is.EqualTo(0.95));
-            Assert.That(RegrasDaArena.Chance(p, 0, double.PositiveInfinity), Is.EqualTo(0.5));
         }
 
         [Test]

@@ -72,6 +72,16 @@ namespace ALotOfDamage.Nuvem
 
         public static DadosDoProgresso ProgressoAtivo(string json) => RegrasDaConta.ProgressoParaValidar(LerConta(json));
 
+        // O personagem ativo do save, pronto para o duelo da arena; null se o save não tem personagem
+        public static CombatenteDoDuelo Combatente(SaveNaNuvem save, string nome)
+        {
+            var dados = save == null ? null : ProgressoAtivo(save.Progresso);
+            return dados == null ? null : new CombatenteDoDuelo
+            {
+                Nome = nome, Aparencia = AparenciaAtiva(save.Progresso), Atributos = CalcularPoder.Atributos(dados, Catalogo.Value),
+            };
+        }
+
         public static string AparenciaAtiva(string json)
         {
             var c = LerConta(json);

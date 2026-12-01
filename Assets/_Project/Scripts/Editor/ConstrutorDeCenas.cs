@@ -195,6 +195,7 @@ namespace ALotOfDamage.Ferramentas
             janelas.AddComponent<JanelaDasExpedicoes>();
             janelas.AddComponent<JanelaDaAlquimia>();
             janelas.AddComponent<JanelaDaGuilda>();
+            janelas.AddComponent<RetratosDoDuelo>();   // sprites da reprodução do duelo da arena
             janelas.AddComponent<JanelaDaArena>();
             janelas.AddComponent<PortaoDaCidade>();
             janelas.AddComponent<JanelaDeChat>();
