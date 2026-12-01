@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ALotOfDamage.Core;
 using NUnit.Framework;
 
@@ -21,6 +21,34 @@ namespace ALotOfDamage.Testes
             Assert.AreEqual("G3", MapaDosCamposVerdes.Nome(6, 2));
             Assert.IsFalse(MapaDosCamposVerdes.Andavel(0, 0));
             Assert.IsFalse(MapaDosCamposVerdes.Andavel(10, 3));
+        }
+
+        [Test]
+        public void Etiquetas_sao_os_tipos_de_terra_sem_repetir_e_sem_o_mar()
+        {
+            var etiquetas = MapaDosCamposVerdes.Etiquetas();
+            CollectionAssert.AllItemsAreUnique(etiquetas);
+            CollectionAssert.DoesNotContain(etiquetas, TipoDeBloco.Mar);
+            foreach (var (c, l) in Andaveis()) CollectionAssert.Contains(etiquetas, MapaDosCamposVerdes.Tipo(c, l));
+        }
+
+        [Test]
+        public void A_etiqueta_mostra_todos_os_blocos_do_tipo_e_so_eles()
+        {
+            var minas = MapaDosCamposVerdes.Blocos(TipoDeBloco.Mina);
+            CollectionAssert.Contains(minas, (6, 2));
+            foreach (var (c, l) in minas) Assert.AreEqual(TipoDeBloco.Mina, MapaDosCamposVerdes.Tipo(c, l));
+            int total = 0;
+            foreach (var t in MapaDosCamposVerdes.Etiquetas()) total += MapaDosCamposVerdes.Blocos(t).Count;
+            Assert.AreEqual(70, total);
+        }
+
+        [Test]
+        public void Nome_do_tipo_vem_com_acento()
+        {
+            Assert.AreEqual("Ruína", MapaDosCamposVerdes.NomeDoTipo(TipoDeBloco.Ruina));
+            Assert.AreEqual("Pântano", MapaDosCamposVerdes.NomeDoTipo(TipoDeBloco.Pantano));
+            Assert.AreEqual("Floresta", MapaDosCamposVerdes.NomeDoTipo(TipoDeBloco.Floresta));
         }
 
         [Test]
