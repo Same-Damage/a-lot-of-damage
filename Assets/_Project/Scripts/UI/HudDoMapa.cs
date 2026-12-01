@@ -57,14 +57,14 @@ namespace ALotOfDamage.UI
 
             // canto: Poder e ouro, ao lado do botão do herói
             var canto = KitDeInterface.Placa("Poder", raiz);
-            KitDeInterface.Ancorar(canto, new Vector2(0, 1), new Vector2(116, -24), new Vector2(250, 84));
-            Linha(canto, 7, EstiloDeTexto.Selo.Com(TemaVisual.Ouro), "PODER");
-            poder = Linha(canto, 24, EstiloDeTexto.Subtitulo);
+            KitDeInterface.Ancorar(canto, new Vector2(0, 1), new Vector2(24, -24), new Vector2(250, 108));
+            Linha(canto, 12, EstiloDeTexto.Selo.Com(TemaVisual.Ouro), "PODER");
+            poder = Linha(canto, 30, EstiloDeTexto.Subtitulo);
             ganho = KitDeInterface.Texto("Ganho", raiz, EstiloDeTexto.Subtitulo.Com(TemaVisual.Positivo), TextAnchor.MiddleLeft);
-            KitDeInterface.Ancorar((RectTransform)ganho.transform, new Vector2(0, 1), new Vector2(380, -30), new Vector2(220, 36));
+            KitDeInterface.Ancorar((RectTransform)ganho.transform, new Vector2(0, 1), new Vector2(290, -30), new Vector2(220, 36));
             var moeda = KitDeInterface.Icone("Moeda", canto, IconeDoHud.Ouro);
-            KitDeInterface.Ancorar((RectTransform)moeda.transform, new Vector2(0, 1), new Vector2(18, -60), new Vector2(18, 18));
-            ouro = Linha(canto, 60, EstiloDeTexto.Legenda);
+            KitDeInterface.Ancorar((RectTransform)moeda.transform, new Vector2(0, 1), new Vector2(18, -76), new Vector2(18, 18));
+            ouro = Linha(canto, 72, EstiloDeTexto.Legenda);
             ((RectTransform)ouro.transform).anchoredPosition += new Vector2(26, 0);
 
             // alto: região, estágio e o quanto falta
@@ -79,7 +79,7 @@ namespace ALotOfDamage.UI
 
             // pendências: uma linha que abre a lista
             chip = KitDeInterface.Placa("Pendencias", raiz);
-            KitDeInterface.Ancorar(chip, new Vector2(0, 1), new Vector2(116, -116), new Vector2(330, 40));
+            KitDeInterface.Ancorar(chip, new Vector2(0, 1), new Vector2(24, -142), new Vector2(370, 48));
             chip.GetComponent<Image>().raycastTarget = true;
             var botao = chip.gameObject.AddComponent<Button>();
             botao.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -160,7 +160,7 @@ namespace ALotOfDamage.UI
                 chip.sizeDelta = new Vector2(Mathf.Max(200, resumo.preferredWidth + 60), 40);
             }
             if (!listaAberta) return;
-            KitDeInterface.Ancorar(painelDePendencias, new Vector2(0, 1), new Vector2(116, -162), new Vector2(360, 18 + quantas * 32));
+            KitDeInterface.Ancorar(painelDePendencias, new Vector2(0, 1), new Vector2(24, -198), new Vector2(360, 18 + quantas * 32));
             for (int i = 0; i < MaximoDePendencias; i++)
             {
                 bool tem = i < quantas;

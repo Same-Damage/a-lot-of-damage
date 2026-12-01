@@ -13,7 +13,7 @@ namespace ALotOfDamage.UI
     // No mapa ficam só os botões Herói e Mundo; o menu sempre mostra um sistema aberto e fecha junto com ele.
     public class MenuDoMapa : MonoBehaviour
     {
-        const float TamanhoDoBotao = 72, Passo = 104, Margem = 24;
+        const float TamanhoDoBotao = 72, Passo = 104, Margem = 24, AfastamentoDoMiniMapa = 340;
         const float AlturaDoTopo = 84, AlturaDoRodape = 70, LarguraDaColuna = 440, AlturaDoItem = 84, LarguraDaAba = 270;
         const float DuracaoDaTroca = 0.25f, DuracaoDaAbertura = 0.2f;
         const Key Tecla = Key.Tab;
@@ -124,9 +124,10 @@ namespace ALotOfDamage.UI
             MontarRodape();
 
             heroi = new BotaoDeIcone("Botao Heroi", transform, IconeDoHud.Heroi, "Herói", TamanhoDoBotao, () => Alternar(CategoriaDoMenu.Equipamento));
-            KitDeInterface.Ancorar(heroi.Rect, new Vector2(1, 1), new Vector2(-Margem, -Margem), Vector2.one * TamanhoDoBotao);
+            // à esquerda do mini mapa, para não ficar em cima dele
+            KitDeInterface.Ancorar(heroi.Rect, new Vector2(1, 1), new Vector2(-AfastamentoDoMiniMapa, -Margem), Vector2.one * TamanhoDoBotao);
             mundo = new BotaoDeIcone("Botao Mundo", transform, IconeDoHud.Guilda, "Mundo", TamanhoDoBotao, () => Alternar(CategoriaDoMenu.Mundo));
-            KitDeInterface.Ancorar(mundo.Rect, new Vector2(1, 1), new Vector2(-Margem, -Margem - Passo), Vector2.one * TamanhoDoBotao);
+            KitDeInterface.Ancorar(mundo.Rect, new Vector2(1, 1), new Vector2(-AfastamentoDoMiniMapa, -Margem - Passo), Vector2.one * TamanhoDoBotao);
 
             tela.gameObject.SetActive(false);
         }
