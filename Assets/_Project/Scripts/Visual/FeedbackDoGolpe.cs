@@ -1,7 +1,7 @@
 using ALotOfDamage.Core;
 using UnityEngine;
 
-namespace ALotOfDamage.Combat
+namespace ALotOfDamage.Visual
 {
     // O "suco" de cada golpe: hit stop, tremor do inimigo, partículas e som.
     // A intensidade vem de RegrasDeFeedback; os sons são gerados por código até chegar o áudio de verdade.
@@ -29,10 +29,16 @@ namespace ALotOfDamage.Combat
 
         public void Golpe(TipoDeGolpe tipo, Color cor)
         {
+            if (alvo) Golpe(tipo, cor, alvo.position);
+        }
+
+        // Golpe num ponto do mundo (mapa): partículas, som e hit stop; o tremor só mexe no alvo, quando houver
+        public void Golpe(TipoDeGolpe tipo, Color cor, Vector3 ponto)
+        {
             int quantidade = RegrasDeFeedback.Particulas(tipo);
-            if (particulas && alvo)
+            if (particulas)
             {
-                var emitir = new ParticleSystem.EmitParams { position = alvo.position + Vector3.up * 0.3f, startColor = cor, applyShapeToPosition = true };
+                var emitir = new ParticleSystem.EmitParams { position = ponto + Vector3.up * 0.3f, startColor = cor, applyShapeToPosition = true };
                 particulas.Emit(emitir, quantidade);
             }
 

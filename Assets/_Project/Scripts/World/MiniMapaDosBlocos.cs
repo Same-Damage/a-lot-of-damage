@@ -63,21 +63,16 @@ namespace ALotOfDamage.World
             return imagem;
         }
 
-        // Seta apontando para cima: o cabo e as duas abas da ponta
+        // Ponta de flecha em pixel art (IconesDoHud.Posicao) apontando para cima
         static RectTransform Seta(Transform pai)
         {
-            var raiz = Marcador("Seta", pai, Color.clear, Vector2.zero);
-            void Barra(float px, float py, float largura, float altura, float giro)
-            {
-                var barra = Marcador("Barra", raiz, Color.white, new Vector2(largura, altura));
-                barra.pivot = new Vector2(0.5f, 0.5f);
-                barra.anchoredPosition = new Vector2(px, py);
-                barra.localEulerAngles = new Vector3(0, 0, giro);
-            }
-            Barra(0, 0, 4, 20, 0);
-            Barra(-4, 6, 4, 13, -45);
-            Barra(4, 6, 4, 13, 45);
-            return raiz;
+            var imagem = new GameObject("Seta", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            imagem.transform.SetParent(pai, false);
+            imagem.sprite = IconesDoHud.Do(IconeDoHud.Posicao);
+            imagem.raycastTarget = false;
+            var rt = (RectTransform)imagem.transform;
+            KitDeInterface.Ancorar(rt, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * DesenhosDeIcones.Lado * 1.25f);   // ~30 px no mini mapa
+            return rt;
         }
 
         void MontarPequeno(Transform canvas)

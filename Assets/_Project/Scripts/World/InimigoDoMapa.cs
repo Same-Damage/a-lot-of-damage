@@ -1,5 +1,6 @@
 using ALotOfDamage.Core;
 using ALotOfDamage.Infrastructure;
+using ALotOfDamage.UI;
 using ALotOfDamage.Visual;
 using UnityEngine;
 using UnityEngine.AI;
@@ -147,9 +148,12 @@ namespace ALotOfDamage.World
             if (visuais != null) Mostrar(!encontro.EstaDerrotado(idDoInimigo));
         }
 
+        // A luta começa depois da transição (impacto, clarão e cortina), com a tela já coberta
         public void Enfrentar(Vantagem vantagem)
         {
-            if (jogador && !escondido) encontro.Iniciar(idDoInimigo, Tipo, pontoDoChefe, vantagem, jogador.position, dourado);
+            if (!jogador || escondido || TransicaoDeBatalha.Tocando) return;
+            var posicao = jogador.position;
+            TransicaoDeBatalha.Tocar(vantagem, () => encontro.Iniciar(idDoInimigo, Tipo, pontoDoChefe, vantagem, posicao, dourado));
         }
 
         void Vagar()

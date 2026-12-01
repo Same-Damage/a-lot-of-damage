@@ -36,6 +36,36 @@ namespace ALotOfDamage.Testes
             yield return new WaitForSecondsRealtime(1.2f);
         }
 
+        // A luta começa depois da transição de entrada (impacto, clarão e cortina)
+        static IEnumerator EsperarABatalha(FluxoDeEncontro fluxo)
+        {
+            float limite = Time.realtimeSinceStartup + 3f;
+            while (!fluxo.Ativo && Time.realtimeSinceStartup < limite) yield return null;
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Atacar_monstro_passa_pela_transicao_e_ela_some_na_arena()
+        {
+            yield return Carregar(FluxoDeEncontro.CenaDoMapa);
+            var fluxo = EscopoDoJogo.Instancia.Container.Resolve<FluxoDeEncontro>();
+            var monstro = System.Array.Find(Object.FindObjectsByType<InimigoDoMapa>(FindObjectsSortMode.None), m => m.Tipo == "slime");
+
+            monstro.Enfrentar(Vantagem.Normal);
+            yield return null;
+            Assert.IsTrue(TransicaoDeBatalha.Tocando);
+            Assert.IsFalse(fluxo.Ativo, "a cena trocou antes de a cortina cobrir a tela");
+
+            float limite = Time.realtimeSinceStartup + 6f;
+            while (TransicaoDeBatalha.Tocando && Time.realtimeSinceStartup < limite) yield return null;
+            Assert.IsFalse(TransicaoDeBatalha.Tocando, "a transição não terminou");
+            Assert.AreEqual(FluxoDeEncontro.CenaDaBatalha, SceneManager.GetActiveScene().name);
+            Assert.AreEqual(1f, Time.timeScale, "a pausa do impacto ficou presa");
+            fluxo.Encerrar(false);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator Mapa_abre_com_o_escopo_do_jogo_montado()
         {
@@ -123,8 +153,7 @@ namespace ALotOfDamage.Testes
 
             var monstro = System.Array.Find(Object.FindObjectsByType<InimigoDoMapa>(FindObjectsSortMode.None), m => m.Tipo == "slime");
             monstro.Enfrentar(Vantagem.Preventivo);
-            yield return null;
-            yield return null;
+            yield return EsperarABatalha(fluxo);
 
             Assert.AreEqual(FluxoDeEncontro.CenaDaBatalha, SceneManager.GetActiveScene().name);
             Assert.IsTrue(fluxo.Ativo);
@@ -156,6 +185,7 @@ namespace ALotOfDamage.Testes
             var monstro = System.Array.Find(Object.FindObjectsByType<InimigoDoMapa>(FindObjectsSortMode.None), m => m.Tipo == "slime");
             var antes = jogador.transform.position;
             monstro.Enfrentar(Vantagem.Preventivo);
+            yield return EsperarABatalha(fluxo);
             float limite = Time.realtimeSinceStartup + 30f;
             while (fluxo.Ativo && Time.realtimeSinceStartup < limite) yield return null;
             Assert.IsFalse(fluxo.Ativo, "a batalha nÃ£o terminou sozinha em 30 s");
@@ -274,6 +304,27 @@ namespace ALotOfDamage.Testes
                 Assert.IsTrue(Physics.Raycast(jogador + Vector3.up, Vector3.down, 5f), $"regiÃ£o {de} â†’ {para}: sem chÃ£o embaixo em {jogador}");
             }
             viajar.Executar(0);
+        }
+
+        // Regressão: no mundo em blocos o cenário só monta o ambiente e o desfoque não seguia o zoom,
+        // deixando a tela inteira borrada
+        [UnityTest]
+        public IEnumerator No_mundo_em_blocos_o_desfoque_acompanha_o_zoom()
+        {
+            yield return Carregar(FluxoDeEncontro.CenaDoMapa);
+            EscopoDoJogo.Instancia.Container.Resolve<ViajarParaRegiao>().Executar(0);
+            yield return Carregar(FluxoDeEncontro.CenaDoMapa);
+            for (int i = 0; i < 3; i++) yield return null;
+
+            var camera = Object.FindAnyObjectByType<CameraIsometrica>();
+            var cenario = Object.FindAnyObjectByType<CenarioDaRegiao>();
+            float antes = camera.distancia;
+            camera.distancia = 80;
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual(80, cenario.FocoDoDesfoque, 0.5f);
+            camera.distancia = antes;
         }
     }
 }

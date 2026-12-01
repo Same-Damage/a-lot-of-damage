@@ -38,6 +38,7 @@ namespace ALotOfDamage.Core
                 case "Missoes": Pergaminho(s); break;
                 case "Arvore": Arvore(s); break;
                 case "Grade": Grade(s); break;
+                case "Posicao": Posicao(s); break;
                 case "HabilidadeGolpe": Espada(s, 3, 3, 15); Corte(s); break;
                 case "HabilidadeReforco": Chama(s, Tons.Arma, Tons.Brilho); Seta(s, Tons.Dourado, Tons.Brilho, Tons.Segunda, 6); break;
                 case "HabilidadeCritico": Alvo(s); break;
@@ -112,6 +113,20 @@ namespace ALotOfDamage.Core
             s.Linha(12, 21 - e, 4 + e, 13 - e / 2, luz);
             s.Linha(9 + e / 3, 12 - e / 2, 9 + e / 3, 3, luz);
             s.Linha(15 - e / 3, 12 - e / 2, 15 - e / 3, 3, sombra);
+        }
+
+        // Ponta de flecha do mini mapa apontando para cima: metade esquerda na luz, direita na sombra,
+        // com o vinco no meio e a base dourada
+        static void Posicao(DesenhoEmPixels s)
+        {
+            s.Poligono(Tons.Branco, 12, 22, 12, 8, 4, 3);
+            s.Poligono(Tons.BaseLuz, 12, 22, 20, 3, 12, 8);
+            s.Linha(12, 21, 12, 9, Tons.Base);
+            s.Linha(11, 20, 5, 4, Tons.Brilho);
+            s.Linha(13, 20, 19, 4, Tons.Base);
+            s.Linha(4, 3, 12, 8, Tons.Dourado);
+            s.Linha(12, 8, 20, 3, Tons.Dourado);
+            s.Pintar(12, 22, Tons.Brilho);
         }
 
         static void Martelo(DesenhoEmPixels s)

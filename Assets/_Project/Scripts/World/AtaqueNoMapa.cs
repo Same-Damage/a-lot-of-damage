@@ -21,10 +21,13 @@ namespace ALotOfDamage.World
         public PersonagemVisual boneco;
 
         float proximoAtaque;
+        FeedbackDoGolpe feedback;
+
+        void Start() => feedback = gameObject.AddComponent<FeedbackDoGolpe>();
 
         void Update()
         {
-            if (encontro.Ativo) return;
+            if (encontro.Ativo || TransicaoDeBatalha.Tocando) return;
 
             if (AtaquePedido() && Time.time >= proximoAtaque)
             {
@@ -56,6 +59,7 @@ namespace ALotOfDamage.World
             {
                 var paraOJogador = transform.position - maisPerto.transform.position;
                 var olhar = maisPerto.Olhar;
+                feedback.Golpe(TipoDeGolpe.Click, Color.white, maisPerto.transform.position);
                 maisPerto.Enfrentar(RegrasDoEncontro.AoAtacar(olhar.x, olhar.z, paraOJogador.x, paraOJogador.z));
                 return;
             }
@@ -70,7 +74,10 @@ namespace ALotOfDamage.World
                 Vector3 d = c.transform.position - transform.position; d.y = 0f;
                 if (d.magnitude < menorDistancia) { menorDistancia = d.magnitude; ponto = c; }
             }
-            if (ponto) ponto.Golpear(transform, boneco);
+            if (!ponto) return;
+            bool esgotou = ponto.Golpear(transform, boneco);
+            // o golpe que esgota o ponto pesa mais: mais faíscas e uma micro pausa
+            feedback.Golpe(esgotou ? TipoDeGolpe.PontoFraco : TipoDeGolpe.Click, ponto.Cor, ponto.transform.position);
         }
 
     }
