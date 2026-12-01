@@ -2,7 +2,8 @@ using System;
 
 namespace ALotOfDamage.Core
 {
-    public enum FormaDoRecurso { Erva, Cogumelo, Minerio }
+    // Veio: pedra especial de mineração longa (RegrasDaMineracao)
+    public enum FormaDoRecurso { Erva, Cogumelo, Minerio, Veio }
 
     // Ponto de coleta no mapa: golpear algumas vezes (mini-clicker) dá material para a alquimia
     [Serializable]
@@ -17,6 +18,10 @@ namespace ALotOfDamage.Core
         public int Golpes = 6;
         public int QuantidadeBase = 2;
         public float SegundosParaRebrotar = 45;
+        // só para veios: um ciclo rende uma fração (10 = 1 unidade) até gastar a reserva
+        public float SegundosPorCiclo = 4;
+        public int ReservaEmFracoes = 100;
+        public int CristaisPorUnidade;
     }
 
     public static class RegrasDaColeta

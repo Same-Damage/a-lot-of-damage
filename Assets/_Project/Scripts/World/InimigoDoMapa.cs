@@ -131,6 +131,22 @@ namespace ALotOfDamage.World
 
         public bool Disponivel => !escondido;
 
+        string idBase;
+
+        // Leva o ponto para outro lugar (troca de bloco do mundo); o id ganha o nome do bloco,
+        // então o monstro vencido num bloco não some dos outros
+        public void Reposicionar(Vector3 posicao, string bloco)
+        {
+            idBase ??= idDoInimigo;
+            idDoInimigo = $"{bloco}_{idBase}";
+            if (!agente) agente = GetComponent<NavMeshAgent>();
+            if (!agente.Warp(posicao)) transform.position = posicao;
+            origem = posicao;
+            espera = 0;
+            EscolherDestino();
+            if (visuais != null) Mostrar(!encontro.EstaDerrotado(idDoInimigo));
+        }
+
         public void Enfrentar(Vantagem vantagem)
         {
             if (jogador && !escondido) encontro.Iniciar(idDoInimigo, Tipo, pontoDoChefe, vantagem, jogador.position, dourado);

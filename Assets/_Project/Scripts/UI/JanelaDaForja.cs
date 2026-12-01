@@ -18,12 +18,27 @@ namespace ALotOfDamage.UI
 
         RefinarItem refinarItem;
         FabricarItem fabricarItem;
+        MelhorarPicareta melhorarPicareta;
 
         [Inject]
-        public void Construir(RefinarItem refinarItem, FabricarItem fabricarItem)
+        public void Construir(RefinarItem refinarItem, FabricarItem fabricarItem, MelhorarPicareta melhorarPicareta)
         {
             this.refinarItem = refinarItem;
             this.fabricarItem = fabricarItem;
+            this.melhorarPicareta = melhorarPicareta;
+        }
+
+        // o último cartão é a picareta da mineração
+        bool EPicareta(int i) => i == catalogo.Itens.Count;
+        string Ferro => catalogo.NomeDoMaterial(RegrasDaMineracao.MinerioDaPicaretaId) ?? "Minério de ferro";
+
+        bool PodeMelhorarPicareta(out int nivel, out double ouro, out int minerio)
+        {
+            var p = Progresso;
+            nivel = p.NivelDaPicareta;
+            ouro = RegrasDaMineracao.OuroDaPicareta(nivel);
+            minerio = RegrasDaMineracao.MinerioDaPicareta(nivel);
+            return RegrasDaMineracao.PodeMelhorar(nivel) && ouro <= p.Ouro && minerio <= p.Material(RegrasDaMineracao.MinerioDaPicaretaId);
         }
 
         static readonly Color CorComum = Cor(Raridade.Comum);
@@ -34,12 +49,18 @@ namespace ALotOfDamage.UI
             return c;
         }
 
-        protected override int Cartoes => catalogo.Itens.Count;
-        protected override Sprite IconeDoCartao(int i) => IconesDosItens.Do(catalogo.Itens[i].Id, catalogo.Itens[i].Slot, CorComum);
+        protected override int Cartoes => catalogo.Itens.Count + 1;
+        protected override Sprite IconeDoCartao(int i) => EPicareta(i) ? IconesDosItens.Do("picareta", SlotDeItem.Arma, CorComum)
+            : IconesDosItens.Do(catalogo.Itens[i].Id, catalogo.Itens[i].Slot, CorComum);
         protected override string RotuloExtra(int i) => "Fabricar";
 
         protected override void Agir(int i)
         {
+            if (EPicareta(i))
+            {
+                if (melhorarPicareta.Executar()) faixa.Mostrar($"Picareta nível {Progresso.NivelDaPicareta}!", 1.2f);
+                return;
+            }
             var d = catalogo.Itens[i];
             var item = Progresso.Equipado(d.Slot);
             if (item == null) return;
@@ -50,6 +71,7 @@ namespace ALotOfDamage.UI
 
         protected override void AgirExtra(int i)
         {
+            if (EPicareta(i)) return;
             var d = catalogo.Itens[i];
             var r = fabricarItem.Executar(d.Id);
             if (r.Fabricou) faixa.Mostrar($"{d.Nome} {RegrasDosItens.Nome(r.Item.Raridade)} fabricado!", 1.5f);
@@ -67,6 +89,18 @@ namespace ALotOfDamage.UI
 
         protected override void PreencherCartao(int i, Cartao c)
         {
+            if (EPicareta(i))
+            {
+                bool podeP = PodeMelhorarPicareta(out int nivel, out double ouroP, out int minerio);
+                c.AcaoExtra("Fabricar", false);
+                c.BarraDoMarco(-1, "");
+                c.Titulo("PICARETA", $"· nível {nivel}");
+                c.Valor($"Mineração ×{RegrasDaMineracao.SegundosPorCiclo(new DefinicaoDeRecurso { SegundosPorCiclo = 1 }, 1) / RegrasDaMineracao.SegundosPorCiclo(new DefinicaoDeRecurso { SegundosPorCiclo = 1 }, nivel):0.##} mais rápida");
+                if (RegrasDaMineracao.PodeMelhorar(nivel)) c.Proximo($"Melhorar: {FormatadorDeNumeros.Formatar(ouroP)} ouro + {minerio} {Ferro}", podeP);
+                else c.ProximoNeutro("Nível máximo");
+                c.Acao("Melhorar", podeP);
+                return;
+            }
             var d = catalogo.Itens[i];
             var p = Progresso;
             var item = p.Equipado(d.Slot);
@@ -93,6 +127,16 @@ namespace ALotOfDamage.UI
 
         protected override void PreencherDetalhe(int i, Detalhe d)
         {
+            if (EPicareta(i))
+            {
+                bool podeP = PodeMelhorarPicareta(out int nivel, out double ouroP, out int minerio);
+                d.Nome("PICARETA", "Pica os veios do mapa sozinha. Cada nível deixa o ciclo da mineração 15% mais rápido.");
+                d.Atual("Efeito Atual", $"Nível {nivel}");
+                d.Proximo("Efeito Próximo", RegrasDaMineracao.PodeMelhorar(nivel) ? $"Nível {nivel + 1}" : "Nível máximo");
+                d.Custo($"{FormatadorDeNumeros.Formatar(ouroP)} Ouro + {minerio} {Ferro}");
+                d.Acao("MELHORAR", podeP);
+                return;
+            }
             var t = catalogo.Itens[i];
             var p = Progresso;
             var regras = catalogo.ParametrosDosItens;

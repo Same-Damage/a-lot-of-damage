@@ -101,6 +101,9 @@ MonoBehaviour:
     Golpes: 4
     QuantidadeBase: 3
     SegundosParaRebrotar: 40
+    SegundosPorCiclo: 4
+    ReservaEmFracoes: 100
+    CristaisPorUnidade: 0
   - Id: cogumelo
     Nome: Cogumelo rubro
     MaterialId: cogumelo_rubro
@@ -110,15 +113,45 @@ MonoBehaviour:
     Golpes: 5
     QuantidadeBase: 2
     SegundosParaRebrotar: 50
+    SegundosPorCiclo: 4
+    ReservaEmFracoes: 100
+    CristaisPorUnidade: 0
   - Id: veio_minerio
     Nome: "Veio de min\xE9rio celeste"
     MaterialId: minerio_celeste
     NomeDoMaterial: "Min\xE9rio celeste"
-    Forma: 2
+    Forma: 3
     Cor: '#5AB8F0'
-    Golpes: 8
+    Golpes: 6
     QuantidadeBase: 2
-    SegundosParaRebrotar: 70
+    SegundosParaRebrotar: 240
+    SegundosPorCiclo: 3
+    ReservaEmFracoes: 60
+    CristaisPorUnidade: 0
+  - Id: veio_de_ferro
+    Nome: Veio de ferro
+    MaterialId: minerio_de_ferro
+    NomeDoMaterial: "Min\xE9rio de ferro"
+    Forma: 3
+    Cor: '#C9A27A'
+    Golpes: 6
+    QuantidadeBase: 2
+    SegundosParaRebrotar: 300
+    SegundosPorCiclo: 4
+    ReservaEmFracoes: 120
+    CristaisPorUnidade: 0
+  - Id: veio_de_cristal
+    Nome: Veio de cristal raro
+    MaterialId: cristal_bruto
+    NomeDoMaterial: Cristal bruto
+    Forma: 3
+    Cor: '#C47AF0'
+    Golpes: 6
+    QuantidadeBase: 2
+    SegundosParaRebrotar: 1800
+    SegundosPorCiclo: 9
+    ReservaEmFracoes: 20
+    CristaisPorUnidade: 5
   regioes:
   - Nome: Campos Verdes
     Monstros:

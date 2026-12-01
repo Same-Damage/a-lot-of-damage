@@ -30,6 +30,16 @@ namespace ALotOfDamage.Core
 
         // A classe é escolhida ao criar o personagem e não muda
         public void EscolherClasse(string id) { if (!string.IsNullOrEmpty(id)) ClasseId = id; }
+        // Bloco do mundo dos Campos Verdes onde o personagem está; bloco de mar é ignorado
+        public int ColunaDoBloco { get; private set; } = RegrasDoMundo.ColunaInicial;
+        public int LinhaDoBloco { get; private set; } = RegrasDoMundo.LinhaInicial;
+        public void EntrarNoBloco(int coluna, int linha)
+        {
+            if (!MapaDosCamposVerdes.Andavel(coluna, linha)) return;
+            ColunaDoBloco = coluna;
+            LinhaDoBloco = linha;
+        }
+
         public void GirarCamera(float graus) => GiroDaCamera = ((graus % 360) + 360) % 360;
 
         public int Estagio { get; private set; } = 1;
@@ -129,6 +139,23 @@ namespace ALotOfDamage.Core
         public void EncerrarPocao(string id) => pocoes.Remove(id);
         public int RecursosColetados { get; private set; }
         public void ContarColeta() => RecursosColetados++;
+
+        // Mineração nos veios: frações guardadas por material (10 = 1 unidade) e o nível da picareta
+        public int NivelDaPicareta { get; private set; } = 1;
+        public void MelhorarPicareta() => NivelDaPicareta++;
+        readonly Dictionary<string, int> fracoes = new Dictionary<string, int>();
+        public int Fracoes(string materialId) => Ler(fracoes, materialId);
+
+        // Soma as frações e devolve quantas unidades inteiras viraram material
+        public int ReceberFracoes(string materialId, int quantidade)
+        {
+            if (string.IsNullOrEmpty(materialId) || quantidade <= 0) return 0;
+            int total = Fracoes(materialId) + quantidade;
+            int unidades = total / RegrasDaMineracao.FracoesPorUnidade;
+            fracoes[materialId] = total % RegrasDaMineracao.FracoesPorUnidade;
+            if (unidades > 0) AdicionarMaterial(materialId, unidades);
+            return unidades;
+        }
 
         // Relíquias: fragmentos de chefe e o nível de cada relíquia (0 = não montada); ficam na Ascensão
         public long Fragmentos { get; private set; }
@@ -363,12 +390,18 @@ namespace ALotOfDamage.Core
         {
             var item = BuscarItem(id);
             if (item == null || tipo == null) return new ResultadoDaForja { OuroRestante = Ouro };
-            var r = RegrasDaForja.Forjar(tipo, item.Nivel, Ouro, Material(tipo.MaterialId), sorteio);
+            // o minério de ferro da mineração cobre o que faltar do material do item
+            string ferro = RegrasDaMineracao.MinerioDaPicaretaId;
+            int proprio = Material(tipo.MaterialId), minerio = tipo.MaterialId == ferro ? 0 : Material(ferro);
+            var r = RegrasDaForja.Forjar(tipo, item.Nivel, Ouro, proprio + minerio, sorteio);
             if (!r.Forjou) return r;
             item.Nivel = r.NovoNivel;
             MaiorRefino = Math.Max(MaiorRefino, item.Nivel);
             Ouro = r.OuroRestante;
-            materiais[tipo.MaterialId] = r.MaterialRestante;
+            int gasto = proprio + minerio - r.MaterialRestante;
+            materiais[tipo.MaterialId] = proprio - Math.Min(proprio, gasto);
+            if (gasto > proprio) materiais[ferro] = minerio - (gasto - proprio);
+            r.MaterialRestante = Material(tipo.MaterialId);
             return r;
         }
 
@@ -396,6 +429,7 @@ namespace ALotOfDamage.Core
         public DadosDoProgresso Exportar() => new DadosDoProgresso
         {
             Ouro = Ouro, Vitorias = Vitorias, ClasseId = ClasseId, FollowerAtivoId = FollowerAtivoId, HeroiId = HeroiId, GiroDaCamera = GiroDaCamera, DistanciaDaCamera = DistanciaDaCamera,
+            ColunaDoBloco = ColunaDoBloco, LinhaDoBloco = LinhaDoBloco,
             CombateAutomatico = CombateAutomatico,
             Estagio = Estagio, VitoriasNoEstagio = VitoriasNoEstagio,
             Niveis = Pares(niveis), Materiais = Pares(materiais), Derrotas = Pares(derrotas),
@@ -411,6 +445,7 @@ namespace ALotOfDamage.Core
             Predios = Pares(predios), UltimaColetaDaTavernaUtc = UltimaColetaDaTavernaUtc,
             Expedicoes = new List<ExpedicaoEmAndamento>(expedicoes),
             RecursosColetados = RecursosColetados,
+            NivelDaPicareta = NivelDaPicareta, FracoesDeMineracao = Pares(fracoes),
             DiaDasMissoes = DiaDasMissoes, BasesDasMissoes = new List<int>(basesDasMissoes), MissoesColetadas = new List<string>(missoesColetadas),
             DuelosDisputados = DuelosDisputados, DuelosVencidos = DuelosVencidos,
             Experiencia = Experiencia, HabilidadesLiberadas = new List<string>(habilidadesLiberadas), CasasDeHabilidade = new List<string>(casasDeHabilidade),
@@ -431,6 +466,7 @@ namespace ALotOfDamage.Core
             p.AproximarCamera(d.DistanciaDaCamera);
             p.CombateAutomatico = d.CombateAutomatico;
             p.GirarCamera(float.IsNaN(d.GiroDaCamera) || float.IsInfinity(d.GiroDaCamera) ? GiroPadraoDaCamera : d.GiroDaCamera);
+            p.EntrarNoBloco(d.ColunaDoBloco, d.LinhaDoBloco);
             p.Estagio = Math.Max(1, d.Estagio);
             p.VitoriasNoEstagio = Math.Max(0, d.VitoriasNoEstagio);
             Preencher(p.niveis, d.Niveis);
@@ -457,6 +493,8 @@ namespace ALotOfDamage.Core
             Preencher(p.reliquias, d.Reliquias);
             Preencher(p.predios, d.Predios);
             p.RecursosColetados = Math.Max(0, d.RecursosColetados);
+            p.NivelDaPicareta = Math.Max(1, Math.Min(RegrasDaMineracao.NivelMaximoDaPicareta, d.NivelDaPicareta));
+            Preencher(p.fracoes, d.FracoesDeMineracao);
             p.DiaDasMissoes = d.DiaDasMissoes;
             p.basesDasMissoes = d.BasesDasMissoes != null ? d.BasesDasMissoes.ToArray() : new int[0];
             if (d.MissoesColetadas != null) foreach (var id in d.MissoesColetadas) p.MarcarMissaoDiaria(id);
@@ -569,6 +607,8 @@ namespace ALotOfDamage.Core
         public string HeroiId;
         public float GiroDaCamera = Progresso.GiroPadraoDaCamera;
         public float DistanciaDaCamera = RegrasDaCamera.DistanciaPadrao;
+        public int ColunaDoBloco = RegrasDoMundo.ColunaInicial;
+        public int LinhaDoBloco = RegrasDoMundo.LinhaInicial;
         public bool CombateAutomatico;
         public int Estagio = 1;
         public int VitoriasNoEstagio;
@@ -599,6 +639,8 @@ namespace ALotOfDamage.Core
         public long UltimaColetaDaTavernaUtc;
         public List<ExpedicaoEmAndamento> Expedicoes = new List<ExpedicaoEmAndamento>();
         public int RecursosColetados;
+        public int NivelDaPicareta = 1;
+        public List<ParDeValor> FracoesDeMineracao = new List<ParDeValor>();
         public int DiaDasMissoes = -1;
         public List<int> BasesDasMissoes = new List<int>();
         public List<string> MissoesColetadas = new List<string>();

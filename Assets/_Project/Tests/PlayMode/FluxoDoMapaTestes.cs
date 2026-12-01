@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using ALotOfDamage.Combat;
 using ALotOfDamage.Core;
 using ALotOfDamage.Infrastructure;
@@ -12,12 +12,12 @@ using VContainer;
 
 namespace ALotOfDamage.Testes
 {
-    // Fluxos que precisam das cenas: composição (VContainer) e ida e volta da batalha
+    // Fluxos que precisam das cenas: composiÃ§Ã£o (VContainer) e ida e volta da batalha
     public class FluxoDoMapaTestes
     {
         static IEnumerator Carregar(string cena)
         {
-            // O EscopoDoJogo sobrevive entre os testes: um encontro deixado aberto por outro teste é fechado aqui
+            // O EscopoDoJogo sobrevive entre os testes: um encontro deixado aberto por outro teste Ã© fechado aqui
             var fluxo = EscopoDoJogo.Instancia ? EscopoDoJogo.Instancia.Container.Resolve<FluxoDeEncontro>() : null;
             if (fluxo != null && fluxo.Ativo) fluxo.Encerrar(false);
             yield return null;
@@ -26,13 +26,13 @@ namespace ALotOfDamage.Testes
             yield return null;
         }
 
-        // Os sistemas abrem por estágio (história): leva o maior estágio alcançado até depois de todas as liberações
+        // Os sistemas abrem por estÃ¡gio (histÃ³ria): leva o maior estÃ¡gio alcanÃ§ado atÃ© depois de todas as liberaÃ§Ãµes
         static IEnumerator LiberarTodosOsSistemas()
         {
             var p = EscopoDoJogo.Instancia.Container.Resolve<IRepositorioDeProgresso>().Carregar();
             var parametros = new ParametrosDaCampanha { VitoriasParaAvancar = 1, ChefeACada = 0 };
             while (p.EstagioMaximo < 60) p.AvancarCampanha(parametros, false);
-            // as janelas conferem a liberação uma vez por segundo
+            // as janelas conferem a liberaÃ§Ã£o uma vez por segundo
             yield return new WaitForSecondsRealtime(1.2f);
         }
 
@@ -46,7 +46,7 @@ namespace ALotOfDamage.Testes
             Assert.IsNotNull(Object.FindAnyObjectByType<AtaqueNoMapa>());
         }
 
-        // Regressão: um caso de uso sem registro no EscopoDoJogo quebrava o HUD do mapa
+        // RegressÃ£o: um caso de uso sem registro no EscopoDoJogo quebrava o HUD do mapa
         [UnityTest]
         public IEnumerator Todos_os_casos_de_uso_estao_registrados()
         {
@@ -102,7 +102,7 @@ namespace ALotOfDamage.Testes
             var follower = Object.FindAnyObjectByType<SeguidorNoMapa>();
             Assert.IsNotNull(follower);
 
-            // Alvo de teste longe do ponto inicial (o jogador tem CharacterController e não pode ser teletransportado assim)
+            // Alvo de teste longe do ponto inicial (o jogador tem CharacterController e nÃ£o pode ser teletransportado assim)
             follower.alvo = new GameObject("alvo de teste").transform;
             follower.alvo.position = follower.transform.position + new Vector3(10, 0, 0);
             float limite = Time.realtimeSinceStartup + 3f;
@@ -135,12 +135,12 @@ namespace ALotOfDamage.Testes
             while (fluxo.Ativo && Time.realtimeSinceStartup < limite) yield return null;
             yield return null;
 
-            Assert.IsFalse(fluxo.Ativo, "a batalha não terminou sozinha em 30 s");
+            Assert.IsFalse(fluxo.Ativo, "a batalha nÃ£o terminou sozinha em 30 s");
             Assert.AreEqual(FluxoDeEncontro.CenaDoMapa, SceneManager.GetActiveScene().name);
             Assert.Greater(repositorio.Carregar().Ouro, ouroAntes);
         }
 
-        // Regressão: a câmera voltava da batalha no giro padrão e começava longe do jogador
+        // RegressÃ£o: a cÃ¢mera voltava da batalha no giro padrÃ£o e comeÃ§ava longe do jogador
         [UnityTest]
         public IEnumerator Giro_da_camera_e_posicao_do_jogador_voltam_iguais_depois_da_batalha()
         {
@@ -158,25 +158,25 @@ namespace ALotOfDamage.Testes
             monstro.Enfrentar(Vantagem.Preventivo);
             float limite = Time.realtimeSinceStartup + 30f;
             while (fluxo.Ativo && Time.realtimeSinceStartup < limite) yield return null;
-            Assert.IsFalse(fluxo.Ativo, "a batalha não terminou sozinha em 30 s");
+            Assert.IsFalse(fluxo.Ativo, "a batalha nÃ£o terminou sozinha em 30 s");
             yield return null;
             yield return null;
 
             Assert.AreEqual(FluxoDeEncontro.CenaDoMapa, SceneManager.GetActiveScene().name);
             iso = Object.FindAnyObjectByType<CameraIsometrica>();
-            Assert.AreEqual(giro, iso.rotacao, 0.01f, "a câmera voltou em outro giro");
+            Assert.AreEqual(giro, iso.rotacao, 0.01f, "a cÃ¢mera voltou em outro giro");
             Assert.AreEqual(giro, Camera.main.transform.eulerAngles.y, 0.5f);
             jogador = GameObject.FindWithTag("Player");
             var depois = jogador.transform.position;
-            Assert.Less(Vector2.Distance(new Vector2(antes.x, antes.z), new Vector2(depois.x, depois.z)), 0.5f, "o jogador não voltou ao ponto da batalha");
-            // a câmera já começa enquadrando o jogador (o centro da tela fica perto dele)
+            Assert.Less(Vector2.Distance(new Vector2(antes.x, antes.z), new Vector2(depois.x, depois.z)), 0.5f, "o jogador nÃ£o voltou ao ponto da batalha");
+            // a cÃ¢mera jÃ¡ comeÃ§a enquadrando o jogador (o centro da tela fica perto dele)
             var cam = Camera.main.transform;
             var centro = cam.position + cam.forward * iso.distancia;
-            Assert.Less(Vector2.Distance(new Vector2(centro.x, centro.z), new Vector2(depois.x, depois.z)), 5f, "a câmera começou longe do jogador");
+            Assert.Less(Vector2.Distance(new Vector2(centro.x, centro.z), new Vector2(depois.x, depois.z)), 5f, "a cÃ¢mera comeÃ§ou longe do jogador");
         }
 
-        // Regressão: AtualizarConteudo chamava a si mesmo nas janelas de linhas (Upgrades, Forja, Bestiário),
-        // estourando a pilha a cada atualização: FPS caía e a janela abria vazia
+        // RegressÃ£o: AtualizarConteudo chamava a si mesmo nas janelas de linhas (Upgrades, Forja, BestiÃ¡rio),
+        // estourando a pilha a cada atualizaÃ§Ã£o: FPS caÃ­a e a janela abria vazia
         [UnityTest]
         public IEnumerator Todas_as_janelas_do_mapa_abrem_sem_erro()
         {
@@ -195,7 +195,7 @@ namespace ALotOfDamage.Testes
             LogAssert.NoUnexpectedReceived();
         }
 
-        // O HUD fica limpo: só os botões Herói e Mundo à vista, os sistemas dentro do menu
+        // O HUD fica limpo: sÃ³ os botÃµes HerÃ³i e Mundo Ã  vista, os sistemas dentro do menu
         [UnityTest]
         public IEnumerator Menu_fechado_mostra_so_heroi_e_mundo()
         {
@@ -203,7 +203,7 @@ namespace ALotOfDamage.Testes
             yield return LiberarTodosOsSistemas();
             var menu = Object.FindAnyObjectByType<MenuDoMapa>();
             Assert.AreEqual(2, menu.GetComponentsInChildren<UnityEngine.UI.Button>().Length);
-            Assert.AreEqual(Object.FindObjectsByType<JanelaDoJogo>().Length + 1, menu.Sistemas);   // mais o portão da cidade
+            Assert.AreEqual(Object.FindObjectsByType<JanelaDoJogo>().Length + 1, menu.Sistemas);   // mais o portÃ£o da cidade
 
             menu.Abrir(CategoriaDoMenu.Mundo);
             yield return null;
@@ -243,7 +243,37 @@ namespace ALotOfDamage.Testes
 
             for (int i = 0; i < recurso.Golpes; i++) ponto.Golpear();
             Assert.Greater(progresso.Material(recurso.MaterialId), antes);
-            Assert.IsFalse(ponto.Disponivel, "esgotado até rebrotar");
+            Assert.IsFalse(ponto.Disponivel, "esgotado atÃ© rebrotar");
+        }
+        // RegressÃ£o: a posiÃ§Ã£o de volta da batalha, tirada no mundo em blocos, deixava o jogador fora da ilha
+        // (caindo no vazio) quando a campanha passava para outra regiÃ£o, e vice-versa
+        [UnityTest]
+        public IEnumerator Voltar_da_batalha_em_outra_regiao_deixa_o_jogador_no_chao()
+        {
+            yield return Carregar(FluxoDeEncontro.CenaDoMapa);
+            var container = EscopoDoJogo.Instancia.Container;
+            var viajar = container.Resolve<ViajarParaRegiao>();
+            var fluxo = container.Resolve<FluxoDeEncontro>();
+
+            foreach (var (de, para) in new[] { (0, 1), (1, 0) })
+            {
+                viajar.Executar(de);
+                yield return Carregar(FluxoDeEncontro.CenaDoMapa);
+                for (int i = 0; i < 5; i++) yield return null;
+                // longe do centro: dentro de um bloco, mas fora da ilha
+                Object.FindAnyObjectByType<MovimentoDoJogador>().Teletransportar(new Vector3(0, 1.1f, -110));
+                fluxo.Iniciar("teste", "slime", false, Vantagem.Normal, GameObject.FindWithTag("Player").transform.position);
+                yield return null;
+                yield return null;
+                viajar.Executar(para);
+                fluxo.Encerrar(false);
+                yield return null;
+                yield return new WaitForSeconds(1.5f);
+
+                var jogador = GameObject.FindWithTag("Player").transform.position;
+                Assert.IsTrue(Physics.Raycast(jogador + Vector3.up, Vector3.down, 5f), $"regiÃ£o {de} â†’ {para}: sem chÃ£o embaixo em {jogador}");
+            }
+            viajar.Executar(0);
         }
     }
 }

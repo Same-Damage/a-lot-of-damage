@@ -26,6 +26,8 @@ namespace ALotOfDamage.World
         public float densidadeDeObjetos = 1;
         [Tooltip("Desligado: usa a primeira região (abertura e tela inicial, antes de haver personagem)")]
         public bool regiaoDaCampanha = true;
+        [Tooltip("Mundo em blocos: o chão vem do MundoDosBlocos; aqui ficam só luz, névoa, pós-processamento e partículas")]
+        public bool soAmbiente;
 
         ConsultarCampanha consultarCampanha;
         readonly List<Object> criados = new List<Object>();
@@ -51,11 +53,19 @@ namespace ALotOfDamage.World
             int semente = Semente = SementeDe(regiao?.Nome);
             Visual = visual;
 
-            MontarIlha(visual, semente);
-            MontarObjetos(visual, semente);
+            if (soAmbiente)
+            {
+                if (TryGetComponent<Renderer>(out var desenho)) desenho.enabled = false;
+                if (TryGetComponent<Collider>(out var colisor)) colisor.enabled = false;
+            }
+            else
+            {
+                MontarIlha(visual, semente);
+                MontarObjetos(visual, semente);
+            }
             Iluminar(visual);
             PosProcessamento(visual);
-            MontarMar(visual);
+            if (!soAmbiente) MontarMar(visual);
             MontarParticulas(visual);
         }
 

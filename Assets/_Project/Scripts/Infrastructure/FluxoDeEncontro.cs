@@ -24,8 +24,24 @@ namespace ALotOfDamage.Infrastructure
         // Luta contra o chefe da guilda; null numa luta comum
         public DesafioDaGuilda Guilda { get; private set; }
 
-        public bool TemPosicaoDeRetorno { get; private set; }
+        readonly ConsultarCampanha consultarCampanha;
+
+        public FluxoDeEncontro(ConsultarCampanha consultarCampanha) => this.consultarCampanha = consultarCampanha;
+
+        // A posição de volta só vale no mesmo chão em que foi tirada: uma coordenada do mundo em blocos
+        // fica fora da ilha das outras regiões (e o contrário), e o jogador cairia no vazio
+        bool temRetorno, retornoNosBlocos;
+        public bool TemPosicaoDeRetorno => temRetorno && retornoNosBlocos == NoMundoEmBlocos();
         public Vector3 PosicaoDeRetorno { get; private set; }
+
+        bool NoMundoEmBlocos() => consultarCampanha != null && consultarCampanha.Executar().MundoEmBlocos;
+
+        void GuardarRetorno(Vector3 posicao)
+        {
+            PosicaoDeRetorno = posicao;
+            retornoNosBlocos = NoMundoEmBlocos();
+            temRetorno = true;
+        }
 
         float protecaoAte;
         public bool EmProtecao => Time.realtimeSinceStartup < protecaoAte;
@@ -46,8 +62,7 @@ namespace ALotOfDamage.Infrastructure
             Chefe = chefe;
             Dourado = dourado && !chefe;
             Vantagem = vantagem;
-            PosicaoDeRetorno = posicaoDoJogador;
-            TemPosicaoDeRetorno = true;
+            GuardarRetorno(posicaoDoJogador);
             SceneManager.LoadScene(CenaDaBatalha);
         }
 
@@ -68,8 +83,7 @@ namespace ALotOfDamage.Infrastructure
         public void IrParaCidade()
         {
             if (Ativo || SceneManager.GetActiveScene().name != CenaDoMapa) return;
-            PosicaoDeRetorno = PosicaoDoJogador();
-            TemPosicaoDeRetorno = true;
+            GuardarRetorno(PosicaoDoJogador());
             SceneManager.LoadScene(CenaDaCidade);
         }
 

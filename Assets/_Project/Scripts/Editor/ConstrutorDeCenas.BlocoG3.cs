@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace ALotOfDamage.Ferramentas
 {
-    // Cena dos blocos dos Campos Verdes: o MundoDosBlocos monta em jogo o bloco atual, começando na G3.
-    // Ainda não entra no build
+    // Cena de teste dos blocos dos Campos Verdes, sem monstros nem janelas. No jogo, o mundo em blocos
+    // é o chão da cena Mapa na primeira região (CriarMapa); esta cena não entra no build
     public static partial class ConstrutorDeCenas
     {
         const string ArteDosCampos = "Assets/_Project/Art/Sprites/CamposVerdes";
@@ -39,8 +39,17 @@ namespace ALotOfDamage.Ferramentas
             sol.shadows = LightShadows.Soft;
             sol.transform.rotation = Quaternion.Euler(48, -35, 0);
 
+            var mundo = NovoMundoDosBlocos(jogador.transform, movimento, iso);
+            mundo.sempre = true;
+            CriarControlesDeToque(false);
+            Salvar(cena, "BlocosDosCamposVerdes");
+        }
+
+        // O mundo em blocos com as texturas e as peças de natureza dos Campos Verdes
+        static MundoDosBlocos NovoMundoDosBlocos(Transform jogador, MovimentoDoJogador movimento, CameraIsometrica iso)
+        {
             var mundo = new GameObject("Mundo").AddComponent<MundoDosBlocos>();
-            mundo.jogador = jogador.transform;
+            mundo.jogador = jogador;
             mundo.movimento = movimento;
             mundo.camera_ = iso;
             mundo.materialBase = MaterialDoMapa("Cenario", "Universal Render Pipeline/Lit");
@@ -55,9 +64,7 @@ namespace ALotOfDamage.Ferramentas
             mundo.pecas = new Texture2D[pecas.Length];
             for (int i = 0; i < pecas.Length; i++) mundo.pecas[i] = Pixel(AssetDatabase.GUIDToAssetPath(pecas[i]));
             mundo.mapaDoMundo = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Blocos/mundo.jpg");
-
-            CriarControlesDeToque(false);
-            Salvar(cena, "BlocosDosCamposVerdes");
+            return mundo;
         }
 
         // Textura em pixel art: sem filtro, sem compressão e no tamanho original

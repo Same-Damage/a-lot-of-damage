@@ -8,7 +8,8 @@ using UnityEngine.UI;
 namespace ALotOfDamage.World
 {
     // Minimapa de perto: o bloco atual visto de cima, centrado no jogador e girando junto com a câmera (Q/E).
-    // M abre o mapa do mundo, com a grade, a seta da direção do jogador, zoom e o nome do bloco sob o mouse
+    // M abre o mapa do mundo, com a grade, a seta da direção do jogador, zoom e o nome do bloco sob o mouse.
+    // Cada MarcadorNoMapa (monstros, chefe, coleta) vira um ponto sobre o chão do bloco
     public class MiniMapaDosBlocos : MonoBehaviour
     {
         const float Lado = 280, PixelsPorMetro = 3.5f, LadoDoMundo = 760, MargemDaGrade = 90, ZoomMaximo = 4;
@@ -26,6 +27,10 @@ namespace ALotOfDamage.World
         float rumo, zoom = 1;
         int coluna, linha, sobreColuna = -1, sobreLinha = -1;
         int x = int.MinValue, z = int.MinValue;
+        RectTransform pequeno;
+        readonly List<MarcadorNoMapa> marcadores = new List<MarcadorNoMapa>();
+        readonly List<Image> pontos = new List<Image>();
+        float proximaBusca;
 
         public void Montar(Transform jogador, Texture2D mapaDoMundo)
         {
@@ -79,6 +84,7 @@ namespace ALotOfDamage.World
         {
             var quadro = (RectTransform)KitDeInterface.Painel("Minimapa", canvas, new Color(0.05f, 0.09f, 0.12f, 0.9f), false).transform;
             KitDeInterface.Ancorar(quadro, new Vector2(1, 1), new Vector2(-20, -20), new Vector2(Lado, Lado));
+            pequeno = quadro;
             quadro.gameObject.AddComponent<RectMask2D>();
 
             chao = Imagem("Bloco", quadro);
@@ -195,6 +201,15 @@ namespace ALotOfDamage.World
         void Update()
         {
             if (relevo == null) return;
+            // o menu de pausa ocupa a tela inteira: o minimapa some enquanto ele está aberto
+            bool visivel = !JanelaDoJogo.MenuAberto;
+            if (pequeno.gameObject.activeSelf != visivel)
+            {
+                pequeno.gameObject.SetActive(visivel);
+                coordenada.gameObject.SetActive(visivel);
+            }
+            if (!visivel) return;
+            DesenharMarcadores();
             var k = KitDeInterface.Teclado;
             if (k != null && (k.mKey.wasPressedThisFrame || (k.escapeKey.wasPressedThisFrame && mundo.gameObject.activeSelf)))
             {
@@ -239,6 +254,38 @@ namespace ALotOfDamage.World
             area.localScale = Vector3.one * zoom;
             area.anchoredPosition = new Vector2(Mathf.Clamp(-voce.x * zoom, -sobra, sobra), Mathf.Clamp(-voce.y * zoom, -sobra, sobra));
             LegendaDoMouse();
+        }
+
+        // Pontos dos marcadores, filhos do chão do bloco: giram e andam junto com ele, e a máscara corta o que sai
+        void DesenharMarcadores()
+        {
+            if (Time.unscaledTime >= proximaBusca)
+            {
+                proximaBusca = Time.unscaledTime + 1f;
+                marcadores.Clear();
+                marcadores.AddRange(FindObjectsByType<MarcadorNoMapa>(FindObjectsSortMode.None));
+            }
+            while (pontos.Count < marcadores.Count)
+            {
+                var img = new GameObject("Ponto", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                img.transform.SetParent(mapa, false);
+                img.raycastTarget = false;
+                pontos.Add(img);
+            }
+            for (int i = 0; i < pontos.Count; i++)
+            {
+                var m = i < marcadores.Count ? marcadores[i] : null;
+                // o jogador já é a seta do meio
+                bool mostrar = m && m.isActiveAndEnabled && !m.oculto && m.tipo != TipoDeMarcador.Jogador;
+                if (pontos[i].enabled != mostrar) pontos[i].enabled = mostrar;
+                if (!mostrar) continue;
+                var rt = (RectTransform)pontos[i].transform;
+                var mp = m.transform.position;
+                rt.anchoredPosition = new Vector2(mp.x, mp.z) * PixelsPorMetro;
+                float t = MarcadorNoMapa.Tamanho(m.tipo) * 1.25f;
+                rt.sizeDelta = new Vector2(t, t);
+                pontos[i].color = MarcadorNoMapa.Cor(m.tipo);
+            }
         }
 
         // Nome e tipo do bloco sob o mouse (ou o dedo); fora do mapa, o bloco atual

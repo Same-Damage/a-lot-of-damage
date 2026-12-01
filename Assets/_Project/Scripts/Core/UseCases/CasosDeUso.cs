@@ -68,6 +68,7 @@ namespace ALotOfDamage.Core
         public int VitoriasParaAvancar;
         public bool EstagioDeChefe;
         public DefinicaoDeRegiao Regiao;
+        public bool MundoEmBlocos;     // a região é o mundo em blocos (RegrasDoMundo.UsaBlocos)
     }
 
     // Base dos casos de uso: carregar o progresso, aplicar a regra, salvar
@@ -84,6 +85,26 @@ namespace ALotOfDamage.Core
     }
 
     // Qual herói aparece no mapa e na batalha, entre os que o jogo tem
+    // Bloco do mundo em que o personagem está: fica no progresso, para voltar a ele depois da batalha,
+    // da cidade e ao abrir o jogo
+    public class BlocoDoJogador : CasoDeUso
+    {
+        public BlocoDoJogador(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public (int Coluna, int Linha) Atual
+        {
+            get { var p = repositorio.Carregar(); return (p.ColunaDoBloco, p.LinhaDoBloco); }
+        }
+
+        public void Guardar(int coluna, int linha)
+        {
+            var p = repositorio.Carregar();
+            if (p.ColunaDoBloco == coluna && p.LinhaDoBloco == linha) return;
+            p.EntrarNoBloco(coluna, linha);
+            repositorio.Salvar(p);
+        }
+    }
+
     // Giro e zoom da câmera do mapa e da cidade: ficam no progresso do personagem, para valer depois da batalha,
     // na cidade e na próxima vez que o jogo abrir
     public class CameraDoJogador : CasoDeUso
@@ -1087,6 +1108,53 @@ namespace ALotOfDamage.Core
         }
     }
 
+    public struct ResultadoDaMineracao
+    {
+        public int Unidades;   // unidades inteiras que entraram nos materiais
+        public int Fracoes;    // frações guardadas do material depois deste ciclo
+        public long Cristais;
+    }
+
+    // Entrega as frações que os ciclos de mineração renderam num veio (o MonoBehaviour conta o tempo e a reserva)
+    public class MinerarVeio : CasoDeUso
+    {
+        public MinerarVeio(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public int NivelDaPicareta => repositorio.Carregar().NivelDaPicareta;
+
+        public ResultadoDaMineracao Executar(string recursoId, int fracoes)
+        {
+            var r = catalogo.Recurso(recursoId);
+            if (!RegrasDaMineracao.EVeio(r) || fracoes <= 0) return default;
+            var p = repositorio.Carregar();
+            int unidades = p.ReceberFracoes(r.MaterialId, fracoes);
+            long cristais = RegrasDaMineracao.Cristais(r, unidades);
+            p.ReceberCristais(cristais);
+            for (int i = 0; i < unidades; i++) p.ContarColeta();
+            repositorio.Salvar(p);
+            return new ResultadoDaMineracao { Unidades = unidades, Fracoes = p.Fracoes(r.MaterialId), Cristais = cristais };
+        }
+    }
+
+    // Melhora a picareta na forja com ouro e minério de ferro
+    public class MelhorarPicareta : CasoDeUso
+    {
+        public MelhorarPicareta(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public bool Executar()
+        {
+            var p = repositorio.Carregar();
+            int nivel = p.NivelDaPicareta;
+            double ouro = RegrasDaMineracao.OuroDaPicareta(nivel);
+            int minerio = RegrasDaMineracao.MinerioDaPicareta(nivel);
+            if (!RegrasDaMineracao.PodeMelhorar(nivel) || p.Ouro < ouro || p.Material(RegrasDaMineracao.MinerioDaPicaretaId) < minerio) return false;
+            p.Gastar(ouro, RegrasDaMineracao.MinerioDaPicaretaId, minerio);
+            p.MelhorarPicareta();
+            repositorio.Salvar(p);
+            return true;
+        }
+    }
+
     public struct SituacaoDaPocao
     {
         public DefinicaoDePocao Definicao;
@@ -1403,13 +1471,15 @@ namespace ALotOfDamage.Core
         public SituacaoDaCampanha Executar()
         {
             var p = repositorio.Carregar();
+            var regiao = RegrasDaCampanha.Regiao(catalogo.Campanha, catalogo.Regioes, p.Estagio);
             return new SituacaoDaCampanha
             {
                 Estagio = p.Estagio,
                 VitoriasNoEstagio = p.VitoriasNoEstagio,
                 VitoriasParaAvancar = catalogo.Campanha.VitoriasParaAvancar,
                 EstagioDeChefe = RegrasDaCampanha.EhEstagioDeChefe(catalogo.Campanha, p.Estagio),
-                Regiao = RegrasDaCampanha.Regiao(catalogo.Campanha, catalogo.Regioes, p.Estagio),
+                Regiao = regiao,
+                MundoEmBlocos = RegrasDoMundo.UsaBlocos(catalogo.Regioes, regiao),
             };
         }
     }

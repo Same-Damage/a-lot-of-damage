@@ -66,6 +66,8 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ConsultarTaverna>(Lifetime.Singleton);
             builder.Register<ListarExpedicoes>(Lifetime.Singleton);
             builder.Register<ColetarRecurso>(Lifetime.Singleton);
+            builder.Register<MinerarVeio>(Lifetime.Singleton);
+            builder.Register<MelhorarPicareta>(Lifetime.Singleton);
             builder.Register<ConsultarLiberacao>(Lifetime.Singleton);
             builder.Register<ProximaCena>(Lifetime.Singleton);
             builder.Register<MarcarCenaVista>(Lifetime.Singleton);
@@ -85,6 +87,7 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ColetarRecompensaAfk>(Lifetime.Singleton);
             builder.Register<ListarPendencias>(Lifetime.Singleton);
             builder.Register<CameraDoJogador>(Lifetime.Singleton);
+            builder.Register<BlocoDoJogador>(Lifetime.Singleton);
             builder.Register<PreferenciaDeCombate>(Lifetime.Singleton);
             builder.Register<AberturaDoJogo>(Lifetime.Singleton);
             builder.Register<ListarPersonagens>(Lifetime.Singleton);

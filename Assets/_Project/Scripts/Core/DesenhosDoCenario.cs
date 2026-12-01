@@ -158,6 +158,7 @@ namespace ALotOfDamage.Core
         // Pontos de coleta: Base é a cor do recurso (folha, chapéu, minério); Segunda é a haste ou a rocha
         public static DesenhoEmPixels Recurso(FormaDoRecurso forma)
         {
+            if (forma == FormaDoRecurso.Veio) return Veio();
             var d = new DesenhoEmPixels(20, 16);
             switch (forma)
             {
@@ -189,6 +190,27 @@ namespace ALotOfDamage.Core
                     d.Trocar(0, 0, 19, 15, Tons.Brilho, Tons.Base);
                     break;
             }
+            d.Contornar();
+            return d;
+        }
+
+        // Veio de mineração: rocha grande em blocos, luz em cima à esquerda, filões da cor do material e cristais brotando
+        static DesenhoEmPixels Veio()
+        {
+            var d = new DesenhoEmPixels(28, 22);
+            d.Elipse(14, 7, 13, 7, Tons.Segunda);
+            d.Elipse(11, 12, 8, 7, Tons.Segunda);
+            d.Elipse(19, 10, 6, 6, Tons.Segunda);
+            d.Trocar(16, 0, 27, 21, Tons.Segunda, Tons.SegundaSombra);
+            for (int y = 1; y < 20; y += 2) d.Pintar(16 + (y % 4 == 1 ? 0 : 1), y, Tons.SegundaSombra);   // pontilhado na divisa
+            d.Linha(5, 15, 10, 18, Tons.Branco);                                                         // aresta de luz
+            d.Linha(4, 4, 12, 11, Tons.Base, 2);                                                         // filões
+            d.Linha(12, 11, 20, 8, Tons.Base);
+            d.Linha(9, 3, 14, 6, Tons.BaseSombra);
+            Ponta(d, 9, 15, 2, 5);
+            Ponta(d, 20, 13, 1, 4);
+            d.Pintar(8, 18, Tons.Brilho);
+            d.Pintar(20, 16, Tons.Brilho);
             d.Contornar();
             return d;
         }
