@@ -13,7 +13,7 @@ namespace ALotOfDamage.Combat
         AudioSource fonte;
         AudioClip somDoImpacto, somDoCritico, somDaUltimate;
 
-        float pausaAte = -1, tremorAte, forcaDoTremor;
+        float pausaAte = -1, tremorAte, forcaDoTremor, lentaAte = -1, escalaLenta = 1;
         TipoDeGolpe golpeDaPausa;
 
         // Awake, e não Start: o combate pode pedir um golpe no mesmo frame em que cria este componente
@@ -57,11 +57,31 @@ namespace ALotOfDamage.Combat
             }
         }
 
+        // Câmera lenta curta (ultimates); o hit stop continua tendo prioridade enquanto dura
+        public void CameraLenta(float duracao, float escala)
+        {
+            lentaAte = Time.unscaledTime + duracao;
+            escalaLenta = escala;
+            if (pausaAte < 0) Time.timeScale = escala;
+        }
+
+        // Um tremor mais forte, pedido de fora (impacto de ultimate)
+        public void Tremer(float forca, float duracao)
+        {
+            forcaDoTremor = Mathf.Max(forca, Time.unscaledTime < tremorAte ? forcaDoTremor : 0);
+            tremorAte = Mathf.Max(tremorAte, Time.unscaledTime + duracao);
+        }
+
         void Update()
         {
             if (pausaAte > 0 && Time.unscaledTime >= pausaAte)
             {
                 pausaAte = -1;
+                Time.timeScale = Time.unscaledTime < lentaAte ? escalaLenta : 1;
+            }
+            if (lentaAte > 0 && pausaAte < 0 && Time.unscaledTime >= lentaAte)
+            {
+                lentaAte = -1;
                 Time.timeScale = 1;
             }
 

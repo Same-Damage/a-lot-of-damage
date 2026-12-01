@@ -25,6 +25,7 @@ namespace ALotOfDamage.Visual
         AparenciaDeHeroi propria;   // visual do personagem da conta (senão, o da lista pelo id)
         Color corDaArma = Metal;
         float brilhoDaArma;
+        int evolucaoDaArma;   // a arma muda de desenho com o refino (só na arena, onde ela aparece grande)
         bool detalhado, emImagem;
 
         void Awake() => sprite = GetComponent<SpriteAnimado>();
@@ -47,7 +48,7 @@ namespace ALotOfDamage.Visual
                 return;
             }
             var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => detalhado
-                ? DesenhosDeBatalha.Heroi(a, comArma && armado, p, q)
+                ? DesenhosDeBatalha.Heroi(a, comArma && armado, p, q, evolucaoDaArma)
                 : DesenhosDePersonagem.Criar(a, comArma && armado, d, p, q));
             var armaClara = Color.Lerp(Metal, corDaArma, 0.6f) * (1 + 0.25f * Mathf.Clamp01(brilhoDaArma));
             var paleta = Paletas.Criar(Paletas.Cor(a.Roupa, Color.gray), Paletas.Cor(a.Segunda, Color.gray), new Color(0.12f, 0.1f, 0.18f),
@@ -57,12 +58,13 @@ namespace ALotOfDamage.Visual
         }
 
         // Sem item a mão fica vazia; com item, a arma ganha a cor da raridade e clareia com o refino
-        public void MostrarArma(bool tem, Color cor, float brilho)
+        public void MostrarArma(bool tem, Color cor, float brilho, int evolucao = 0)
         {
-            if (montado && tem == comArma && cor == corDaArma && Mathf.Approximately(brilho, brilhoDaArma)) return;
+            if (montado && tem == comArma && cor == corDaArma && Mathf.Approximately(brilho, brilhoDaArma) && evolucao == evolucaoDaArma) return;
             comArma = tem;
             corDaArma = cor;
             brilhoDaArma = brilho;
+            evolucaoDaArma = evolucao;
             if (montado) Montar();
         }
 

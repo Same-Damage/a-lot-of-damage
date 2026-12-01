@@ -217,7 +217,8 @@
             "MultiplicadorDaPerfuracao": 1.0,
             "MultiplicadorNoPontoFraco": 1.0,
             "ChanceDeGolpeDuplo": 0.0,
-            "ChanceCriticaExtra": 0.0
+            "ChanceCriticaExtra": 0.0,
+            "Habilidades": []
         },
         {
             "Id": "lanceiro",
@@ -232,7 +233,8 @@
             "MultiplicadorDaPerfuracao": 3.0,
             "MultiplicadorNoPontoFraco": 1.0,
             "ChanceDeGolpeDuplo": 0.0,
-            "ChanceCriticaExtra": 0.0
+            "ChanceCriticaExtra": 0.0,
+            "Habilidades": []
         },
         {
             "Id": "mago",
@@ -247,7 +249,8 @@
             "MultiplicadorDaPerfuracao": 1.0,
             "MultiplicadorNoPontoFraco": 1.0,
             "ChanceDeGolpeDuplo": 0.0,
-            "ChanceCriticaExtra": 0.15
+            "ChanceCriticaExtra": 0.15,
+            "Habilidades": []
         },
         {
             "Id": "arqueira",
@@ -262,7 +265,8 @@
             "MultiplicadorDaPerfuracao": 1.0,
             "MultiplicadorNoPontoFraco": 1.5,
             "ChanceDeGolpeDuplo": 0.0,
-            "ChanceCriticaExtra": 0.0
+            "ChanceCriticaExtra": 0.0,
+            "Habilidades": []
         },
         {
             "Id": "ladino",
@@ -277,7 +281,8 @@
             "MultiplicadorDaPerfuracao": 1.0,
             "MultiplicadorNoPontoFraco": 1.0,
             "ChanceDeGolpeDuplo": 0.2,
-            "ChanceCriticaExtra": 0.0
+            "ChanceCriticaExtra": 0.0,
+            "Habilidades": []
         }
     ],
     "followers": [

@@ -1,12 +1,12 @@
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    public class JanelaDeUpgrades : JanelaDoJogo
+    // Um cartão por upgrade (barra até o marco, botão de quantidade x1/x10/Máx e Upgrade) e o detalhe com Melhorar
+    public class JanelaDeUpgrades : JanelaDeCartoes
     {
         protected override string Titulo => "Upgrades";
         protected override Key Tecla => Key.U;
@@ -14,77 +14,97 @@ namespace ALotOfDamage.UI
         protected override int Ordem => 1;
         protected override IconeDoHud Icone => IconeDoHud.Upgrades;
         protected override TipoDePendencia? Pendencia => TipoDePendencia.Upgrade;
-        protected override int Linhas => catalogo.Upgrades.Count;
-        protected override float AlturaDaLinha => 130;
 
         ComprarUpgrade comprarUpgrade;
-        Text[] nomes, valores, custos, marcos;
-        Barra[] barras;
-        GameObject[] botoes;
+        int[] quantidades;
 
         [Inject]
         public void Construir(ComprarUpgrade comprarUpgrade) => this.comprarUpgrade = comprarUpgrade;
 
-        protected override void Start()
+        protected override int Cartoes => catalogo.Upgrades.Count;
+
+        protected override Sprite IconeDoCartao(int i)
         {
-            int n = catalogo.Upgrades.Count;
-            nomes = new Text[n]; valores = new Text[n]; custos = new Text[n]; marcos = new Text[n];
-            barras = new Barra[n]; botoes = new GameObject[n];
-            base.Start();
+            string id = catalogo.Upgrades[i].Id;
+            return SpriteDoIcone(id == IdsDosUpgrades.Forca ? IconeDoHud.Espada
+                : id == IdsDosUpgrades.Automatico ? IconeDoHud.Ultimate
+                : id == IdsDosUpgrades.Precisao ? IconeDoHud.Conquistas
+                : IconeDoHud.Upgrades);
         }
 
-        protected override void MontarLinha(int i, RectTransform linha)
+        int Quantidade(int i)
+        {
+            if (quantidades == null || quantidades.Length != Cartoes) { quantidades = new int[Cartoes]; for (int k = 0; k < Cartoes; k++) quantidades[k] = 1; }
+            return quantidades[i];
+        }
+
+        protected override string RotuloExtra(int i) => "x1";
+
+        protected override void AgirExtra(int i)
+        {
+            Quantidade(i);
+            quantidades[i] = RegrasDeUpgrade.ProximaQuantidade(quantidades[i]);
+        }
+
+        protected override void Agir(int i)
         {
             var d = catalogo.Upgrades[i];
-            nomes[i] = Texto(linha, 24, 10, 28, KitDeInterface.Dourado, negrito: true);
-            valores[i] = Texto(linha, 24, 46, 22, KitDeInterface.TextoClaro);
-            custos[i] = Texto(linha, 24, 76, 22, KitDeInterface.TextoClaro);
-            barras[i] = Barra(linha, 24, 110, 360, KitDeInterface.Dourado);
-            marcos[i] = Texto(linha, 400, 104, 18, KitDeInterface.TextoClaro, 300);
-
-            var grupo = KitDeInterface.Novo("Botoes", linha);
-            KitDeInterface.Esticar(grupo);
-            botoes[i] = grupo.gameObject;
-            Botao(grupo, "x1", 330, 90, () => Comprar(d, 1));
-            Botao(grupo, "x10", 230, 90, () => Comprar(d, 10));
-            Botao(grupo, "Máx", 120, 100, () => Comprar(d, RegrasDeUpgrade.Maximo));
-            if (d.Tipo == TipoDeUpgrade.Linear) { barras[i].Fundo.gameObject.SetActive(false); marcos[i].gameObject.SetActive(false); }
-        }
-
-        void Comprar(DefinicaoDeUpgrade d, int quantidade)
-        {
             double antes = Progresso.Valor(d);
-            var r = comprarUpgrade.Executar(d.Id, quantidade);
+            var r = comprarUpgrade.Executar(d.Id, Quantidade(i));
             if (!r.Comprou) return;
-            double ganho = Progresso.Valor(d) / antes;
+            double depois = Progresso.Valor(d);
             faixa.Mostrar(r.AtingiuMarco
-                ? $"MARCO! {d.Nome} ×{FormatadorDeNumeros.Formatar(ganho)}"
-                : $"{d.Nome} {RegrasDePoder.TextoDoGanho(antes, Progresso.Valor(d))}", r.AtingiuMarco ? 2.5f : 1.2f);
+                ? $"MARCO! {d.Nome} ×{FormatadorDeNumeros.Formatar(depois / antes)}"
+                : $"{d.Nome} {RegrasDePoder.TextoDoGanho(antes, depois)}", r.AtingiuMarco ? 2.5f : 1.2f);
         }
 
-        protected override void AtualizarLinha(int i)
+        static string TextoDoValor(DefinicaoDeUpgrade d, double valor) =>
+            d.Tipo == TipoDeUpgrade.Linear ? $"{valor * 100:0}%" : FormatadorDeNumeros.Formatar(valor);
+
+        protected override void PreencherCartao(int i, Cartao c)
         {
             var d = catalogo.Upgrades[i];
-            int nivel = Progresso.Nivel(d.Id);
-            bool linear = d.Tipo == TipoDeUpgrade.Linear;
-            bool noMaximo = RegrasDeUpgrade.NoMaximo(d, nivel);
-            double valor = RegrasDeUpgrade.Valor(d, nivel);
+            var p = Progresso;
+            int nivel = p.Nivel(d.Id);
+            c.Titulo(d.Nome.ToUpperInvariant(), $"· nível {nivel}");
+            c.Valor($"{d.Descricao}: {TextoDoValor(d, RegrasDeUpgrade.Valor(d, nivel))}");
+            if (d.Tipo == TipoDeUpgrade.Linear) c.BarraDoMarco(-1, "");
+            else
+            {
+                int marco = RegrasDeUpgrade.ProximoMarco(nivel), anterior = RegrasDeUpgrade.MarcoAnterior(nivel);
+                c.BarraDoMarco((float)(nivel - anterior) / (marco - anterior), $"marco no nível {marco}");
+            }
+            if (RegrasDeUpgrade.NoMaximo(d, nivel)) { c.ProximoNeutro("Nível máximo"); c.Acao(null, false); return; }
 
-            nomes[i].text = $"{d.Nome}  ·  nível {nivel}";
-            valores[i].text = $"{d.Descricao}: {(linear ? $"{valor * 100:0}%" : FormatadorDeNumeros.Formatar(valor))}";
-            botoes[i].SetActive(!noMaximo);
-            if (noMaximo) { custos[i].text = "Nível máximo"; return; }
+            int niveis = RegrasDeUpgrade.NiveisDaCompra(d, nivel, p.Ouro, Quantidade(i));
+            double custo = RegrasDeUpgrade.CustoDeVarios(d, nivel, niveis);
+            bool pode = custo <= p.Ouro;
+            c.Proximo($"Próximo: {RegrasDePoder.TextoDoGanho(RegrasDeUpgrade.Valor(d, nivel), RegrasDeUpgrade.Valor(d, nivel + niveis))} · Custo: {FormatadorDeNumeros.Formatar(custo)}", pode);
+            c.Acao("Upgrade", pode);
+            c.AcaoExtra(RegrasDeUpgrade.TextoDaQuantidade(Quantidade(i)), true);
+        }
 
-            double custo = RegrasDeUpgrade.Custo(d, nivel);
-            bool podeComprar = custo <= Progresso.Ouro;
-            custos[i].text = $"Próximo: +{RegrasDeUpgrade.GanhoRelativo(d, nivel) * 100:0.#}%   Custo: {FormatadorDeNumeros.Formatar(custo)}";
-            custos[i].color = podeComprar ? KitDeInterface.Verde : KitDeInterface.TextoClaro;
-            if (linear) return;
-
-            int marco = RegrasDeUpgrade.ProximoMarco(nivel);
-            int anterior = RegrasDeUpgrade.MarcoAnterior(nivel);
-            barras[i].Definir((float)(nivel - anterior) / (marco - anterior));
-            marcos[i].text = $"marco no nível {marco}";
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            var u = catalogo.Upgrades[i];
+            var p = Progresso;
+            int nivel = p.Nivel(u.Id);
+            double atual = RegrasDeUpgrade.Valor(u, nivel);
+            d.Nome(u.Nome.ToUpperInvariant(), $"{u.Descricao}.");
+            d.Atual("Efeito Atual", $"{u.Descricao}: {TextoDoValor(u, atual)}");
+            if (RegrasDeUpgrade.NoMaximo(u, nivel))
+            {
+                d.Proximo("Efeito Próximo", "Nível máximo");
+                d.Custo(null);
+                d.Acao(null, false);
+                return;
+            }
+            int niveis = RegrasDeUpgrade.NiveisDaCompra(u, nivel, p.Ouro, Quantidade(i));
+            double proximo = RegrasDeUpgrade.Valor(u, nivel + niveis);
+            double custo = RegrasDeUpgrade.CustoDeVarios(u, nivel, niveis);
+            d.Proximo("Efeito Próximo", $"{u.Descricao}: {TextoDoValor(u, proximo)}  <color=#73ff80>► {RegrasDePoder.TextoDoGanho(atual, proximo)}</color>");
+            d.Custo($"{FormatadorDeNumeros.Formatar(custo)} Ouro");
+            d.Acao("MELHORAR", custo <= p.Ouro);
         }
     }
 }

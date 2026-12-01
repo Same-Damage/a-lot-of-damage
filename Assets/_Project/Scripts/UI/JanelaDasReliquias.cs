@@ -2,13 +2,12 @@ using System.Collections.Generic;
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Uma linha por relíquia: nível, bônus atual e o botão de montar ou melhorar com fragmentos de chefe
-    public class JanelaDasReliquias : JanelaDoJogo
+    // Um cartão por relíquia (montar ou melhorar com fragmentos de chefe); o detalhe mostra o bônus atual e o próximo
+    public class JanelaDasReliquias : JanelaDeCartoes
     {
         protected override string Titulo => "Relíquias";
         protected override Key Tecla => Key.R;
@@ -16,13 +15,9 @@ namespace ALotOfDamage.UI
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Reliquias;
         protected override CategoriaDoMenu Categoria => CategoriaDoMenu.Poder;
         protected override int Ordem => 7;
-        protected override int Linhas => catalogo.Reliquias.Count;
-        protected override float AlturaDaLinha => 64;
 
         ListarReliquias listar;
         MelhorarReliquia melhorar;
-        Text[] nomes, textos, rotulos;
-        Button[] botoes;
         List<SituacaoDaReliquia> situacoes;
 
         [Inject]
@@ -32,27 +27,13 @@ namespace ALotOfDamage.UI
             this.melhorar = melhorar;
         }
 
-        protected override void Start()
-        {
-            int n = catalogo.Reliquias.Count;
-            nomes = new Text[n]; textos = new Text[n]; rotulos = new Text[n]; botoes = new Button[n];
-            base.Start();
-        }
+        protected override int Cartoes => catalogo.Reliquias.Count;
+        protected override Sprite IconeDoCartao(int i) => SpriteDoIcone(IconeDoHud.Reliquias);
 
-        protected override void MontarLinha(int i, RectTransform linha)
+        protected override void Agir(int i)
         {
-            string id = catalogo.Reliquias[i].Id;
-            nomes[i] = Texto(linha, 24, 4, 22, KitDeInterface.Dourado, 600, true);
-            textos[i] = Texto(linha, 24, 34, 18, KitDeInterface.TextoClaro, 640);
-            botoes[i] = Botao(linha, "Montar", 30, 280, () => Melhorar(id));
-            ((RectTransform)botoes[i].transform).sizeDelta = new Vector2(280, 48);
-            ((RectTransform)botoes[i].transform).anchoredPosition = new Vector2(-30, -8);
-            rotulos[i] = botoes[i].GetComponentInChildren<Text>();
-        }
-
-        void Melhorar(string id)
-        {
-            if (melhorar.Executar(id)) faixa.Mostrar($"{catalogo.Reliquias.Find(id).Nome} nível {Progresso.NivelDaReliquia(id)}!", 1.5f);
+            var r = catalogo.Reliquias[i];
+            if (melhorar.Executar(r.Id)) faixa.Mostrar($"{r.Nome} nível {Progresso.NivelDaReliquia(r.Id)}!", 1.5f);
         }
 
         protected override void AtualizarConteudo()
@@ -61,24 +42,37 @@ namespace ALotOfDamage.UI
             base.AtualizarConteudo();
         }
 
-        protected override void AtualizarLinha(int i)
+        static string Bonus(double b) => $"+{b * 100:0.#}%";
+
+        protected override void PreencherCartao(int i, Cartao c)
         {
             var s = situacoes[i];
-            var p = Progresso;
-            nomes[i].text = s.Nivel > 0 ? $"{s.Definicao.Nome}   nível {s.Nivel}" : $"{s.Definicao.Nome}   (não montada)";
-            nomes[i].color = s.Nivel > 0 ? KitDeInterface.Dourado : KitDeInterface.TextoClaro;
-            textos[i].text = s.Definicao.Descricao;
-            botoes[i].interactable = s.Custo >= 0 && s.Custo <= p.Fragmentos;
-            rotulos[i].text = s.Custo < 0 ? "Nível máximo" : $"{(s.Nivel == 0 ? "Montar" : "Melhorar")} ({s.Custo} frag., tem {p.Fragmentos})";
+            long fragmentos = Progresso.Fragmentos;
+            c.Titulo(s.Definicao.Nome.ToUpperInvariant(), s.Nivel > 0 ? $"· nível {s.Nivel}" : "· não montada");
+            c.Valor(s.Definicao.Descricao);
+            c.BarraDoMarco(-1, "");
+            if (s.Custo < 0) { c.ProximoNeutro("Nível máximo"); c.Acao(null, false); return; }
+            bool pode = s.Custo <= fragmentos;
+            c.Proximo($"Próximo: {Bonus(s.BonusNoProximo)} · Custo: {s.Custo} fragmentos", pode);
+            c.Acao(s.Nivel == 0 ? "Montar" : "Melhorar", pode);
         }
-    }
 
-    static class ExtensoesDasReliquias
-    {
-        public static DefinicaoDeReliquia Find(this IReadOnlyList<DefinicaoDeReliquia> lista, string id)
+        protected override void PreencherDetalhe(int i, Detalhe d)
         {
-            foreach (var r in lista) if (r.Id == id) return r;
-            return null;
+            var s = situacoes[i];
+            long fragmentos = Progresso.Fragmentos;
+            d.Nome(s.Definicao.Nome.ToUpperInvariant(), s.Definicao.Descricao);
+            d.Atual("Efeito Atual", s.Nivel > 0 ? $"Nível {s.Nivel}: {Bonus(s.Bonus)}" : "Ainda não montada");
+            if (s.Custo < 0)
+            {
+                d.Proximo("Efeito Próximo", "Nível máximo");
+                d.Custo(null);
+                d.Acao(null, false);
+                return;
+            }
+            d.Proximo("Efeito Próximo", $"Nível {s.Nivel + 1}: {Bonus(s.BonusNoProximo)}  <color=#73ff80>► {Bonus(s.BonusNoProximo - s.Bonus)}</color>");
+            d.Custo($"{s.Custo} fragmentos (tem {fragmentos})", IconeDoHud.Reliquias);
+            d.Acao(s.Nivel == 0 ? "MONTAR" : "MELHORAR", s.Custo <= fragmentos);
         }
     }
 }

@@ -12,7 +12,8 @@ namespace ALotOfDamage.Core
                 case FormaDoMonstro.Quadrupede: return Lobo(pose, q, false);
                 case FormaDoMonstro.Ave: return Falcao(pose, q);
                 case FormaDoMonstro.Elemental: return Espirito(pose, q);
-                default: return Golem(pose, q);
+                case FormaDoMonstro.Golem: return Golem(pose, q);
+                default: return MonstroNovo(forma, pose, q);
             }
         }
 
@@ -30,7 +31,8 @@ namespace ALotOfDamage.Core
             }
         }
 
-        public static DesenhoEmPixels Heroi(AparenciaDeHeroi a, bool comArma, PoseDoSprite pose, int q)
+        // evolucao: 0 a 3, a arma muda de desenho com o refino (RegrasDeAparencia.EvolucaoDaArma)
+        public static DesenhoEmPixels Heroi(AparenciaDeHeroi a, bool comArma, PoseDoSprite pose, int q, int evolucao = 0)
         {
             var s = new DesenhoEmPixels(DesenhosDePersonagem.Largura * 2, DesenhosDePersonagem.Altura * 2);
             bool golpe = pose == PoseDoSprite.Golpe, dano = pose == PoseDoSprite.Dano;
@@ -143,7 +145,7 @@ namespace ALotOfDamage.Core
             if (golpe && q == 0) { topoX = 30; topoY = 72; }
             if (golpe && q == 1) { topoX = 57; topoY = 52; }
             if (golpe && q == 2) { topoX = 56; topoY = 50; }
-            if (comArma) ArmaNaMao(s, a.Arma, mx + 1, my, topoX, topoY, golpe ? q : -1);
+            if (comArma) ArmaNaMao(s, a.Arma, mx + 1, my, topoX, topoY, golpe ? q : -1, evolucao);
             s.Poligono(Tons.Base, 33 + x, 43 + b, 38 + x, 42 + b, mx, my + 4, mx - 2, my - 5, 33 + x, 36 + b);
             s.Linha(mx - 1, my + 4, mx - 3, my - 5, Tons.Dourado, 2);
             s.Elipse(mx + 1, my, 2.5f, 2.5f, Tons.Pele);
@@ -160,11 +162,25 @@ namespace ALotOfDamage.Core
                     if (s.Em(fx, fy) == Tons.Vazio) s.Pintar(fx, fy, i % 2 == 0 ? Tons.Brilho : Tons.Branco);
                 }
             }
+            // arma no máximo: faíscas soltas em volta do metal, que mudam a cada quadro
+            if (comArma && evolucao >= 3)
+            {
+                int k = 0;
+                for (int y = 1; y < s.Altura - 1; y++)
+                for (int xx = 1; xx < s.Largura - 1; xx++)
+                {
+                    if ((s.Em(xx, y) != Tons.ArmaLuz && s.Em(xx, y) != Tons.Arma) || (xx * 7 + y * 13 + q * 5 + (int)pose * 3) % 9 != 0) continue;
+                    int dx = (k % 3) - 1, dy = (k % 2 == 0 ? 3 : -3);
+                    int fx = xx + dx * 3, fy = y + dy;
+                    if (s.Em(fx, fy) == Tons.Vazio) s.Pintar(fx, fy, k % 2 == 0 ? Tons.Brilho : Tons.Branco);
+                    k++;
+                }
+            }
             return s;
         }
 
         // golpe é o quadro do golpe, ou -1 fora dele; topo é a ponta do cajado
-        static void ArmaNaMao(DesenhoEmPixels s, TipoDeArma tipo, int mx, int my, int topoX, int topoY, int golpe)
+        static void ArmaNaMao(DesenhoEmPixels s, TipoDeArma tipo, int mx, int my, int topoX, int topoY, int golpe, int evolucao = 0)
         {
             switch (tipo)
             {
@@ -174,6 +190,23 @@ namespace ALotOfDamage.Core
                     s.Linha(topoX, topoY, topoX - 4, topoY + 5, Tons.Dourado, 2);
                     s.Linha(topoX, topoY, topoX + 4, topoY + 5, Tons.Dourado, 2);
                     s.Poligono(Tons.Brilho, topoX, topoY + 2, topoX - 3, topoY + 6, topoX, topoY + 11, topoX + 3, topoY + 6);
+                    if (evolucao >= 1)
+                    {
+                        // cristal maior, com asas douradas
+                        s.Poligono(Tons.Brilho, topoX, topoY + 1, topoX - 5, topoY + 7, topoX, topoY + 14, topoX + 5, topoY + 7);
+                        s.Linha(topoX - 5, topoY + 4, topoX - 9, topoY + 9, Tons.Dourado, 2);
+                        s.Linha(topoX + 5, topoY + 4, topoX + 9, topoY + 9, Tons.Dourado, 2);
+                    }
+                    if (evolucao >= 2)
+                    {
+                        // anéis de ouro no cabo
+                        double dx = topoX - (mx - 1 - (topoX - mx + 1) / 2.0), dy = topoY - System.Math.Max(1, my - (topoY - my));
+                        for (int k = 1; k <= 3; k++)
+                        {
+                            int ax = (int)(topoX - dx * k / 5), ay = (int)(topoY - dy * k / 5);
+                            s.Retangulo(ax - 1, ay - 1, ax + 1, ay, Tons.Dourado);
+                        }
+                    }
                     s.Linha(topoX - 1, topoY + 5, topoX, topoY + 8, Tons.Branco);
                     break;
                 case TipoDeArma.Lanca:
@@ -182,15 +215,20 @@ namespace ALotOfDamage.Core
                     int px = deitada ? 55 : golpe == 0 ? 50 : mx + 5;
                     int py = deitada ? my : golpe == 0 ? my + 16 : my + 36;
                     s.Linha(mx - (px - mx), System.Math.Max(1, my - (py - my) / 2), px, py, Tons.Arma, 2);
+                    int ponta = evolucao >= 2 ? 13 : 9;
                     if (deitada)
                     {
-                        s.Poligono(Tons.ArmaLuz, px, py + 4, px + 8, py, px, py - 4);
+                        if (evolucao >= 2) s.Poligono(Tons.Arma, px - 2, py + 7, px + 4, py, px - 2, py - 7);
+                        s.Poligono(Tons.ArmaLuz, px, py + 4, px + ponta - 1, py, px, py - 4);
                         s.Linha(px, py - 4, px, py + 4, Tons.Dourado, 2);
+                        if (evolucao >= 1) s.Pintar(px, py, Tons.Brilho);
                     }
                     else
                     {
-                        s.Poligono(Tons.ArmaLuz, px - 3, py, px, py + 9, px + 3, py);
+                        if (evolucao >= 2) s.Poligono(Tons.Arma, px - 7, py - 2, px, py + 4, px + 7, py - 2);
+                        s.Poligono(Tons.ArmaLuz, px - 3, py, px, py + ponta, px + 3, py);
                         s.Linha(px - 4, py, px + 4, py, Tons.Dourado, 2);
+                        if (evolucao >= 1) s.Pintar(px, py, Tons.Brilho);
                     }
                     break;
                 case TipoDeArma.Arco:
@@ -200,6 +238,15 @@ namespace ALotOfDamage.Core
                     s.Linha(corda, my, mx - 3, my + 18, Tons.Branco);
                     s.Pintar(mx - 2, my + 18, Tons.Dourado);
                     s.Pintar(mx - 2, my - 18, Tons.Dourado);
+                    if (evolucao >= 1)
+                    {
+                        // pontas do arco em curva dourada e joia no punho
+                        s.Linha(mx - 2, my + 18, mx + 1, my + 22, Tons.Dourado, 2);
+                        s.Linha(mx - 2, my - 18, mx + 1, my - 22, Tons.Dourado, 2);
+                        s.Retangulo(mx + 6, my - 1, mx + 8, my + 1, Tons.Brilho);
+                    }
+                    if (evolucao >= 2)
+                        for (int t = -14; t <= 14; t += 4) s.Pintar(mx + 8 - t * t / 36, my + t, Tons.Dourado);
                     if (golpe >= 0)
                     {
                         int ate = golpe == 0 ? mx + 9 : 60;
@@ -210,15 +257,15 @@ namespace ALotOfDamage.Core
                 default:
                     int alcance = tipo == TipoDeArma.Espada ? 26 : 13;
                     (int ex, int ey) = golpe == 0 ? (-60, 80) : golpe == 1 ? (100, 10) : golpe == 2 ? (80, -60) : (35, 94);
-                    Lamina(s, mx, my, ex, ey, alcance);
+                    Lamina(s, mx, my, ex, ey, alcance + (evolucao >= 2 ? 5 : 0), evolucao);
                     // o ladino leva uma segunda adaga, invertida, na outra mão
-                    if (tipo == TipoDeArma.Adaga) Lamina(s, mx - 24, my - 2, -50, -85, 12);
+                    if (tipo == TipoDeArma.Adaga) Lamina(s, mx - 24, my - 2, -50, -85, 12 + (evolucao >= 2 ? 3 : 0), evolucao);
                     break;
             }
         }
 
         // Lâmina que sai da mão na direção (ex, ey), em centésimos
-        static void Lamina(DesenhoEmPixels s, int mx, int my, int ex, int ey, int alcance)
+        static void Lamina(DesenhoEmPixels s, int mx, int my, int ex, int ey, int alcance, int evolucao = 0)
         {
             double n = System.Math.Sqrt(ex * ex + ey * ey), cx = ex / n, cy = ey / n;
             int X(double t, double l) => (int)System.Math.Round(mx + cx * t - cy * l);
@@ -227,6 +274,16 @@ namespace ALotOfDamage.Core
             s.Poligono(Tons.Arma, X(4, 2.5), Y(4, 2.5), X(alcance - 4, 2), Y(alcance - 4, 2), X(alcance, 0), Y(alcance, 0), X(4, -2.5), Y(4, -2.5));
             s.Linha(X(5, 0), Y(5, 0), X(alcance - 2, 0), Y(alcance - 2, 0), Tons.ArmaLuz);
             s.Linha(X(3, -5), Y(3, -5), X(3, 5), Y(3, 5), Tons.Dourado, 2);
+            if (evolucao >= 1)
+            {
+                // guarda em asa e joia no centro
+                s.Linha(X(1, -7), Y(1, -7), X(4, -5), Y(4, -5), Tons.Dourado, 2);
+                s.Linha(X(1, 7), Y(1, 7), X(4, 5), Y(4, 5), Tons.Dourado, 2);
+                s.Pintar(X(3, 0), Y(3, 0), Tons.Brilho);
+            }
+            if (evolucao >= 2)
+                for (double t = 8; t < alcance - 4; t += 4) s.Pintar(X(t, 1), Y(t, 1), Tons.Dourado);   // runas gravadas
+            if (evolucao >= 3) s.Linha(X(alcance - 7, 0), Y(alcance - 7, 0), X(alcance, 0), Y(alcance, 0), Tons.Branco);
         }
 
         static DesenhoEmPixels Lobo(PoseDoSprite pose, int q, bool chifre)

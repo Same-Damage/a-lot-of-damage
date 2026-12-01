@@ -76,6 +76,7 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ColetarTaverna>(Lifetime.Singleton);
             builder.Register<MelhorarPredio>(Lifetime.Singleton);
             builder.Register<MelhorarReliquia>(Lifetime.Singleton);
+            builder.Register<ArvoreDeHabilidades>(Lifetime.Singleton);
             builder.Register<Invocar>(Lifetime.Singleton);
             builder.Register<EscolherFollower>(Lifetime.Singleton);
             builder.Register<ListarFollowers>(Lifetime.Singleton);

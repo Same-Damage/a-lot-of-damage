@@ -39,6 +39,7 @@ namespace ALotOfDamage.World
         Vector3 foco;
         Vector3 velocidade;
         float rotacaoAlvo, velocidadeDoGiro, distanciaAlvo, velocidadeDoZoom, salvarZoomEm = -1;
+        Camera cam;
         CameraDoJogador salvo;
         RectTransform botoes;
 
@@ -86,10 +87,6 @@ namespace ALotOfDamage.World
             botoes = KitDeInterface.Novo("Botões da câmera", raiz);
             KitDeInterface.Esticar(botoes);
             var canvas = botoes;
-            var mais = KitDeInterface.Botao("Aproximar", canvas, "+", () => Aproximar(1), 34);
-            KitDeInterface.Ancorar((RectTransform)mais.transform, new Vector2(1, 0.5f), new Vector2(-70, 20), new Vector2(64, 64));
-            var menos = KitDeInterface.Botao("Afastar", canvas, "−", () => Aproximar(-1), 34);
-            KitDeInterface.Ancorar((RectTransform)menos.transform, new Vector2(1, 0.5f), new Vector2(-70, -52), new Vector2(64, 64));
             if (!Application.isMobilePlatform && Touchscreen.current == null) return;
             var esquerda = KitDeInterface.Botao("GirarEsquerda", canvas, "↺", () => Girar(-1), 34);
             KitDeInterface.Ancorar((RectTransform)esquerda.transform, new Vector2(1, 0.5f), new Vector2(-160, 120), new Vector2(72, 72));
@@ -150,6 +147,9 @@ namespace ALotOfDamage.World
             Quaternion rot = Orientacao;
             Vector3 desejado = foco - rot * Vector3.forward * distancia;
             transform.rotation = rot;
+            // com o zoom livre, o plano de corte acompanha a distância para a ilha não sumir ao afastar
+            if (!cam) cam = GetComponent<Camera>();
+            if (cam && cam.farClipPlane < distancia + 400) cam.farClipPlane = distancia + 400;
             // girando ou aproximando, a posição acompanha na hora (sem atraso da suavização)
             bool mexendo = velocidadeDoGiro * velocidadeDoGiro > 0.01f || velocidadeDoZoom * velocidadeDoZoom > 0.0001f;
             transform.position = imediato || mexendo ? desejado

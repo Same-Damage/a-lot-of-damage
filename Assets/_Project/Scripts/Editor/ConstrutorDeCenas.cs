@@ -154,6 +154,7 @@ namespace ALotOfDamage.Ferramentas
             var janelas = new GameObject("Janelas");
             janelas.AddComponent<JanelaDeUpgrades>();
             janelas.AddComponent<JanelaDaForja>();
+            janelas.AddComponent<JanelaDaArvore>();
             janelas.AddComponent<JanelaDoBestiario>();
             janelas.AddComponent<JanelaDaAscensao>();
             janelas.AddComponent<JanelaDasConquistas>();

@@ -1,4 +1,5 @@
 using System;
+using ALotOfDamage.Core;
 using ALotOfDamage.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,20 +14,21 @@ namespace ALotOfDamage.Combat
         readonly Barra barraDeVida;
         readonly BotaoDeIcone botaoDaUltimate, botaoDeFugir;
         readonly Image cargaDaUltimate;
+        readonly Image[] status = new Image[RegrasDosEfeitos.Quantidade];
         public readonly Faixa Faixa;
         public readonly NumerosFlutuantes Numeros;
 
         readonly RectTransform canvasDaArena;
-        BotaoDeIcone[] botoes;
-        Image[] recargas;
-        float[] recargaMostrada;
-        BotaoDeIcone botaoAfk;
+        public BarraDeBatalha Barra { get; private set; }   // null na luta da guilda, que ainda é por clique
 
         int comboMostrado = -1, furiaMostrada = -1;
         float ultimateMostrada = -1;
 
+        readonly Action PedirUltimate;
+
         public HudDaBatalha(Action fugir, Action dispararUltimate)
         {
+            PedirUltimate = dispararUltimate;
             var canvas = KitDeInterface.Canvas();
             canvasDaArena = (RectTransform)canvas.transform;
 
@@ -38,6 +40,14 @@ namespace ALotOfDamage.Combat
             KitDeInterface.Ancorar(barraDeVida.Rect, new Vector2(0.5f, 0), new Vector2(0, 11), new Vector2(596, 24));
             vida = KitDeInterface.Texto("Vida", barraDeVida.Rect, 17, Color.white, TextAnchor.MiddleCenter, true);
             KitDeInterface.Esticar((RectTransform)vida.transform);
+
+            // efeitos de status no inimigo, em fila logo abaixo da vida
+            for (int i = 0; i < status.Length; i++)
+            {
+                status[i] = KitDeInterface.Icone("Status", topo, IconesDoHud.DoStatus((EfeitoDeStatus)i));
+                status[i].raycastTarget = false;
+                status[i].gameObject.SetActive(false);
+            }
 
             var canto = KitDeInterface.Placa("Ouro", canvas);
             KitDeInterface.Ancorar(canto, new Vector2(0, 1), new Vector2(24, -24), new Vector2(190, 44));
@@ -97,6 +107,7 @@ namespace ALotOfDamage.Combat
 
         public void Ultimate(float carga)
         {
+            if (Barra != null) { Barra.Ultimate(carga); return; }
             if (Mathf.Approximately(carga, ultimateMostrada)) return;
             ultimateMostrada = carga;
             bool pronta = carga >= 100;
@@ -112,47 +123,33 @@ namespace ALotOfDamage.Combat
             if (pontoFraco.gameObject.activeSelf != ativo) pontoFraco.gameObject.SetActive(ativo);
         }
 
-        // Três habilidades à esquerda do ultimate e o botão AFK acima dele
-        public void Habilidades(string[] nomes, IconeDoHud[] icones, Action<int> usar, Action alternarAfk)
+        // Barra de baixo no lugar do disco da ultimate: habilidades, ultimate, follower, orbes e Auto
+        public void Habilidades(string[] nomes, IconeDoHud[] icones, Action<int> usar, string[] nomesDoFollower, IconeDoHud[] iconesDoFollower,
+            Action<int> usarDoFollower, Color corDoRecurso, Action alternarAfk)
         {
-            botoes = new BotaoDeIcone[nomes.Length];
-            recargas = new Image[nomes.Length];
-            recargaMostrada = new float[nomes.Length];
-            for (int i = 0; i < nomes.Length; i++)
+            botaoDaUltimate.Rect.gameObject.SetActive(false);
+            Barra = new BarraDeBatalha(canvasDaArena, nomes, icones, usar, PedirUltimate, nomesDoFollower, iconesDoFollower, usarDoFollower, corDoRecurso, alternarAfk);
+        }
+
+        // Mostra só os efeitos ativos, centralizados sob a barra de vida; só mexe no que mudou
+        public void Status(EfeitosNoInimigo efeitos)
+        {
+            int ativos = 0;
+            for (int i = 0; i < status.Length; i++) if (efeitos.Tem((EfeitoDeStatus)i)) ativos++;
+            const float lado = 36, espaco = 6;
+            float x = -(ativos * lado + (ativos - 1) * espaco) / 2 + lado / 2;
+            for (int i = 0; i < status.Length; i++)
             {
-                int qual = i;
-                var botao = new BotaoDeIcone("Habilidade " + (i + 1), canvasDaArena, icones[i], nomes[i], 108, () => usar(qual));
-                KitDeInterface.Ancorar(botao.Rect, new Vector2(1, 0), new Vector2(-210 - (nomes.Length - 1 - i) * 154, 64), Vector2.one * 108);
-                var sombra = KitDeInterface.Painel("Recarga", botao.Rect, CorDaRecarga, false);
-                sombra.sprite = TemaVisual.Circulo;
-                sombra.raycastTarget = false;
-                sombra.type = Image.Type.Filled;
-                sombra.fillMethod = Image.FillMethod.Radial360;
-                sombra.fillAmount = 0;
-                KitDeInterface.Ancorar((RectTransform)sombra.transform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 99);
-                botoes[i] = botao;
-                recargas[i] = sombra;
+                bool tem = efeitos.Tem((EfeitoDeStatus)i);
+                var go = status[i].gameObject;
+                if (go.activeSelf != tem) go.SetActive(tem);
+                if (!tem) continue;
+                var rt = (RectTransform)status[i].transform;
+                var pos = new Vector2(x, -lado - 6);
+                if (rt.anchoredPosition != pos || rt.sizeDelta.x != lado) KitDeInterface.Ancorar(rt, new Vector2(0.5f, 0), pos, Vector2.one * lado);
+                x += lado + espaco;
             }
-            botaoAfk = new BotaoDeIcone("AFK", canvasDaArena, IconeDoHud.Heroi, "AFK", 76, alternarAfk);
-            KitDeInterface.Ancorar(botaoAfk.Rect, new Vector2(1, 0), new Vector2(-72, 232), Vector2.one * 76);
         }
-
-        public void Recarga(int i, float fracao)
-        {
-            if (Mathf.Approximately(fracao, recargaMostrada[i])) return;
-            bool ficouPronta = fracao <= 0 || recargaMostrada[i] <= 0;
-            recargaMostrada[i] = fracao;
-            recargas[i].fillAmount = fracao;
-            if (ficouPronta) botoes[i].Destacar(fracao <= 0);
-        }
-
-        public void Afk(bool ligado)
-        {
-            botaoAfk.Destacar(ligado);
-            botaoAfk.Rotulo.text = ligado ? "AFK ligado" : "AFK";
-        }
-
-        static readonly Color CorDaRecarga = new Color(0, 0, 0, 0.7f);
 
         public void PodeFugir(bool pode)
         {

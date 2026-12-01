@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ALotOfDamage.Core;
 using UnityEngine;
 
@@ -13,6 +14,23 @@ namespace ALotOfDamage.Visual
         public float duracaoDoAtaque = 0.45f;
         [Tooltip("Usa o desenho de batalha")]
         public bool detalhado;
+        [Tooltip("Monstro dourado: corpo em ouro e piscando")]
+        public bool dourado;
+
+        static readonly Color CorDoOuro = new Color(1f, 0.82f, 0.29f);
+        IReadOnlyList<DesenhoEmPixels> quadros;
+        float proximoBrilho;
+
+        // O quadro na tela e as cores dele (o golpe final desfaz o monstro em pixels a partir deles)
+        public DesenhoEmPixels QuadroAtual => quadros != null && quadros.Count > 0 ? quadros[Mathf.Clamp(animacao.Indice(Time.time), 0, quadros.Count - 1)] : null;
+        public Color[] PaletaAtual { get; private set; }
+        public bool Espelhado => animacao.Espelhar;
+        public float Escala { get; private set; } = 1;
+
+        public void Esconder(bool escondido)
+        {
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = !escondido;
+        }
 
         static readonly Color CorDoDano = new Color(1f, 0.55f, 0.55f);
 
@@ -36,7 +54,8 @@ namespace ALotOfDamage.Visual
 
         public void Montar(FormaDoMonstro forma, Color cor)
         {
-            var arte = detalhado && forma == FormaDoMonstro.Quadrupede ? SpriteAnimado.ArteDeBatalha("monstro_Quadrupede") : null;
+            if (dourado) cor = CorDoOuro;
+            var arte = detalhado && !dourado && forma == FormaDoMonstro.Quadrupede ? SpriteAnimado.ArteDeBatalha("monstro_Quadrupede") : null;
             emImagem = arte;
             if (arte)
             {
@@ -44,12 +63,34 @@ namespace ALotOfDamage.Visual
                 montado = true;
                 return;
             }
-            var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => detalhado
+            quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => detalhado
                 ? DesenhosDeBatalha.Monstro(forma, p, q)
                 : DesenhosDeMonstro.Criar(forma, d, p, q));
-            var olho = forma == FormaDoMonstro.Golem ? new Color(1f, 0.85f, 0.4f) : new Color(0.97f, 0.97f, 0.93f);
-            sprite.Montar(quadros, Paletas.Criar(cor, Paletas.Sombra(cor, 0.62f), olho, brilho: new Color(0.45f, 0.9f, 1f)), detalhado ? 0.5f : 1);
+            PaletaAtual = Paleta(forma, cor);
+            if (dourado) { PaletaAtual[Tons.Olho] = Color.white; PaletaAtual[Tons.Brilho] = Color.white; PaletaAtual[Tons.Segunda] = new Color(0.85f, 0.55f, 0.12f); }
+            Escala = detalhado ? 0.5f : 1;
+            sprite.Montar(quadros, PaletaAtual, Escala);
             montado = true;
+        }
+
+        // Olhos e detalhes de cada forma: brasa nos mortos-vivos, verde fantasma nos piratas, folhas nas plantas
+        static Color[] Paleta(FormaDoMonstro forma, Color cor)
+        {
+            var olho = forma == FormaDoMonstro.Golem ? new Color(1f, 0.85f, 0.4f) : new Color(0.97f, 0.97f, 0.93f);
+            Color? cabelo = null, arma = null, pele = null;
+            var brilho = new Color(0.45f, 0.9f, 1f);
+            switch (forma)
+            {
+                case FormaDoMonstro.MortoVivo: case FormaDoMonstro.CavaleiroMorto:
+                    olho = new Color(1f, 0.35f, 0.15f); brilho = new Color(1f, 0.75f, 0.3f); arma = new Color(0.55f, 0.5f, 0.48f); break;
+                case FormaDoMonstro.Pirata: case FormaDoMonstro.CapitaoFantasma:
+                    olho = new Color(0.55f, 1f, 0.75f); pele = new Color(0.72f, 0.18f, 0.22f); break;   // pele = lenço vermelho
+                case FormaDoMonstro.Besouro: case FormaDoMonstro.Escorpiao:
+                    olho = new Color(1f, 0.9f, 0.3f); brilho = new Color(0.6f, 1f, 0.4f); break;
+                case FormaDoMonstro.Planta: case FormaDoMonstro.Espinheira:
+                    olho = new Color(1f, 0.95f, 0.4f); cabelo = new Color(0.32f, 0.62f, 0.25f); pele = new Color(0.95f, 0.55f, 0.6f); break;
+            }
+            return Paletas.Criar(cor, Paletas.Sombra(cor, 0.62f), olho, pele, cabelo, arma, brilho);
         }
 
         public void OlharPara(Vector3 direcao) => animacao.Olhar(direcao.x, direcao.z, sprite.GiroDaCamera);
@@ -65,6 +106,12 @@ namespace ALotOfDamage.Visual
         void Update()
         {
             if (!montado) return;
+            // o dourado pisca em branco de tempos em tempos, como uma joia
+            if (dourado && Time.time >= proximoBrilho)
+            {
+                proximoBrilho = Time.time + 0.7f;
+                sprite.Piscar(new Color(1.6f, 1.5f, 1.1f), 0.12f);
+            }
             animacao.Girar(sprite.GiroDaCamera);
             if (emImagem)
             {

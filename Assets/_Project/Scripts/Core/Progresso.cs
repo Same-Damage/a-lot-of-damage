@@ -244,6 +244,26 @@ namespace ALotOfDamage.Core
             missoesColetadas.Clear();
         }
 
+        // Nível do herói e árvore de habilidades (não zeram na Ascensão)
+        public long Experiencia { get; private set; }
+        public int NivelDoHeroi => RegrasDoNivel.Nivel(Experiencia);
+        readonly HashSet<string> habilidadesLiberadas = new HashSet<string>();
+        readonly string[] casasDeHabilidade = new string[RegrasDaArvore.Casas];
+
+        // Devolve quantos níveis subiu
+        public int GanharExperiencia(long quantidade)
+        {
+            if (quantidade <= 0) return 0;
+            int antes = NivelDoHeroi;
+            Experiencia += quantidade;
+            return NivelDoHeroi - antes;
+        }
+
+        public bool HabilidadeLiberada(string id) => id != null && habilidadesLiberadas.Contains(id);
+        public void LiberarHabilidade(string id) { if (!string.IsNullOrEmpty(id)) habilidadesLiberadas.Add(id); }
+        public string HabilidadeNaCasa(int casa) => casa >= 0 && casa < casasDeHabilidade.Length ? casasDeHabilidade[casa] : null;
+        public void ColocarHabilidadeNaCasa(int casa, string id) { if (casa >= 0 && casa < casasDeHabilidade.Length) casasDeHabilidade[casa] = id; }
+
         // Duelos ao vivo na cidade
         public int DuelosDisputados { get; private set; }
         public int DuelosVencidos { get; private set; }
@@ -393,6 +413,7 @@ namespace ALotOfDamage.Core
             RecursosColetados = RecursosColetados,
             DiaDasMissoes = DiaDasMissoes, BasesDasMissoes = new List<int>(basesDasMissoes), MissoesColetadas = new List<string>(missoesColetadas),
             DuelosDisputados = DuelosDisputados, DuelosVencidos = DuelosVencidos,
+            Experiencia = Experiencia, HabilidadesLiberadas = new List<string>(habilidadesLiberadas), CasasDeHabilidade = new List<string>(casasDeHabilidade),
             Pocoes = ParesLongos(pocoes),
             CenasVistas = new List<string>(cenasVistas),
             Followers = Pares(followers), InvocacoesSemEpico = InvocacoesSemEpico, InvocacoesSemLendario = InvocacoesSemLendario,
@@ -441,6 +462,10 @@ namespace ALotOfDamage.Core
             if (d.MissoesColetadas != null) foreach (var id in d.MissoesColetadas) p.MarcarMissaoDiaria(id);
             p.DuelosDisputados = Math.Max(0, d.DuelosDisputados);
             p.DuelosVencidos = Math.Max(0, Math.Min(d.DuelosVencidos, p.DuelosDisputados));
+            p.Experiencia = Math.Max(0, d.Experiencia);
+            if (d.HabilidadesLiberadas != null) foreach (var h in d.HabilidadesLiberadas) p.LiberarHabilidade(h);
+            if (d.CasasDeHabilidade != null)
+                for (int i = 0; i < d.CasasDeHabilidade.Count && i < p.casasDeHabilidade.Length; i++) p.casasDeHabilidade[i] = d.CasasDeHabilidade[i];
             if (d.CenasVistas != null) foreach (var c in d.CenasVistas) p.MarcarCenaVista(c);
             if (d.Pocoes != null) foreach (var x in d.Pocoes) if (!string.IsNullOrEmpty(x.Id)) p.pocoes[x.Id] = x.Valor;
             if (d.Expedicoes != null) foreach (var e in d.Expedicoes) if (e != null && !string.IsNullOrEmpty(e.FollowerId)) p.expedicoes.Add(e);
@@ -579,6 +604,9 @@ namespace ALotOfDamage.Core
         public List<string> MissoesColetadas = new List<string>();
         public int DuelosDisputados;
         public int DuelosVencidos;
+        public long Experiencia;
+        public List<string> HabilidadesLiberadas = new List<string>();
+        public List<string> CasasDeHabilidade = new List<string>();
         public List<ParDeValorLongo> Pocoes = new List<ParDeValorLongo>();
         public List<string> CenasVistas = new List<string>();
         public int InvocacoesSemEpico;

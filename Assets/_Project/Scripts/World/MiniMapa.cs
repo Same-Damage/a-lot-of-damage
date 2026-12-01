@@ -10,19 +10,19 @@ using UnityEngine.UI;
 
 namespace ALotOfDamage.World
 {
-    // Mini mapa no canto superior direito: o chão do mapa atual visto de cima (norte para cima), centrado no jogador,
-    // com um ponto para cada MarcadorNoMapa e a coordenada do jogador. Maximiza (botão ou Tab) e aproxima com
-    // os botões ou a roda do mouse sobre ele; maximizado, passar o mouse (ou tocar) mostra a coordenada do ponto
+    // Mini mapa redondo no canto superior direito: o chão do mapa atual visto de cima (norte para cima), centrado no jogador,
+    // dentro de um anel de metal em pixel art com o N no topo, um ponto para cada MarcadorNoMapa e a coordenada numa placa ao lado. Maximiza (botão ou Tab) e aproxima com
+    // a roda do mouse sobre ele; maximizado, passar o mouse (ou tocar) mostra a coordenada do ponto
     public class MiniMapa : MonoBehaviour
     {
         public Transform jogador;
         public CenarioDaRegiao cenario;          // mapa: o fundo vem da ilha e das cores da região
         public float raioDaCidade;               // cidade: o fundo é a praça (e o coliseu), sem cenário de região
 
-        const float LadoPequeno = 230, LadoGrande = 680, MetrosDoFundo = 400;
+        const float LadoPequeno = 220, LadoGrande = 680, MetrosDoFundo = 400, Aro = 14, MargemDeCima = 6;
         const int PixelsDoFundo = 256;
 
-        RectTransform painel, janela;
+        RectTransform painel, janela, anel, norte, placa, botoes;
         RawImage fundo;
         Text coordenada, dica;
         readonly List<MarcadorNoMapa> marcadores = new List<MarcadorNoMapa>();
@@ -36,24 +36,41 @@ namespace ALotOfDamage.World
         {
             if (!jogador) { var j = GameObject.FindWithTag("Player"); if (j) jogador = j.transform; }
             var canvas = KitDeInterface.Canvas();
-            painel = (RectTransform)KitDeInterface.Painel("Mini mapa", canvas).transform;
-            janela = KitDeInterface.Novo("Janela do mini mapa", painel);
-            janela.gameObject.AddComponent<RectMask2D>();
+            painel = KitDeInterface.Novo("Mini mapa", canvas);
+
+            // a janela redonda recorta o fundo e os pontos
+            var mascara = KitDeInterface.Painel("Janela do mini mapa", painel, Color.white, false);
+            mascara.sprite = TemaVisual.Circulo;
+            mascara.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            janela = (RectTransform)mascara.transform;
             fundo = new GameObject("Fundo", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
             fundo.transform.SetParent(janela, false);
             KitDeInterface.Esticar((RectTransform)fundo.transform);
-            coordenada = KitDeInterface.Texto("Coordenada", painel, 18, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
-            dica = KitDeInterface.Texto("Ponto", painel, 16, KitDeInterface.Dourado, TextAnchor.MiddleCenter);
-            Botao("Maximizar", "□", new Vector2(-18, -18), Alternar);
-            Botao("Aproximar mapa", "+", new Vector2(-18, -56), () => Zoom(1));
-            Botao("Afastar mapa", "−", new Vector2(-18, -94), () => Zoom(-1));
+
+            var aro = KitDeInterface.Painel("Anel", painel, Color.white, false);
+            aro.sprite = TemaVisual.AnelDoMiniMapa;
+            aro.raycastTarget = false;
+            anel = (RectTransform)aro.transform;
+
+            var n = KitDeInterface.Texto("Norte", painel, 22, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            n.text = "N";
+            norte = (RectTransform)n.transform;
+
+            // placa à esquerda do anel, como a hora e o tempo nos jogos de mundo aberto
+            placa = KitDeInterface.Placa("Placa da coordenada", painel);
+            coordenada = KitDeInterface.Texto("Coordenada", placa, 18, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
+            KitDeInterface.Esticar((RectTransform)coordenada.transform);
+            dica = KitDeInterface.Texto("Ponto", painel, 18, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+
+            botoes = KitDeInterface.Novo("Botoes do mini mapa", painel);
+            Botao("Maximizar", "□", new Vector2(0, 0), Alternar);
             Arrumar();
         }
 
         void Botao(string nome, string rotulo, Vector2 posicao, Action acao)
         {
-            var b = KitDeInterface.Botao(nome, painel, rotulo, acao, 20);
-            KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(1, 1), posicao, new Vector2(32, 32));
+            var b = KitDeInterface.Botao(nome, botoes, rotulo, acao, 20);
+            KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(0.5f, 1), posicao, new Vector2(34, 34));
         }
 
         void Alternar()
@@ -64,15 +81,18 @@ namespace ALotOfDamage.World
 
         void Zoom(int passos) => pixelsPorMetro = RegrasDoMiniMapa.Zoom(pixelsPorMetro, passos);
 
-        // Pequeno no canto de cima à direita; grande no meio da tela
+        // Pequeno no canto de cima à direita; grande no meio da tela. A placa e os botões ficam do lado esquerdo do anel.
         void Arrumar()
         {
-            float lado = grande ? LadoGrande : LadoPequeno;
-            if (grande) KitDeInterface.Ancorar(painel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(lado + 70, lado + 70));
-            else KitDeInterface.Ancorar(painel, new Vector2(1, 1), new Vector2(-24 - (lado + 60) / 2, -24 - (lado + 60) / 2), new Vector2(lado + 60, lado + 60));
-            KitDeInterface.Ancorar(janela, new Vector2(0.5f, 0.5f), new Vector2(-16, 12), new Vector2(lado, lado));
-            KitDeInterface.Ancorar((RectTransform)coordenada.transform, new Vector2(0.5f, 0), new Vector2(-16, 14), new Vector2(lado, 24));
-            KitDeInterface.Ancorar((RectTransform)dica.transform, new Vector2(0.5f, 1), new Vector2(-16, -14), new Vector2(lado, 22));
+            float lado = grande ? LadoGrande : LadoPequeno, comAro = lado + Aro * 2;
+            if (grande) KitDeInterface.Ancorar(painel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(comAro, comAro));
+            else KitDeInterface.Ancorar(painel, new Vector2(1, 1), new Vector2(-24 - comAro / 2, -MargemDeCima - comAro / 2), new Vector2(comAro, comAro));
+            KitDeInterface.Ancorar(janela, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(lado, lado));
+            KitDeInterface.Ancorar(anel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(comAro, comAro));
+            KitDeInterface.Ancorar(norte, new Vector2(0.5f, 1), new Vector2(0, 4), new Vector2(30, 30));
+            KitDeInterface.Ancorar(placa, new Vector2(0, 1), new Vector2(-150, -comAro * 0.18f), new Vector2(150, 40));
+            KitDeInterface.Ancorar(botoes, new Vector2(0, 0), new Vector2(-6, comAro * 0.3f), new Vector2(34, 34));
+            KitDeInterface.Ancorar((RectTransform)dica.transform, new Vector2(0.5f, 0), new Vector2(0, -30), new Vector2(lado, 26));
             dica.text = "";
             painel.SetAsLastSibling();
         }
@@ -184,7 +204,7 @@ namespace ALotOfDamage.World
             var ponteiro = Pointer.current;
             if (ponteiro == null) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(janela, ponteiro.position.ReadValue(), null, out var local)) return;
-            if (Mathf.Abs(local.x) > LadoGrande / 2 || Mathf.Abs(local.y) > LadoGrande / 2) return;
+            if (local.magnitude > LadoGrande / 2) return;
             var (mx, mz) = RegrasDoMiniMapa.ParaMundo(local.x, local.y, centro.x, centro.z, pixelsPorMetro);
             dica.text = "Ponto: " + RegrasDoMiniMapa.Coordenada(mx, mz);
         }
@@ -195,7 +215,7 @@ namespace ALotOfDamage.World
             if (mouse == null) return;
             float roda = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(roda) < 0.01f) return;
-            if (RectTransformUtility.RectangleContainsScreenPoint(painel, mouse.position.ReadValue(), null)) Zoom(roda > 0 ? 1 : -1);
+            if (RectTransformUtility.RectangleContainsScreenPoint(anel, mouse.position.ReadValue(), null)) Zoom(roda > 0 ? 1 : -1);
         }
 
         void OnDestroy()

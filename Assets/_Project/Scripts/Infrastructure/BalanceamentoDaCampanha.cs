@@ -62,13 +62,13 @@ namespace ALotOfDamage.Infrastructure
             // Dia claro, campo aberto e folhas ao vento
             new DefinicaoDeRegiao
             {
-                Nome = "Campos Verdes", Monstros = new List<string> { "slime", "lobo" },
+                Nome = "Campos Verdes", Monstros = new List<string> { "slime", "planta_carnivora", "lobo" },
                 Visual = new VisualDaRegiao(),
             },
             // Mata fechada, luz fria de fim de tarde e vaga-lumes
             new DefinicaoDeRegiao
             {
-                Nome = "Bosque Sombrio", Monstros = new List<string> { "lobo", "golem" },
+                Nome = "Bosque Sombrio", Monstros = new List<string> { "lobo", "besouro", "espinheira", "golem" },
                 Visual = new VisualDaRegiao
                 {
                     CorDaGrama = "#4C7A3E", CorDaTerra = "#5C4632", CorDaRocha = "#6A6E6C", CorDaFolhagem = "#2C5A36", CorDoTronco = "#4A3424",
@@ -81,7 +81,7 @@ namespace ALotOfDamage.Infrastructure
             // Pedra clara e areia, sol forte e poeira no ar
             new DefinicaoDeRegiao
             {
-                Nome = "Ruínas Antigas", Monstros = new List<string> { "slime", "golem" },
+                Nome = "Ruínas Antigas", Monstros = new List<string> { "slime", "esqueleto", "escorpiao", "cavaleiro_morto", "golem" },
                 Visual = new VisualDaRegiao
                 {
                     CorDaGrama = "#A9A46C", CorDaTerra = "#C8B48A", CorDaRocha = "#CFC4AE", CorDaFolhagem = "#7E8A45", CorDoTronco = "#6E5236",
@@ -94,7 +94,7 @@ namespace ALotOfDamage.Infrastructure
             // Capítulo 2: ilhas altas, céu aberto, cristais azuis e vento
             new DefinicaoDeRegiao
             {
-                Nome = "Ilhas do Céu", Estagios = 15, Monstros = new List<string> { "harpia", "nuvem_viva" },
+                Nome = "Ilhas do Céu", Estagios = 15, Monstros = new List<string> { "harpia", "marujo_fantasma", "nuvem_viva" },
                 Visual = new VisualDaRegiao
                 {
                     CorDaGrama = "#8FC77A", CorDaTerra = "#C9B79A", CorDaRocha = "#D8D4E6", CorDaFolhagem = "#6FB38A", CorDoTronco = "#7A6A8A",
@@ -107,7 +107,7 @@ namespace ALotOfDamage.Infrastructure
             // Capítulo 2: céu de tempestade, mar escuro e pedra molhada
             new DefinicaoDeRegiao
             {
-                Nome = "Arquipélago das Tempestades", Estagios = 15, Monstros = new List<string> { "harpia", "nuvem_viva", "golem" },
+                Nome = "Arquipélago das Tempestades", Estagios = 15, Monstros = new List<string> { "harpia", "marujo_fantasma", "capitao_fantasma", "nuvem_viva", "golem" },
                 Visual = new VisualDaRegiao
                 {
                     CorDaGrama = "#4E6E5A", CorDaTerra = "#4A4A52", CorDaRocha = "#5A6070", CorDaFolhagem = "#365A4A", CorDoTronco = "#3A3038",

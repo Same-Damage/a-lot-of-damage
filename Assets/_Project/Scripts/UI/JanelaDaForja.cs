@@ -1,13 +1,12 @@
 using ALotOfDamage.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using VContainer;
 
 namespace ALotOfDamage.UI
 {
-    // Uma linha por slot: refina o item equipado nele ou fabrica um item novo do tipo
-    public class JanelaDaForja : JanelaDoJogo
+    // Um cartão por tipo de item: refina o equipado no slot dele ou fabrica um novo; o detalhe mostra o próximo refino
+    public class JanelaDaForja : JanelaDeCartoes
     {
         protected override string Titulo => "Forja";
         protected override Key Tecla => Key.J;
@@ -16,13 +15,9 @@ namespace ALotOfDamage.UI
         protected override IconeDoHud Icone => IconeDoHud.Forja;
         protected override SistemaDoJogo? Sistema => SistemaDoJogo.Forja;
         protected override TipoDePendencia? Pendencia => TipoDePendencia.Forja;
-        protected override int Linhas => catalogo.Itens.Count;
-        protected override float AlturaDaLinha => 92;
 
         RefinarItem refinarItem;
         FabricarItem fabricarItem;
-        Text[] nomes, efeitos, custos;
-        Button[] refinar, fabricar;
 
         [Inject]
         public void Construir(RefinarItem refinarItem, FabricarItem fabricarItem)
@@ -31,71 +26,96 @@ namespace ALotOfDamage.UI
             this.fabricarItem = fabricarItem;
         }
 
-        protected override void Start()
+        static readonly Color CorComum = Cor(Raridade.Comum);
+
+        static Color Cor(Raridade r)
         {
-            int n = catalogo.Itens.Count;
-            nomes = new Text[n]; efeitos = new Text[n]; custos = new Text[n]; refinar = new Button[n]; fabricar = new Button[n];
-            base.Start();
+            ColorUtility.TryParseHtmlString(RegrasDosItens.CorDaRaridade(r), out var c);
+            return c;
         }
 
-        protected override void MontarLinha(int i, RectTransform linha)
+        protected override int Cartoes => catalogo.Itens.Count;
+        protected override Sprite IconeDoCartao(int i) => IconesDosItens.Do(catalogo.Itens[i].Id, catalogo.Itens[i].Slot, CorComum);
+        protected override string RotuloExtra(int i) => "Fabricar";
+
+        protected override void Agir(int i)
         {
             var d = catalogo.Itens[i];
-            nomes[i] = Texto(linha, 24, 6, 26, KitDeInterface.Dourado, negrito: true);
-            efeitos[i] = Texto(linha, 24, 38, 20, KitDeInterface.TextoClaro, 600);
-            custos[i] = Texto(linha, 24, 64, 20, KitDeInterface.TextoClaro, 600);
-            refinar[i] = Botao(linha, "Refinar", 200, 150, () => Refinar(d));
-            fabricar[i] = Botao(linha, "Fabricar", 30, 160, () => Fabricar(d));
-        }
-
-        void Refinar(DefinicaoDeItem d)
-        {
             var item = Progresso.Equipado(d.Slot);
             if (item == null) return;
             var r = refinarItem.Executar(item.Id);
             if (!r.Forjou) return;
-            faixa.Mostrar(r.SucessoCritico ? $"SUCESSO CRÍTICO! {d.Nome} +{r.NovoNivel}" : $"{d.Nome} +{r.NovoNivel}",
-                r.SucessoCritico ? 2.5f : 1.2f);
+            faixa.Mostrar(r.SucessoCritico ? $"SUCESSO CRÍTICO! {d.Nome} +{r.NovoNivel}" : $"{d.Nome} +{r.NovoNivel}", r.SucessoCritico ? 2.5f : 1.2f);
         }
 
-        void Fabricar(DefinicaoDeItem d)
+        protected override void AgirExtra(int i)
         {
+            var d = catalogo.Itens[i];
             var r = fabricarItem.Executar(d.Id);
             if (r.Fabricou) faixa.Mostrar($"{d.Nome} {RegrasDosItens.Nome(r.Item.Raridade)} fabricado!", 1.5f);
         }
 
-        protected override void AtualizarLinha(int i)
+        bool PodeFabricar(DefinicaoDeItem d, out double custo)
+        {
+            var p = Progresso;
+            var regras = catalogo.ParametrosDosItens;
+            custo = RegrasDosItens.CustoDeFabricar(regras, p.Estagio);
+            return custo <= p.Ouro && regras.MaterialParaFabricar <= p.Material(d.MaterialId) && p.Inventario.Count < regras.LimiteDoInventario;
+        }
+
+        string Alvo(DefinicaoDeItem d) => d.Alvo == AlvoDoItem.Click ? "dano do click" : "dano automático";
+
+        protected override void PreencherCartao(int i, Cartao c)
         {
             var d = catalogo.Itens[i];
             var p = Progresso;
-            var regras = catalogo.ParametrosDosItens;
             var item = p.Equipado(d.Slot);
-            int tem = p.Material(d.MaterialId);
             string material = catalogo.NomeDoMaterial(d.MaterialId);
-
-            double custoFabricar = RegrasDosItens.CustoDeFabricar(regras, p.Estagio);
-            bool podeFabricar = custoFabricar <= p.Ouro && regras.MaterialParaFabricar <= tem && p.Inventario.Count < regras.LimiteDoInventario;
-            fabricar[i].interactable = podeFabricar;
+            c.AcaoExtra("Fabricar", PodeFabricar(d, out double custoFabricar));
+            c.BarraDoMarco(-1, "");
 
             if (item == null)
             {
-                nomes[i].text = $"{d.Nome}: nada equipado";
-                efeitos[i].text = $"Fabricar: {FormatadorDeNumeros.Formatar(custoFabricar)} ouro + {regras.MaterialParaFabricar} {material}";
-                custos[i].text = $"(tem {tem} {material})";
-                custos[i].color = KitDeInterface.TextoClaro;
-                refinar[i].interactable = false;
+                c.Titulo(d.Nome.ToUpperInvariant(), "· nada equipado");
+                c.Valor($"Fabricar: {FormatadorDeNumeros.Formatar(custoFabricar)} ouro + {catalogo.ParametrosDosItens.MaterialParaFabricar} {material}");
+                c.ProximoNeutro($"Tem {p.Material(d.MaterialId)} {material}");
+                c.Acao("Refinar", false);
                 return;
             }
-
             double ouro = RegrasDaForja.CustoEmOuro(d, item.Nivel);
             int custoMaterial = RegrasDaForja.CustoEmMaterial(d, item.Nivel);
-            bool podeRefinar = ouro <= p.Ouro && custoMaterial <= tem;
-            nomes[i].text = $"{d.Nome} {RegrasDosItens.Nome(item.Raridade)} +{item.Nivel}";
-            efeitos[i].text = $"{d.Descricao}: ×{FormatadorDeNumeros.Formatar(RegrasDosItens.Multiplicador(regras, d, item))}" +
-                              $"   refino ×{1 + d.BonusPorNivel:0.##}   crítico {d.ChanceDeSucessoCritico * 100:0}%";
-            custos[i].text = $"Refinar: {FormatadorDeNumeros.Formatar(ouro)} ouro + {custoMaterial} {material} (tem {tem})";
-            custos[i].color = podeRefinar ? KitDeInterface.Verde : KitDeInterface.TextoClaro;
-            refinar[i].interactable = podeRefinar;
+            bool pode = ouro <= p.Ouro && custoMaterial <= p.Material(d.MaterialId);
+            c.Titulo(d.Nome.ToUpperInvariant(), $"· {RegrasDosItens.Nome(item.Raridade)} +{item.Nivel}");
+            c.Valor($"{Alvo(d)}: ×{FormatadorDeNumeros.Formatar(RegrasDosItens.Multiplicador(catalogo.ParametrosDosItens, d, item))}");
+            c.Proximo($"Refinar: {FormatadorDeNumeros.Formatar(ouro)} ouro + {custoMaterial} {material}", pode);
+            c.Acao("Refinar", pode);
+        }
+
+        protected override void PreencherDetalhe(int i, Detalhe d)
+        {
+            var t = catalogo.Itens[i];
+            var p = Progresso;
+            var regras = catalogo.ParametrosDosItens;
+            var item = p.Equipado(t.Slot);
+            string material = catalogo.NomeDoMaterial(t.MaterialId);
+            d.Nome(t.Nome.ToUpperInvariant(), $"{t.Descricao}. Cada refino ×{1 + t.BonusPorNivel:0.##}, com {t.ChanceDeSucessoCritico * 100:0}% de sucesso crítico.");
+
+            if (item == null)
+            {
+                d.Atual("Efeito Atual", "Nada equipado neste slot.");
+                d.Proximo("Fabricar", $"Item novo do slot, raridade sorteada (tem {p.Material(t.MaterialId)} {material}).");
+                d.Custo($"{FormatadorDeNumeros.Formatar(RegrasDosItens.CustoDeFabricar(regras, p.Estagio))} Ouro + {regras.MaterialParaFabricar} {material}");
+                d.Acao(null, false);
+                return;
+            }
+            double agora = RegrasDosItens.Multiplicador(regras, t, item);
+            double depois = RegrasDosItens.MultiplicadorDepoisDoRefino(regras, t, item);
+            double ouro = RegrasDaForja.CustoEmOuro(t, item.Nivel);
+            int custoMaterial = RegrasDaForja.CustoEmMaterial(t, item.Nivel);
+            d.Atual("Efeito Atual", $"{RegrasDosItens.Nome(item.Raridade)} +{item.Nivel}: ×{FormatadorDeNumeros.Formatar(agora)} no {Alvo(t)}");
+            d.Proximo("Efeito Próximo", $"+{item.Nivel + 1}: ×{FormatadorDeNumeros.Formatar(depois)}  <color=#73ff80>► {RegrasDePoder.TextoDoGanho(agora, depois)}</color>");
+            d.Custo($"{FormatadorDeNumeros.Formatar(ouro)} Ouro + {custoMaterial} {material}");
+            d.Acao("REFINAR", ouro <= p.Ouro && custoMaterial <= p.Material(t.MaterialId));
         }
     }
 }
