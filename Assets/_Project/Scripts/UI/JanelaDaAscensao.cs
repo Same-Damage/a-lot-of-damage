@@ -64,7 +64,7 @@ namespace ALotOfDamage.UI
             d.Nome("ASCENSÃO", "Recomeça no estágio 1, com upgrades no nível 1 e sem ouro. Mantém itens, materiais, relíquias, followers, bestiário e taverna.");
             d.Atual("Efeito Atual", $"{FormatadorDeNumeros.Formatar(a.Almas)} Almas: dano ×{FormatadorDeNumeros.Formatar(a.MultiplicadorAtual)}");
             d.Proximo("Ao ascender", a.Pode
-                ? $"+{FormatadorDeNumeros.Formatar(a.AlmasGanhas)} Almas: ×{FormatadorDeNumeros.Formatar(a.MultiplicadorDepois)}  <color=#73ff80>► {RegrasDePoder.TextoDoGanho(a.MultiplicadorAtual, a.MultiplicadorDepois)}</color>"
+                ? $"+{FormatadorDeNumeros.Formatar(a.AlmasGanhas)} Almas: ×{FormatadorDeNumeros.Formatar(a.MultiplicadorDepois)}  <color={TemaVisual.HexPositivo}>► {RegrasDePoder.TextoDoGanho(a.MultiplicadorAtual, a.MultiplicadorDepois)}</color>"
                 : $"Libera no estágio {a.EstagioMinimo}");
             d.Custo(null);
             d.Acao(Confirmando ? "CONFIRMAR?" : "ASCENDER", a.Pode);

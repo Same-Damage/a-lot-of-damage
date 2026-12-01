@@ -17,8 +17,8 @@ namespace ALotOfDamage.UI
         const float AlturaDoTopo = 84, AlturaDoRodape = 70, LarguraDaColuna = 440, AlturaDoItem = 84, LarguraDaAba = 270;
         const float DuracaoDaTroca = 0.25f, DuracaoDaAbertura = 0.2f;
         const Key Tecla = Key.Tab;
-        static readonly Color Apagado = new Color(0.62f, 0.6f, 0.55f);
-        static readonly Color Escuro = new Color(0.08f, 0.07f, 0.06f);
+        static readonly Color Apagado = TemaVisual.TextoApagado;
+        static readonly Color Escuro = TemaVisual.TextoEscuro;
 
         class Entrada
         {
@@ -36,7 +36,7 @@ namespace ALotOfDamage.UI
         readonly RectTransform[] listas = new RectTransform[RegrasDoMenu.Categorias];
         BotaoDeIcone heroi, mundo;
         RectTransform tela, coluna, marcaDaAba, conteudo;
-        Text tituloDaColuna, recursos, vazio;
+        Text tituloDaColuna, recursos, cristais, vazio;
         CanvasGroup grupo;
         Entrada focada;
         int categoria;
@@ -88,13 +88,12 @@ namespace ALotOfDamage.UI
 
         static Text Teclinha(string nome, Transform pai, string letra, Vector2 ancora, Vector2 posicao)
         {
-            var caixa = KitDeInterface.Painel(nome, pai, new Color(1, 1, 1, 0.06f), false);
+            var caixa = KitDeInterface.Painel(nome, pai, Color.white, false);
+            caixa.sprite = TemaVisual.Arte("Tecla", 20);
+            caixa.type = Image.Type.Sliced;
             caixa.raycastTarget = false;
-            KitDeInterface.Ancorar((RectTransform)caixa.transform, ancora, posicao, new Vector2(54, 44));
-            var borda = KitDeInterface.Painel("Borda", caixa.transform, new Color(0.75f, 0.72f, 0.65f, 0.5f), false);
-            borda.raycastTarget = false;
-            KitDeInterface.Ancorar((RectTransform)borda.transform, new Vector2(0.5f, 0), Vector2.zero, new Vector2(54, 2));
-            var t = KitDeInterface.Texto("Letra", caixa.transform, 22, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
+            KitDeInterface.Ancorar((RectTransform)caixa.transform, ancora, posicao, new Vector2(52, 52));
+            var t = KitDeInterface.Texto("Letra", caixa.transform, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)t.transform);
             t.text = letra;
             return t;
@@ -103,10 +102,14 @@ namespace ALotOfDamage.UI
         void Montar(RectTransform raiz)
         {
             // fundo quase opaco: o mapa some, como no menu de pausa
-            tela = (RectTransform)KitDeInterface.Painel("Tela", raiz, new Color(0.035f, 0.04f, 0.05f, 0.97f), false).transform;
+            var fundo = KitDeInterface.Painel("Tela", raiz, TemaVisual.FundoDaTela, false);
+            // a paisagem do castelo, escurecida e suave, atrás do menu
+            var paisagem = TemaVisual.Arte("FundoDoMenu", 0, false);
+            if (paisagem) { fundo.sprite = paisagem; fundo.color = new Color(0.38f, 0.38f, 0.46f); }
+            tela = (RectTransform)fundo.transform;
             KitDeInterface.Esticar(tela);
             grupo = tela.gameObject.AddComponent<CanvasGroup>();
-            var luz = KitDeInterface.Painel("Luz", tela, new Color(0.35f, 0.42f, 0.5f, 0.10f), false);
+            var luz = KitDeInterface.Painel("Luz", tela, TemaVisual.Cor(PaletaDoJogo.Breu, 0.35f), false);
             luz.sprite = TemaVisual.Circulo;
             luz.raycastTarget = false;
             KitDeInterface.Ancorar((RectTransform)luz.transform, new Vector2(0.62f, 0.5f), Vector2.zero, new Vector2(1700, 1300));
@@ -114,7 +117,7 @@ namespace ALotOfDamage.UI
             MontarColuna();
             conteudo = KitDeInterface.Novo("Conteudo", tela);
             Esticar(conteudo, LarguraDaColuna + 40, AlturaDoRodape + 20, 40, AlturaDoTopo + 20);
-            vazio = KitDeInterface.Texto("Vazio", conteudo, 28, Apagado, TextAnchor.MiddleCenter);
+            vazio = KitDeInterface.Texto("Vazio", conteudo, EstiloDeTexto.Subtitulo.Com(Apagado, false), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)vazio.transform);
             vazio.text = "Nada liberado aqui ainda.\nAvance na campanha.";
             MontarTopo();
@@ -130,57 +133,107 @@ namespace ALotOfDamage.UI
 
         void MontarTopo()
         {
-            var topo = Barra("Topo", tela, new Color(0, 0, 0, 0.9f), true, AlturaDoTopo);
-            var filete = Barra("Filete", topo, new Color(0.55f, 0.45f, 0.25f, 0.8f), false, 2);
+            var topo = Barra("Topo", tela, TemaVisual.Cor(PaletaDoJogo.Breu, 0.9f), true, AlturaDoTopo);
+            var filete = Barra("Filete", topo, TemaVisual.Linha, false, 2);
             filete.anchoredPosition = Vector2.zero;
 
             Teclinha("Q", topo, "Q", new Vector2(0, 0.5f), new Vector2(22, 0));
             for (int i = 0; i < RegrasDoMenu.Categorias; i++)
             {
                 int c = i;
-                fundosDasAbas[i] = KitDeInterface.Painel($"Aba {RegrasDoMenu.Nomes[i]}", topo, new Color(1, 1, 1, 0), false);
+                fundosDasAbas[i] = KitDeInterface.Painel($"Aba {RegrasDoMenu.Nomes[i]}", topo, Color.white, false);
+                fundosDasAbas[i].sprite = TemaVisual.Arte("AbaNormal", 34);
+                fundosDasAbas[i].type = Image.Type.Sliced;
                 var rt = (RectTransform)fundosDasAbas[i].transform;
-                KitDeInterface.Ancorar(rt, new Vector2(0, 0.5f), new Vector2(96 + i * LarguraDaAba, 0), new Vector2(LarguraDaAba - 4, AlturaDoTopo));
-                fundosDasAbas[i].gameObject.AddComponent<Button>().onClick.AddListener(() => Mostrar(c, true));
-                var divisoria = Faixa("Divisoria", rt, new Color(0.5f, 0.45f, 0.35f, 0.5f));
-                KitDeInterface.Ancorar(divisoria, new Vector2(1, 0.5f), new Vector2(2, 0), new Vector2(2, 34));
-                abas[i] = KitDeInterface.Texto("Nome", rt, 26, Apagado, TextAnchor.MiddleCenter, true);
+                KitDeInterface.Ancorar(rt, new Vector2(0, 0.5f), new Vector2(96 + i * LarguraDaAba, 0), new Vector2(LarguraDaAba - 10, AlturaDoTopo - 14));
+                var botaoDaAba = fundosDasAbas[i].gameObject.AddComponent<Button>();
+                botaoDaAba.transition = Selectable.Transition.None;
+                botaoDaAba.onClick.AddListener(() => Mostrar(c, true));
+                MicrointeracaoDoBotao.Em(botaoDaAba);
+                abas[i] = KitDeInterface.Texto("Nome", rt, EstiloDeTexto.Aba, TextAnchor.MiddleCenter);
                 KitDeInterface.Esticar((RectTransform)abas[i].transform);
-                abas[i].text = RegrasDoMenu.Nomes[i].ToUpperInvariant();
+                // longe das pontas da placa e acima do losango da aba ativa
+                ((RectTransform)abas[i].transform).offsetMin = new Vector2(26, 10);
+                ((RectTransform)abas[i].transform).offsetMax = new Vector2(-26, -6);
+                abas[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                abas[i].verticalOverflow = VerticalWrapMode.Truncate;   // o ajuste de tamanho só encolhe com as duas quebras ligadas
+                abas[i].resizeTextForBestFit = true;
+                abas[i].resizeTextMinSize = 12;
+                abas[i].resizeTextMaxSize = EstiloDeTexto.Aba.Tamanho;
+                abas[i].text = RegrasDoMenu.Nomes[i];
             }
             Teclinha("E", topo, "E", new Vector2(0, 0.5f), new Vector2(96 + RegrasDoMenu.Categorias * LarguraDaAba + 14, 0));
 
             // losango dourado sob a aba atual
-            marcaDaAba = Faixa("Marca", topo, KitDeInterface.Dourado);
+            // a aba ativa já traz o losango; a marca fica só para quem não tem a arte
+            marcaDaAba = Faixa("Marca", topo, TemaVisual.Ouro);
             KitDeInterface.Ancorar(marcaDaAba, new Vector2(0, 0), Vector2.zero, new Vector2(16, 16));
             marcaDaAba.localRotation = Quaternion.Euler(0, 0, 45);
+            marcaDaAba.gameObject.SetActive(!TemaVisual.Arte("AbaAtiva", 34));
 
-            recursos = KitDeInterface.Texto("Recursos", topo, 26, KitDeInterface.Dourado, TextAnchor.MiddleRight, true);
-            KitDeInterface.Ancorar((RectTransform)recursos.transform, new Vector2(1, 0.5f), new Vector2(-110, 0), new Vector2(620, 50));
+            cristais = Pilula("Cristais", topo, "MoedaCristal", new Vector2(-104, 0));
+            recursos = Pilula("Ouro", topo, "MoedaOuro", new Vector2(-104 - 290, 0));
 
-            var sair = KitDeInterface.Botao("Sair", topo, "X", Fechar, 26);
-            KitDeInterface.Ancorar((RectTransform)sair.transform, new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(56, 56));
+            var sair = KitDeInterface.Painel("Sair", topo, Color.white, false);
+            sair.sprite = TemaVisual.Arte("BotaoFechar");
+            KitDeInterface.Ancorar(sair.rectTransform, new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(64, 64));
+            var botaoSair = sair.gameObject.AddComponent<Button>();
+            botaoSair.onClick.AddListener(Fechar);
+            MicrointeracaoDoBotao.Em(botaoSair);
+        }
+
+        // Contador de moeda: pílula escura com o ícone da moeda à esquerda e o valor
+        static Text Pilula(string nome, Transform pai, string moeda, Vector2 posicao)
+        {
+            var fundo = KitDeInterface.Painel(nome, pai, Color.white, false);
+            // sem arte própria de pílula: a placa da aba, escurecida
+            fundo.sprite = TemaVisual.Arte("Pilula", 24) ?? TemaVisual.Arte("AbaNormal", 34);
+            fundo.type = Image.Type.Sliced;
+            if (fundo.sprite && fundo.sprite.name != "Pilula") fundo.color = new Color(0.6f, 0.6f, 0.65f);
+            fundo.raycastTarget = false;
+            KitDeInterface.Ancorar(fundo.rectTransform, new Vector2(1, 0.5f), posicao, new Vector2(270, 56));
+            var icone = KitDeInterface.Painel("Moeda", fundo.transform, Color.white, false);
+            icone.sprite = TemaVisual.Arte(moeda);
+            icone.raycastTarget = false;
+            KitDeInterface.Ancorar(icone.rectTransform, new Vector2(1, 0.5f), new Vector2(-6, 0), new Vector2(48, 48));
+            var t = KitDeInterface.Texto("Valor", fundo.transform, EstiloDeTexto.Numero.Com(TemaVisual.Ouro), TextAnchor.MiddleRight);
+            KitDeInterface.Esticar((RectTransform)t.transform);
+            ((RectTransform)t.transform).offsetMin = new Vector2(18, 0);
+            ((RectTransform)t.transform).offsetMax = new Vector2(-60, 0);
+            return t;
         }
 
         void MontarColuna()
         {
-            coluna = Faixa("Coluna", tela, new Color(0, 0, 0, 0.55f));
+            coluna = Faixa("Coluna", tela, TemaVisual.Cor(PaletaDoJogo.Breu, 0.55f));
             coluna.anchorMin = new Vector2(0, 0);
             coluna.anchorMax = new Vector2(0, 1);
             coluna.pivot = new Vector2(0, 0.5f);
             coluna.offsetMin = new Vector2(0, AlturaDoRodape);
             coluna.offsetMax = new Vector2(LarguraDaColuna, -AlturaDoTopo);
-            var borda = Faixa("Borda", coluna, new Color(0.4f, 0.38f, 0.34f, 0.5f));
+            var borda = Faixa("Borda", coluna, TemaVisual.LinhaApagada);
             borda.anchorMin = new Vector2(1, 0);
             borda.anchorMax = new Vector2(1, 1);
             borda.pivot = new Vector2(1, 0.5f);
             borda.offsetMin = new Vector2(-2, 0);
             borda.offsetMax = Vector2.zero;
 
-            tituloDaColuna = KitDeInterface.Texto("Titulo", coluna, 44, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
-            KitDeInterface.Ancorar((RectTransform)tituloDaColuna.transform, new Vector2(0.5f, 1), new Vector2(0, -40), new Vector2(LarguraDaColuna - 40, 70));
-            var linha = Faixa("Linha", coluna, new Color(0.55f, 0.45f, 0.25f, 0.7f));
-            KitDeInterface.Ancorar(linha, new Vector2(0.5f, 1), new Vector2(0, -120), new Vector2(LarguraDaColuna - 120, 2));
+            // brasão gravado bem apagado no fundo da coluna
+            var brasao = KitDeInterface.Painel("Brasão", coluna, new Color(1, 1, 1, 0.12f), false);
+            brasao.sprite = TemaVisual.Arte("Brasao", 0, false);
+            brasao.raycastTarget = false;
+            brasao.preserveAspect = true;
+            KitDeInterface.Ancorar(brasao.rectTransform, new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(320, 380));
+            brasao.gameObject.SetActive(brasao.sprite);
+
+            // título no estandarte azul
+            var estandarte = KitDeInterface.Painel("Estandarte", coluna, Color.white, false);
+            estandarte.sprite = TemaVisual.Arte("Estandarte", 60);
+            estandarte.type = Image.Type.Sliced;
+            estandarte.raycastTarget = false;
+            KitDeInterface.Ancorar(estandarte.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(LarguraDaColuna - 24, 110));
+            tituloDaColuna = KitDeInterface.Texto("Titulo", estandarte.transform, EstiloDeTexto.Titulo.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter);
+            KitDeInterface.Esticar((RectTransform)tituloDaColuna.transform);
 
             for (int i = 0; i < listas.Length; i++)
             {
@@ -192,34 +245,35 @@ namespace ALotOfDamage.UI
 
         void MontarRodape()
         {
-            var rodape = Barra("Rodape", tela, new Color(0, 0, 0, 0.9f), false, AlturaDoRodape);
-            var filete = Barra("Filete", rodape, new Color(0.55f, 0.45f, 0.25f, 0.6f), true, 2);
+            var rodape = Barra("Rodape", tela, TemaVisual.Cor(PaletaDoJogo.Breu, 0.9f), false, AlturaDoRodape);
+            var filete = Barra("Filete", rodape, TemaVisual.Linha, true, 2);
             filete.anchoredPosition = Vector2.zero;
-            var dica = KitDeInterface.Texto("Comandos", rodape, 22, KitDeInterface.TextoClaro, TextAnchor.MiddleRight, true);
+            var dica = KitDeInterface.Texto("Comandos", rodape, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleRight);
             KitDeInterface.Ancorar((RectTransform)dica.transform, new Vector2(1, 0.5f), new Vector2(-40, 0), new Vector2(1400, 40));
-            dica.text = "<color=#FFCC52>Q E</color>  CATEGORIA        <color=#FFCC52>W S</color>  SISTEMA        <color=#FFCC52>ESC</color>  SAIR";
+            dica.text = $"<color={TemaVisual.HexOuro}>Q E</color>  CATEGORIA        <color={TemaVisual.HexOuro}>W S</color>  SISTEMA        <color={TemaVisual.HexOuro}>ESC</color>  SAIR";
             dica.supportRichText = true;
         }
 
         // Item da coluna: ícone pequeno e nome; o atual ganha a faixa clara com texto escuro
         void MontarItem(Entrada e)
         {
-            var fundo = KitDeInterface.Painel($"Item {e.Titulo}", listas[(int)e.Categoria], new Color(1, 1, 1, 0), false);
+            var fundo = KitDeInterface.Painel($"Item {e.Titulo}", listas[(int)e.Categoria], TemaVisual.Invisivel, false);
             e.Fundo = fundo;
             e.Item = (RectTransform)fundo.transform;
             fundo.gameObject.AddComponent<Button>().onClick.AddListener(() => e.Abrir());
             e.Botao.Rect.SetParent(e.Item, false);
             KitDeInterface.Ancorar(e.Botao.Rect, new Vector2(0, 0.5f), new Vector2(26, 0), new Vector2(58, 58));
             e.Botao.Rotulo.gameObject.SetActive(false);
-            e.Nome = KitDeInterface.Texto("Nome", e.Item, 26, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, true);
+            fundo.type = Image.Type.Sliced;
+            e.Nome = KitDeInterface.Texto("Nome", e.Item, EstiloDeTexto.Subtitulo.Com(TemaVisual.Texto), TextAnchor.MiddleLeft);
             KitDeInterface.Ancorar((RectTransform)e.Nome.transform, new Vector2(0, 0.5f), new Vector2(104, 0), new Vector2(LarguraDaColuna - 170, 50));
-            e.Nome.text = e.Titulo.ToUpperInvariant();
+            e.Nome.text = e.Titulo;
 
-            var selo = KitDeInterface.Painel("Pendencias", e.Item, KitDeInterface.Vermelho, false);
+            var selo = KitDeInterface.Painel("Pendencias", e.Item, TemaVisual.Negativo, false);
             selo.sprite = TemaVisual.Circulo;
             selo.raycastTarget = false;
             KitDeInterface.Ancorar((RectTransform)selo.transform, new Vector2(1, 0.5f), new Vector2(-30, 0), new Vector2(30, 30));
-            e.TextoDoSelo = KitDeInterface.Texto("Quantas", selo.transform, 17, Color.white, TextAnchor.MiddleCenter, true);
+            e.TextoDoSelo = KitDeInterface.Texto("Quantas", selo.transform, EstiloDeTexto.Legenda.Com(TemaVisual.Branco, true), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)e.TextoDoSelo.transform);
             e.Selo = selo.gameObject;
             e.Selo.SetActive(false);
@@ -306,11 +360,11 @@ namespace ALotOfDamage.UI
             for (int i = 0; i < abas.Length; i++)
             {
                 bool atual = i == categoria;
-                abas[i].color = atual ? KitDeInterface.Dourado : Apagado;
-                fundosDasAbas[i].color = atual ? new Color(1, 0.85f, 0.5f, 0.14f) : new Color(1, 1, 1, 0);
+                abas[i].color = atual ? TemaVisual.TextoEscuro : TemaVisual.Texto;
+                fundosDasAbas[i].sprite = TemaVisual.Arte(atual ? "AbaAtiva" : "AbaNormal", 34);
             }
             alvoDaMarca = 96 + categoria * LarguraDaAba + (LarguraDaAba - 4) / 2f;
-            tituloDaColuna.text = RegrasDoMenu.Nomes[categoria].ToUpperInvariant();
+            tituloDaColuna.text = RegrasDoMenu.Nomes[categoria];
             Organizar();
             DestacarBotoes();
             if (!abrirPrimeiro) return;
@@ -353,8 +407,10 @@ namespace ALotOfDamage.UI
             foreach (var e in entradas)
             {
                 bool atual = e == focada;
-                e.Fundo.color = atual ? new Color(0.86f, 0.84f, 0.8f, 0.95f) : new Color(1, 1, 1, 0);
-                e.Nome.color = atual ? Escuro : KitDeInterface.TextoClaro;
+                // o atual ganha a faixa dourada com setas
+                e.Fundo.sprite = atual ? TemaVisual.Arte("FaixaDeSelecao", 36) : null;
+                e.Fundo.color = atual ? Color.white : TemaVisual.Invisivel;
+                e.Nome.color = atual ? Escuro : TemaVisual.Texto;
             }
         }
 
@@ -412,10 +468,11 @@ namespace ALotOfDamage.UI
         // A janela aberta informa os recursos do jogador para o canto do topo
         public void Recursos(double ouro, long cristais)
         {
-            var texto = $"OURO  {FormatadorDeNumeros.Formatar(ouro)}      CRISTAIS  {FormatadorDeNumeros.Formatar(cristais)}";
+            var texto = $"{ouro}|{cristais}";
             if (texto == recursosMostrados) return;
             recursosMostrados = texto;
-            recursos.text = texto;
+            recursos.text = $"Ouro {FormatadorDeNumeros.Formatar(ouro)}";
+            this.cristais.text = $"Cristais {FormatadorDeNumeros.Formatar(cristais)}";
         }
 
         public void Pendencias(List<Pendencia> lista)

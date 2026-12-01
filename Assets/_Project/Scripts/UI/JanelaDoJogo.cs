@@ -86,10 +86,10 @@ namespace ALotOfDamage.UI
             painel = (RectTransform)KitDeInterface.Painel($"Janela {Titulo}", canvas, Color.clear, false).transform;
             menu.Encaixar(painel, tamanho);
 
-            cabecalho = KitDeInterface.Texto("Cabecalho", painel, 34, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, true);
+            cabecalho = KitDeInterface.Texto("Cabecalho", painel, EstiloDeTexto.Titulo, TextAnchor.MiddleLeft);
             cabecalho.supportRichText = true;
             KitDeInterface.Ancorar((RectTransform)cabecalho.transform, new Vector2(0, 1), new Vector2(20, -12), new Vector2(tamanho.x - 40, 48));
-            var linha = (RectTransform)KitDeInterface.Painel("Linha", painel, new Color(0.55f, 0.45f, 0.25f, 0.7f), false).transform;
+            var linha = (RectTransform)KitDeInterface.Painel("Linha", painel, TemaVisual.Linha, false).transform;
             KitDeInterface.Ancorar(linha, new Vector2(0, 1), new Vector2(20, -64), new Vector2(tamanho.x - 40, 2));
 
             MontarConteudo(painel);
@@ -138,17 +138,18 @@ namespace ALotOfDamage.UI
             if (!Aberta || Time.unscaledTime < proximaAtualizacao) return;
 
             proximaAtualizacao = Time.unscaledTime + IntervaloDeAtualizacao;
-            if (cabecalho.text.Length == 0) cabecalho.text = $"{Titulo.ToUpperInvariant()}   <size=20><color=#9E998C>[{Tecla}]</color></size>";
+            if (cabecalho.text.Length == 0) cabecalho.text = $"{Titulo.ToUpperInvariant()}   <size={EstiloDeTexto.Corpo.Tamanho}><color={TemaVisual.HexApagado}>[{Tecla}]</color></size>";
             var p = Progresso;
             menu.Recursos(p.Ouro, p.Cristais);
             AtualizarConteudo();
         }
 
         // Atalhos para as linhas
-        protected static Text Texto(RectTransform linha, float x, float y, int tamanho, Color cor, float largura = 560, bool negrito = false)
+        protected static Text Texto(RectTransform linha, float x, float y, EstiloDeTexto estilo, float largura = 560)
         {
-            var t = KitDeInterface.Texto("Texto", linha, tamanho, cor, TextAnchor.MiddleLeft, negrito);
-            KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0, 1), new Vector2(x, -y), new Vector2(largura, tamanho + 10));
+            var t = KitDeInterface.Texto("Texto", linha, estilo);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0, 1), new Vector2(x, -y), new Vector2(largura, estilo.Altura));
             return t;
         }
 

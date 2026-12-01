@@ -48,13 +48,15 @@ namespace ALotOfDamage.UI
         {
             abas = new[] { Aba(painel, "Maior estágio", 52, TipoDeRanking.Estagio), Aba(painel, "Poder", 322, TipoDeRanking.Poder), Aba(painel, "Arena", 592, TipoDeRanking.Arena) };
             for (int i = 0; i <= PorPagina; i++) MontarPosicao(painel, i, i < PorPagina ? 156 + i * 52 : 156 + PorPagina * 52 + 24);
-            aviso = KitDeInterface.Texto("Aviso", painel, 24, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter);
+            aviso = KitDeInterface.Texto("Aviso", painel, EstiloDeTexto.Numero.Com(negrito: false), TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0.5f, 1), new Vector2(0, -380), new Vector2(860, 40));
-            var antes = KitDeInterface.Botao("Anterior", painel, "<", () => Folhear(-1), 26);
+            var antes = KitDeInterface.Botao("Anterior", painel, "<", () => Folhear(-1), EstiloDeTexto.Subtitulo);
+            BotaoQuadrado(antes);
             KitDeInterface.Ancorar((RectTransform)antes.transform, new Vector2(0.5f, 0), new Vector2(-130, 34), new Vector2(80, 52));
-            var depois = KitDeInterface.Botao("Próxima", painel, ">", () => Folhear(1), 26);
+            var depois = KitDeInterface.Botao("Próxima", painel, ">", () => Folhear(1), EstiloDeTexto.Subtitulo);
+            BotaoQuadrado(depois);
             KitDeInterface.Ancorar((RectTransform)depois.transform, new Vector2(0.5f, 0), new Vector2(130, 34), new Vector2(80, 52));
-            numeroDaPagina = KitDeInterface.Texto("Página", painel, 22, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter);
+            numeroDaPagina = KitDeInterface.Texto("Página", painel, EstiloDeTexto.Corpo, TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)numeroDaPagina.transform, new Vector2(0.5f, 0), new Vector2(0, 34), new Vector2(160, 52));
             mudou = true;
         }
@@ -72,10 +74,10 @@ namespace ALotOfDamage.UI
             fundos[i].raycastTarget = false;
             var linha = (RectTransform)fundos[i].transform;
             KitDeInterface.Ancorar(linha, new Vector2(0.5f, 1), new Vector2(0, -y), new Vector2(900, 46));
-            posicoes[i] = Texto(linha, 14, 6, 24, KitDeInterface.Dourado, 90, true);
-            nomes[i] = Texto(linha, 120, 6, 24, KitDeInterface.TextoClaro, 520);
+            posicoes[i] = Texto(linha, 14, 6, EstiloDeTexto.Numero.Com(TemaVisual.Ouro), 90);
+            nomes[i] = Texto(linha, 120, 6, EstiloDeTexto.Numero.Com(negrito: false), 520);
             nomes[i].supportRichText = false;   // o nome é escrito por outra pessoa
-            pontos[i] = KitDeInterface.Texto("Pontos", linha, 24, KitDeInterface.TextoClaro, TextAnchor.MiddleRight, true);
+            pontos[i] = KitDeInterface.Texto("Pontos", linha, EstiloDeTexto.Numero, TextAnchor.MiddleRight);
             KitDeInterface.Ancorar((RectTransform)pontos[i].transform, new Vector2(1, 1), new Vector2(-14, -6), new Vector2(240, 34));
         }
 
@@ -93,7 +95,7 @@ namespace ALotOfDamage.UI
             if (!mudou) return;
             mudou = false;
 
-            for (int i = 0; i < abas.Length; i++) abas[i].color = i == (int)tipo ? KitDeInterface.Dourado : KitDeInterface.TextoClaro;
+            for (int i = 0; i < abas.Length; i++) abas[i].color = i == (int)tipo ? TemaVisual.Ouro : TemaVisual.Texto;
             var p = paginas[(int)tipo];
             for (int i = 0; i < PorPagina; i++)
             {
@@ -109,7 +111,7 @@ namespace ALotOfDamage.UI
             fundos[i].gameObject.SetActive(l != null);
             if (l == null) return;
             bool eu = l.JogadorId == conta.JogadorId;
-            fundos[i].color = eu ? new Color(1f, 0.8f, 0.3f, 0.18f) : new Color(0, 0, 0, i % 2 == 0 ? 0.28f : 0.14f);
+            fundos[i].color = TemaVisual.FundoDaLinha(i, eu);
             posicoes[i].text = $"{l.Posicao}º";
             nomes[i].text = string.IsNullOrEmpty(l.Nome) ? (eu ? "Você" : "Sem nome") : l.Nome;
             pontos[i].text = tipo == TipoDeRanking.Estagio ? $"Estágio {l.Pontos:0}" : tipo == TipoDeRanking.Arena ? $"{l.Pontos:0} pontos" : FormatadorDeNumeros.Formatar(l.Pontos);
@@ -135,6 +137,18 @@ namespace ALotOfDamage.UI
         {
             mudou = true;
             if (!conta.Conectada) aviso.text = "Sem conexão: o ranking aparece quando você estiver online.";
+        }
+
+        // botão pequeno de seta: a tecla quadrada no lugar da placa comprida (as pontas dela não cabem)
+        static void BotaoQuadrado(Button b)
+        {
+            var tecla = TemaVisual.Arte("Tecla", 20);
+            if (!tecla) return;
+            var img = b.GetComponent<Image>();
+            img.sprite = tecla;
+            var rotulo = (RectTransform)b.GetComponentInChildren<Text>().transform;
+            rotulo.offsetMin = new Vector2(6, 6);
+            rotulo.offsetMax = new Vector2(-6, -6);
         }
     }
 }

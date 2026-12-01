@@ -88,9 +88,9 @@ namespace ALotOfDamage.World
             KitDeInterface.Esticar(botoes);
             var canvas = botoes;
             if (!Application.isMobilePlatform && Touchscreen.current == null) return;
-            var esquerda = KitDeInterface.Botao("GirarEsquerda", canvas, "↺", () => Girar(-1), 34);
+            var esquerda = KitDeInterface.Botao("GirarEsquerda", canvas, "↺", () => Girar(-1), EstiloDeTexto.Titulo);
             KitDeInterface.Ancorar((RectTransform)esquerda.transform, new Vector2(1, 0.5f), new Vector2(-160, 120), new Vector2(72, 72));
-            var direita = KitDeInterface.Botao("GirarDireita", canvas, "↻", () => Girar(1), 34);
+            var direita = KitDeInterface.Botao("GirarDireita", canvas, "↻", () => Girar(1), EstiloDeTexto.Titulo);
             KitDeInterface.Ancorar((RectTransform)direita.transform, new Vector2(1, 0.5f), new Vector2(-70, 120), new Vector2(72, 72));
         }
 

@@ -31,7 +31,7 @@ namespace ALotOfDamage.Combat
             if (f == null) return null;
             quadro %= RegrasDoSprite.Quadros(pose);
             if (followers.TryGetValue((f.Id, pose, quadro), out var s)) return s;
-            s = SpriteDeDesenho.Criar(DesenhosDeBatalha.Follower(f.Familia, pose, quadro), Paletas.DoFollower(f));
+            s = SpriteDeDesenho.Criar(DesenhosDeBatalha.Follower(f.Familia, pose, quadro), Paletas.DoFollower(f), false);
             followers[(f.Id, pose, quadro)] = s;
             return s;
         }
@@ -43,7 +43,7 @@ namespace ALotOfDamage.Combat
             if (guardados.TryGetValue((aparencia, pose, quadro), out var s)) return s;
             var (classe, escolhida) = RegrasDaConta.DeTexto(aparencia);
             var a = RegrasDaConta.Aparencia(aparencia, classe, escolhida);
-            s = SpriteDeDesenho.Criar(DesenhosDeBatalha.Heroi(a, true, pose, quadro), Paletas.DoHeroi(a, Metal));
+            s = SpriteDeDesenho.Criar(DesenhosDeBatalha.Heroi(a, true, pose, quadro), Paletas.DoHeroi(a, Metal), false);
             guardados[(aparencia, pose, quadro)] = s;
             return s;
         }

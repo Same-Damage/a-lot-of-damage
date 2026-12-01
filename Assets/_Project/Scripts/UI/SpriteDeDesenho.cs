@@ -9,8 +9,11 @@ namespace ALotOfDamage.UI
     {
         public const float Escala = 3;
 
-        public static Sprite Criar(DesenhoEmPixels d, Color[] paleta)
+        // naPaleta: as cores vão para a PaletaDoJogo (toda peça de interface); falso só para arte que ainda tem paleta própria
+        // fatia: pixels do desenho que ficam fixos nas bordas ao esticar (9-slice); 0 = inteiro
+        public static Sprite Criar(DesenhoEmPixels d, Color[] paleta, bool naPaleta = true, int fatia = 0)
         {
+            if (naPaleta) paleta = TemaVisual.NaPaleta((Color[])paleta.Clone());
             var px = new Color32[d.Largura * d.Altura];
             for (int i = 0; i < px.Length; i++) px[i] = d.Pixels[i] == Tons.Vazio ? new Color32(0, 0, 0, 0) : (Color32)paleta[d.Pixels[i]];
             var t = new Texture2D(d.Largura, d.Altura, TextureFormat.RGBA32, false)
@@ -21,7 +24,7 @@ namespace ALotOfDamage.UI
             };
             t.SetPixels32(px);
             t.Apply(false, true);
-            var s = Sprite.Create(t, new Rect(0, 0, d.Largura, d.Altura), new Vector2(0.5f, 0.5f), 100 / Escala);
+            var s = Sprite.Create(t, new Rect(0, 0, d.Largura, d.Altura), new Vector2(0.5f, 0.5f), 100 / Escala, 0, SpriteMeshType.FullRect, new Vector4(fatia, fatia, fatia, fatia));
             s.hideFlags = HideFlags.DontSave;
             return s;
         }

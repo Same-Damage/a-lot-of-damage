@@ -66,7 +66,7 @@ namespace ALotOfDamage.Network
             tela = canvas.GetComponent<Canvas>();
             var placa = KitDeInterface.Placa("Cidade", canvas);
             KitDeInterface.Ancorar(placa, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(520, 48));
-            situacao = KitDeInterface.Texto("Situação", placa, 22, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
+            situacao = KitDeInterface.Texto("Situação", placa, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)situacao.transform);
             var voltar = new BotaoDeIcone("Voltar", canvas, IconeDoHud.Fugir, "Mapa", 72, portao.VoltarAoMapa);
             KitDeInterface.Ancorar(voltar.Rect, new Vector2(0, 1), new Vector2(124, -24), Vector2.one * 72);
@@ -75,7 +75,7 @@ namespace ALotOfDamage.Network
             KitDeInterface.Ancorar(falar.Rect, new Vector2(0, 1), new Vector2(220, -24), Vector2.one * 72);
             for (int i = 0; i < LinhasDaConversa; i++)
             {
-                linhas[i] = KitDeInterface.Texto("Conversa", canvas, 21, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft);
+                linhas[i] = KitDeInterface.Texto("Conversa", canvas, EstiloDeTexto.Corpo, TextAnchor.MiddleLeft);
                 linhas[i].supportRichText = false;
                 KitDeInterface.Ancorar((RectTransform)linhas[i].transform, new Vector2(0, 0), new Vector2(32, 400 + (LinhasDaConversa - 1 - i) * 30), new Vector2(900, 28));
             }
@@ -189,7 +189,7 @@ namespace ALotOfDamage.Network
             {
                 int k = h.Count - LinhasDaConversa + i;
                 linhas[i].text = k < 0 ? "" : $"{(h[k].Canal == CanalDeChat.Guilda ? "[Guilda] " : "")}{h[k].Nome}: {h[k].Texto}";
-                linhas[i].color = k >= 0 && h[k].Canal == CanalDeChat.Guilda ? KitDeInterface.Verde : KitDeInterface.TextoClaro;
+                linhas[i].color = k >= 0 && h[k].Canal == CanalDeChat.Guilda ? TemaVisual.Positivo : TemaVisual.Texto;
             }
         }
 
@@ -218,7 +218,7 @@ namespace ALotOfDamage.Network
                 raizDoFollower = new GameObject("Follower").transform;
                 follower = Instantiate(cidade.modeloDeFollower, raizDoFollower);
                 follower.gameObject.SetActive(true);
-                nome = KitDeInterface.Texto("Nome", canvas, 20, KitDeInterface.TextoClaro, TextAnchor.LowerCenter, true);
+                nome = KitDeInterface.Texto("Nome", canvas, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.LowerCenter);
                 nome.supportRichText = false;
                 var rt = KitDeInterface.Ancorar((RectTransform)nome.transform, Vector2.zero, Vector2.zero, new Vector2(400, 60));
                 rt.pivot = new Vector2(0.5f, 0);

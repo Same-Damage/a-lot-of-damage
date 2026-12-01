@@ -11,18 +11,12 @@ namespace ALotOfDamage.UI
     // botões e barras. Direção de arte inspirada no Legend Online (ver CLAUDE.md).
     public static class KitDeInterface
     {
-        public static readonly Color Fundo = new Color(0.07f, 0.06f, 0.05f, 0.92f);
-        public static readonly Color Dourado = new Color(1f, 0.8f, 0.32f);
-        public static readonly Color DouradoClaro = new Color(0.95f, 0.85f, 0.6f);
-        public static readonly Color DouradoEscuro = new Color(0.55f, 0.4f, 0.15f);
-        public static readonly Color TextoClaro = new Color(0.95f, 0.92f, 0.85f);
-        public static readonly Color Verde = new Color(0.45f, 1f, 0.5f);
-        public static readonly Color Vermelho = new Color(0.85f, 0.2f, 0.25f);
-        public static readonly Color Azul = new Color(0.4f, 0.8f, 1f);
-
         static Font fonte;
-        // Fonte serifada do sistema, no clima medieval; sem nenhuma delas, a fonte padrão da Unity
-        public static Font Fonte => fonte ? fonte : fonte = FonteSerifada() ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        // Fontes do jogo (licença OFL, em Art/UI/Resources/Fontes): EB Garamond no texto e Cinzel nos títulos;
+        // sem elas, a serifada do sistema
+        public static Font Fonte => fonte ? fonte : fonte = Resources.Load<Font>("Fontes/EBGaramond") ?? FonteSerifada() ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        static Font fonteDosTitulos;
+        public static Font FonteDosTitulos => fonteDosTitulos ? fonteDosTitulos : fonteDosTitulos = Resources.Load<Font>("Fontes/Cinzel") ?? Fonte;
 
         static Font FonteSerifada()
         {
@@ -75,12 +69,12 @@ namespace ALotOfDamage.UI
             var img = rt.gameObject.AddComponent<Image>();
             if (moldura)
             {
-                // moldura dourada com cravos; a cor só tinge o sprite, então o padrão é branco
+                // moldura de ouro em pixel art (TemaVisual.Painel)
                 img.sprite = TemaVisual.Painel;
                 img.type = Image.Type.Sliced;
-                img.color = cor ?? Color.white;
+                img.color = Color.white;   // a moldura já vem com as cores da paleta; a cor pedida não tinge
             }
-            else img.color = cor ?? Fundo;
+            else img.color = cor ?? TemaVisual.Fundo;
             return img;
         }
 
@@ -102,41 +96,65 @@ namespace ALotOfDamage.UI
             return img;
         }
 
-        public static Text Texto(string nome, Transform pai, int tamanho, Color cor, TextAnchor alinhamento = TextAnchor.MiddleLeft, bool negrito = false)
+        public static Text Texto(string nome, Transform pai, EstiloDeTexto estilo, TextAnchor alinhamento = TextAnchor.MiddleLeft)
         {
             var rt = Novo(nome, pai);
             var t = rt.gameObject.AddComponent<Text>();
-            t.font = Fonte;
-            t.fontSize = tamanho;
-            t.color = cor;
+            t.font = estilo.DeTitulo ? FonteDosTitulos : Fonte;
+            t.fontSize = estilo.Tamanho;
+            t.color = estilo.Cor;
             t.alignment = alinhamento;
-            t.fontStyle = negrito ? FontStyle.Bold : FontStyle.Normal;
+            // a Cinzel já é encorpada: negrito falso nela cola as letras
+            t.fontStyle = estilo.Negrito && !estilo.DeTitulo ? FontStyle.Bold : FontStyle.Normal;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
             var sombra = rt.gameObject.AddComponent<Shadow>();
-            sombra.effectColor = new Color(0, 0, 0, 0.8f);
-            sombra.effectDistance = new Vector2(2, -2);
+            sombra.effectColor = TemaVisual.SombraDoTexto;
+            sombra.effectDistance = new Vector2(estilo.Sombra, -estilo.Sombra);
+            if (estilo.Contorno)
+            {
+                var contorno = rt.gameObject.AddComponent<Outline>();
+                contorno.effectColor = TemaVisual.SombraDoTexto;
+                contorno.effectDistance = new Vector2(1.5f, -1.5f);
+            }
             return t;
         }
 
-        public static Button Botao(string nome, Transform pai, string rotulo, Action aoClicar, int tamanhoDaFonte = 22)
+        // Botão azul (secundário) ou dourado (principal, a ação mais importante da tela)
+        public static Button Botao(string nome, Transform pai, string rotulo, Action aoClicar, EstiloDeTexto estilo = null, bool principal = false)
         {
             var img = Painel(nome, pai, Color.white, false);
-            img.sprite = TemaVisual.Botao;
+            img.sprite = principal ? TemaVisual.BotaoPrincipal : TemaVisual.Botao;
             img.type = Image.Type.Sliced;
             var botao = img.gameObject.AddComponent<Button>();
-            botao.transition = Selectable.Transition.SpriteSwap;
-            botao.spriteState = new SpriteState
+            // aceso e apertado pelo tom (a arte tem um desenho só por cor)
+            botao.transition = Selectable.Transition.ColorTint;
+            botao.colors = new ColorBlock
             {
-                highlightedSprite = TemaVisual.BotaoHover,
-                selectedSprite = TemaVisual.Botao,
-                pressedSprite = TemaVisual.BotaoPressionado,
+                // a tinta só escurece: o normal fica um pouco abaixo do branco para o aceso ter para onde subir
+                normalColor = new Color(0.88f, 0.88f, 0.88f), highlightedColor = Color.white, selectedColor = new Color(0.88f, 0.88f, 0.88f),
+                pressedColor = new Color(0.68f, 0.68f, 0.68f), disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.85f),
+                colorMultiplier = 1f, fadeDuration = 0.08f,
             };
             botao.onClick.AddListener(() => aoClicar());
 
-            var t = Texto("Rotulo", img.transform, tamanhoDaFonte, Dourado, TextAnchor.MiddleCenter, true);
-            Esticar((RectTransform)t.transform);
+            MicrointeracaoDoBotao.Em(botao);
+
+            var e = (estilo ?? EstiloDeTexto.Corpo).Com(principal ? TemaVisual.TextoEscuro : TemaVisual.Texto, true);
+            var t = Texto("Rotulo", img.transform, e, TextAnchor.MiddleCenter);
+            // o rótulo encolhe para caber e fica no meio da face do botão (o bisel de baixo é mais grosso)
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 10;
+            t.resizeTextMaxSize = e.Tamanho;
+            t.alignByGeometry = true;
+            var rt = (RectTransform)t.transform;
+            Esticar(rt);
+            // longe das pontas ornamentadas da arte
+            rt.offsetMin = new Vector2(22, 6);
+            rt.offsetMax = new Vector2(-22, -4);
             t.text = rotulo;
             return botao;
         }
@@ -160,7 +178,7 @@ namespace ALotOfDamage.UI
             var campo = img.gameObject.AddComponent<InputField>();
             Text Dentro(string n, Color cor)
             {
-                var t = Texto(n, img.transform, 24, cor);
+                var t = Texto(n, img.transform, EstiloDeTexto.Numero.Com(cor, false));
                 t.supportRichText = false;
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.verticalOverflow = VerticalWrapMode.Truncate;
@@ -170,8 +188,8 @@ namespace ALotOfDamage.UI
                 rt.offsetMax = new Vector2(-16, -4);
                 return t;
             }
-            campo.textComponent = Dentro("Digitado", TextoClaro);
-            campo.placeholder = Dentro("Dica", new Color(0.7f, 0.67f, 0.6f));
+            campo.textComponent = Dentro("Digitado", TemaVisual.Texto);
+            campo.placeholder = Dentro("Dica", TemaVisual.TextoApagado);
             ((Text)campo.placeholder).text = dica;
             campo.characterLimit = limite;
             campo.contentType = secreto ? InputField.ContentType.Password : InputField.ContentType.Standard;

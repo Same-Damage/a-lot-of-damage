@@ -41,21 +41,21 @@ namespace ALotOfDamage.UI
 
         protected override void MontarConteudo(RectTransform painel)
         {
-            situacao = Texto(painel, 52, 80, 24, KitDeInterface.TextoClaro, 640);
+            situacao = Texto(painel, 52, 80, EstiloDeTexto.Numero.Com(negrito: false), 640);
             Botao(painel, "Sincronizar", 52, 200, () => Fazer(Sincronizar, null), 76);
 
             var g = KitDeInterface.Novo("Com conta", painel);
             KitDeInterface.Esticar(g);
             grupo = g.gameObject;
 
-            Texto(g, 52, 160, 26, KitDeInterface.Dourado, negrito: true).text = "Apelido no ranking";
-            apelidoAtual = Texto(g, 420, 162, 22, KitDeInterface.TextoClaro, 500);
+            Texto(g, 52, 160, EstiloDeTexto.Subtitulo).text = "Apelido no ranking";
+            apelidoAtual = Texto(g, 420, 162, EstiloDeTexto.Corpo, 500);
             apelido = KitDeInterface.Campo("Apelido", g, "novo apelido", false, 20);
             KitDeInterface.Ancorar((RectTransform)apelido.transform, new Vector2(0, 1), new Vector2(52, -206), new Vector2(560, 56));
             Botao(g, "Trocar", 52, 200, () => Fazer(() => conta.TrocarApelido(apelido.text.Trim()), "Apelido trocado."), 206);
 
-            Texto(g, 52, 296, 26, KitDeInterface.Dourado, negrito: true).text = "Jogar em outro aparelho";
-            vinculo = Texto(g, 52, 336, 20, KitDeInterface.TextoClaro, 900);
+            Texto(g, 52, 296, EstiloDeTexto.Subtitulo).text = "Jogar em outro aparelho";
+            vinculo = Texto(g, 52, 336, EstiloDeTexto.Corpo, 900);
             vinculo.horizontalOverflow = HorizontalWrapMode.Wrap;
             ((RectTransform)vinculo.transform).sizeDelta = new Vector2(890, 56);
             usuario = KitDeInterface.Campo("Usuario", g, "usuário", false, 20);
@@ -67,11 +67,11 @@ namespace ALotOfDamage.UI
             var entrar = KitDeInterface.Botao("Entrar", g, "Já tenho conta: entrar", Entrar);
             KitDeInterface.Ancorar((RectTransform)entrar.transform, new Vector2(0, 1), new Vector2(502, -480), new Vector2(446, 60));
 
-            var apagar = KitDeInterface.Botao("Apagar", g, "Apagar conta online", Apagar, 20);
+            var apagar = KitDeInterface.Botao("Apagar", g, "Apagar conta online", Apagar, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)apagar.transform, new Vector2(0, 0), new Vector2(52, 40), new Vector2(430, 52));
             rotuloDeApagar = apagar.GetComponentInChildren<Text>();
 
-            aviso = KitDeInterface.Texto("Aviso", painel, 22, KitDeInterface.Dourado, TextAnchor.MiddleLeft);
+            aviso = KitDeInterface.Texto("Aviso", painel, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro), TextAnchor.MiddleLeft);
             KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0, 0), new Vector2(52, 110), new Vector2(896, 34));
         }
 

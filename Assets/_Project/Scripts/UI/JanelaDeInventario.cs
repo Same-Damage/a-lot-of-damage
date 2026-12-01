@@ -15,7 +15,7 @@ namespace ALotOfDamage.UI
     {
         const float Celula = 76, Espaco = 8;
         const int ColunasGuardados = 6, LinhasGuardados = 2;
-        const float XSlots = 30, XCartao = 350, LarguraDoCartao = 520, XHeroi = 900, XResumo = 1250, LarguraDoResumo = 240;
+        const float XSlots = 30, XCartao = 350, LarguraDoCartao = 520, XHeroi = 880, XResumo = 1230, LarguraDoResumo = 270, MargemDoResumo = 18;
 
         protected override string Titulo => "Inventário";
         protected override Key Tecla => Key.I;
@@ -30,10 +30,10 @@ namespace ALotOfDamage.UI
         protected override void AtualizarLinha(int i) { }
 
         static readonly string[] NomesDosSlots = { "Arma", "Elmo", "Peitoral", "Luvas", "Botas", "Cinto", "Anel", "Colar" };
-        static readonly string[] NomesDosAtributos = { "DANO DO CLICK", "DANO AUTOMÁTICO", "DANO DO FOLLOWER", "CHANCE CRÍTICA" };
-        static readonly Color CorDaSelecao = new Color(0.95f, 0.85f, 0.6f, 0.85f);
-        static readonly Color CorDoCartao = new Color(0.07f, 0.06f, 0.08f, 1);
-        static readonly Color TextoEscuro = new Color(0.1f, 0.07f, 0.04f);
+        static readonly string[] NomesDosAtributos = { "CLICK", "AUTOMÁTICO", "FOLLOWER", "CRÍTICO" };
+        static readonly Color CorDaSelecao = TemaVisual.ComAlfa(TemaVisual.Ouro, 0.85f);
+        static readonly Color CorDoCartao = TemaVisual.Cor(PaletaDoJogo.Carvao);
+        static readonly Color TextoEscuro = TemaVisual.TextoEscuro;
 
         static readonly Color[] CoresDasRaridades = CoresDoDominio();
 
@@ -111,19 +111,11 @@ namespace ALotOfDamage.UI
             public Raridade Raridade;
             public int NivelMostrado = -1;
             public bool Selecionada, EhSlot;
+            public SlotDeItem Slot;
         }
 
         protected override void MontarConteudo(RectTransform painel)
         {
-            // Fundo opaco por dentro da moldura: o mapa não aparece atrás
-            var miolo = KitDeInterface.Painel("Miolo", painel, new Color(0.05f, 0.045f, 0.05f, 0.94f), false);
-            var rtMiolo = (RectTransform)miolo.transform;
-            KitDeInterface.Esticar(rtMiolo);
-            rtMiolo.offsetMin = new Vector2(16, 16);
-            rtMiolo.offsetMax = new Vector2(-16, -16);
-            miolo.raycastTarget = false;
-            rtMiolo.SetAsFirstSibling();   // atrás do título e do botão de fechar
-
             grupoEquipamento = Grupo("Equipamento", painel);
             grupoGrade = Grupo("Grade", painel);
             MontarSlots(grupoEquipamento);
@@ -156,14 +148,14 @@ namespace ALotOfDamage.UI
                 casasDaGrade[i] = NovaCasa(grupo, new Vector2(XSlots + (i % colunas) * passo, -90 - (i / colunas) * passo), Celula, () => SelecionarDaGrade(indice));
             }
             float y = -90 - ((limite + colunas - 1) / colunas) * passo - 10;
-            textoDaGrade = JanelaDeCartoes.TextoEm(grupo, 22, KitDeInterface.TextoClaro, TextAnchor.UpperLeft, false, new Vector2(XSlots, y), new Vector2(colunas * passo, 120));
+            textoDaGrade = JanelaDeCartoes.TextoEm(grupo, EstiloDeTexto.Corpo, TextAnchor.UpperLeft, new Vector2(XSlots, y), new Vector2(colunas * passo, 120));
         }
 
         // Ícone de grade ao lado do título: alterna entre a tela de equipamento e a grade de todos os itens
         void MontarBotaoDaGrade(RectTransform painel)
         {
             botaoDaGrade = PecasDasJanelas.Imagem("Ver em grade", painel, IconesDoHud.Do(IconeDoHud.Grade), new Vector2(330, -16), new Vector2(42, 42));
-            botaoDaGrade.color = new Color(0.75f, 0.7f, 0.6f);
+            botaoDaGrade.color = TemaVisual.TextoApagado;
             botaoDaGrade.raycastTarget = true;
             var b = botaoDaGrade.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
@@ -175,7 +167,7 @@ namespace ALotOfDamage.UI
             modoGrade = !modoGrade;
             grupoGrade.gameObject.SetActive(modoGrade);
             grupoEquipamento.gameObject.SetActive(!modoGrade);
-            botaoDaGrade.color = modoGrade ? Color.white : new Color(0.75f, 0.7f, 0.6f);
+            botaoDaGrade.color = modoGrade ? Color.white : TemaVisual.TextoApagado;
             if (modoGrade) AtualizarConteudo(); else SelecionarSlot(slotAtual);
         }
 
@@ -204,16 +196,19 @@ namespace ALotOfDamage.UI
             {
                 var slot = (SlotDeItem)i;
                 float y = -90 - i * 90;
-                var faixaDoSlot = KitDeInterface.Painel("Seleção", painel, CorDaSelecao, false);
-                KitDeInterface.Ancorar(faixaDoSlot.rectTransform, new Vector2(0, 1), new Vector2(XSlots + 30 + Celula, y - 6), new Vector2(190, Celula - 12));
+                var faixaDoSlot = KitDeInterface.Painel("Seleção", painel, Color.white, false);
+                faixaDoSlot.sprite = TemaVisual.Arte("FaixaDeSelecao", 30);
+                faixaDoSlot.type = Image.Type.Sliced;
+                if (!faixaDoSlot.sprite) faixaDoSlot.color = CorDaSelecao;
+                KitDeInterface.Ancorar(faixaDoSlot.rectTransform, new Vector2(0, 1), new Vector2(XSlots + 30 + Celula + 2, y - 6), new Vector2(214, Celula - 12));
                 faixaDoSlot.raycastTarget = false;
                 faixasDosSlots[i] = faixaDoSlot;
 
                 slots[i] = NovaCasa(painel, new Vector2(XSlots + 30, y), Celula, () => SelecionarSlot(slot));
                 slots[i].EhSlot = true;
+                slots[i].Slot = slot;
 
-                nomesDosSlots[i] = JanelaDeCartoes.TextoEm(painel, 22, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, true,
-                    new Vector2(XSlots + 30 + Celula + 14, y), new Vector2(170, Celula));
+                nomesDosSlots[i] = JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleLeft, new Vector2(XSlots + 30 + Celula + 46, y), new Vector2(150, Celula));
                 nomesDosSlots[i].text = NomesDosSlots[i];
             }
         }
@@ -225,18 +220,18 @@ namespace ALotOfDamage.UI
             KitDeInterface.Ancorar(cartao.rectTransform, new Vector2(0, 1), new Vector2(XCartao, -86), new Vector2(LarguraDoCartao, 420));
             var c = cartao.transform;
 
-            nomeDoItem = JanelaDeCartoes.TextoEm(c, 30, KitDeInterface.DouradoClaro, TextAnchor.MiddleCenter, true, new Vector2(0, -20), new Vector2(LarguraDoCartao, 40));
-            raridadeDoItem = JanelaDeCartoes.TextoEm(c, 22, KitDeInterface.Azul, TextAnchor.MiddleCenter, true, new Vector2(0, -58), new Vector2(LarguraDoCartao, 30));
+            nomeDoItem = JanelaDeCartoes.TextoEm(c, EstiloDeTexto.Subtitulo, TextAnchor.MiddleCenter, new Vector2(0, -20), new Vector2(LarguraDoCartao, 40));
+            raridadeDoItem = JanelaDeCartoes.TextoEm(c, EstiloDeTexto.Corpo.Com(TemaVisual.Destaque, true), TextAnchor.MiddleCenter, new Vector2(0, -58), new Vector2(LarguraDoCartao, 30));
             JanelaDeCartoes.Divisoria(c, 24, -98, LarguraDoCartao - 48);
-            atributosDoItem = JanelaDeCartoes.TextoEm(c, 22, KitDeInterface.TextoClaro, TextAnchor.UpperLeft, true, new Vector2(28, -112), new Vector2(LarguraDoCartao - 56, 130));
+            atributosDoItem = JanelaDeCartoes.TextoEm(c, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.UpperLeft, new Vector2(28, -112), new Vector2(LarguraDoCartao - 56, 130));
             atributosDoItem.lineSpacing = 1.25f;
-            ganhosDoItem = JanelaDeCartoes.TextoEm(c, 22, KitDeInterface.TextoClaro, TextAnchor.UpperRight, true, new Vector2(28, -112), new Vector2(LarguraDoCartao - 56, 130));
+            ganhosDoItem = JanelaDeCartoes.TextoEm(c, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.UpperRight, new Vector2(28, -112), new Vector2(LarguraDoCartao - 56, 130));
             ganhosDoItem.lineSpacing = 1.25f;
             JanelaDeCartoes.Divisoria(c, 24, -246, LarguraDoCartao - 48);
-            descricao = JanelaDeCartoes.TextoEm(c, 19, KitDeInterface.DouradoClaro, TextAnchor.UpperLeft, false, new Vector2(28, -258), new Vector2(LarguraDoCartao - 56, 60));
+            descricao = JanelaDeCartoes.TextoEm(c, EstiloDeTexto.Legenda.Com(TemaVisual.Ouro), TextAnchor.UpperLeft, new Vector2(28, -258), new Vector2(LarguraDoCartao - 56, 60));
             JanelaDeCartoes.Divisoria(c, 24, -322, LarguraDoCartao - 48);
 
-            tituloDosEncaixes = JanelaDeCartoes.TextoEm(c, 19, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true, new Vector2(0, -334), new Vector2(LarguraDoCartao, 24));
+            tituloDosEncaixes = JanelaDeCartoes.TextoEm(c, EstiloDeTexto.Legenda.Com(negrito: true), TextAnchor.MiddleCenter, new Vector2(0, -334), new Vector2(LarguraDoCartao, 24));
             tituloDosEncaixes.text = "ENCAIXES DISPONÍVEIS";
             encaixes = new Image[3];
             for (int i = 0; i < encaixes.Length; i++)
@@ -247,7 +242,7 @@ namespace ALotOfDamage.UI
             // Rodapé: ações à esquerda, atalhos à direita
             JanelaDeCartoes.Divisoria(painel, 24, -790, 1472);
             const float yBotoes = -804, largura = 150, x0 = XCartao;
-            equipar = BotaoEm(painel, "Equipar", x0, yBotoes, largura, Equipar);
+            equipar = BotaoEm(painel, "Equipar", x0, yBotoes, largura, Equipar, principal: true);
             rotuloDoEquipar = equipar.GetComponentInChildren<Text>();
             vender = BotaoEm(painel, "Vender", x0 + (largura + 10), yBotoes, largura, Vender);
             desmontar = BotaoEm(painel, "Desmontar", x0 + 2 * (largura + 10), yBotoes, largura, Desmontar);
@@ -257,8 +252,8 @@ namespace ALotOfDamage.UI
         // Itens guardados do slot escolhido, para trocar o que está equipado
         void MontarGuardados(RectTransform painel)
         {
-            tituloDosGuardados = JanelaDeCartoes.TextoEm(painel, 20, KitDeInterface.Dourado, TextAnchor.MiddleLeft, true, new Vector2(XCartao, -526), new Vector2(360, 28));
-            ocupacao = JanelaDeCartoes.TextoEm(painel, 20, KitDeInterface.TextoClaro, TextAnchor.MiddleRight, false, new Vector2(XCartao + LarguraDoCartao - 160, -526), new Vector2(160, 28));
+            tituloDosGuardados = JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), TextAnchor.MiddleLeft, new Vector2(XCartao, -526), new Vector2(360, 28));
+            ocupacao = JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Corpo, TextAnchor.MiddleRight, new Vector2(XCartao + LarguraDoCartao - 160, -526), new Vector2(160, 28));
 
             guardados = new Casa[ColunasGuardados * LinhasGuardados];
             for (int i = 0; i < guardados.Length; i++)
@@ -272,7 +267,10 @@ namespace ALotOfDamage.UI
         // Direita: o herói em pé num pedestal (arrastar gira)
         void MontarHeroi(RectTransform painel)
         {
-            PecasDasJanelas.Imagem("Pedestal", painel, PecasDasJanelas.Pedestal, new Vector2(XHeroi - 6, -606), new Vector2(DesenhosDasJanelas.LarguraDoPedestal, DesenhosDasJanelas.AlturaDoPedestal) * SpriteDeDesenho.Escala);
+            // círculo de runas sob o herói; sem a arte, o pedestal de pedra
+            var runas = TemaVisual.Arte("CirculoDeRunas", 0, false);
+            if (runas) PecasDasJanelas.Imagem("Runas", painel, runas, new Vector2(XHeroi + 10, -540), new Vector2(330, 189));
+            else PecasDasJanelas.Imagem("Pedestal", painel, PecasDasJanelas.Pedestal, new Vector2(XHeroi - 6, -606), new Vector2(DesenhosDasJanelas.LarguraDoPedestal, DesenhosDasJanelas.AlturaDoPedestal) * SpriteDeDesenho.Escala);
 
             vitrine = KitDeInterface.Novo("Herói", painel).gameObject.AddComponent<RawImage>();
             KitDeInterface.Ancorar(vitrine.rectTransform, new Vector2(0, 1), new Vector2(XHeroi, -90), new Vector2(340, 580));
@@ -285,39 +283,50 @@ namespace ALotOfDamage.UI
         void MontarResumo(RectTransform painel)
         {
             var moldura = KitDeInterface.Painel("Painel do resumo", painel, CorDoCartao);
-            KitDeInterface.Ancorar(moldura.rectTransform, new Vector2(0, 1), new Vector2(XResumo - 16, -86), new Vector2(LarguraDoResumo + 32, 580));
+            KitDeInterface.Ancorar(moldura.rectTransform, new Vector2(0, 1), new Vector2(XResumo - 16, -86), new Vector2(LarguraDoResumo + 32, 500));
             moldura.raycastTarget = false;
 
-            PecasDasJanelas.Imagem("Losango", painel, PecasDasJanelas.Losango, new Vector2(XResumo + LarguraDoResumo / 2 - 61.5f, -118), Vector2.one * DesenhosDasJanelas.LadoDoLosango * SpriteDeDesenho.Escala);
+            // Poder em destaque, só com um traço embaixo do número
+            JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Legenda.Com(TemaVisual.OuroEscuro), TextAnchor.MiddleCenter, new Vector2(XResumo + MargemDoResumo, -108), new Vector2(LarguraDoResumo - 2 * MargemDoResumo, 24)).text = "PODER";
+            poder = JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Titulo.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter, new Vector2(XResumo + MargemDoResumo + 40, -134), new Vector2(LarguraDoResumo - 2 * MargemDoResumo - 40, 48));
+            IconeDoResumo(painel, "IconeArena", new Vector2(XResumo + MargemDoResumo + 6, -136), 46);
+            JanelaDeCartoes.Divisoria(painel, XResumo + MargemDoResumo + 30, -186, LarguraDoResumo - 2 * MargemDoResumo - 60);
 
-            JanelaDeCartoes.TextoEm(painel, 16, KitDeInterface.DouradoEscuro, TextAnchor.MiddleCenter, true, new Vector2(XResumo, -140), new Vector2(LarguraDoResumo, 22)).text = "PODER";
-            poder = JanelaDeCartoes.TextoEm(painel, 30, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true, new Vector2(XResumo, -160), new Vector2(LarguraDoResumo, 44));
-
-            JanelaDeCartoes.TextoEm(painel, 24, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true, new Vector2(XResumo, -300), new Vector2(LarguraDoResumo, 32)).text = "Resumo de Atributos";
-            JanelaDeCartoes.Divisoria(painel, XResumo, -336, LarguraDoResumo);
+            JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Numero, TextAnchor.MiddleCenter, new Vector2(XResumo + MargemDoResumo, -214), new Vector2(LarguraDoResumo - 2 * MargemDoResumo, 32)).text = "Atributos";
 
             int n = NomesDosAtributos.Length;
             barras = new Barra[n];
             valoresDosAtributos = new Text[n];
             for (int i = 0; i < n; i++)
             {
-                float y = -354 - i * 72;
-                JanelaDeCartoes.TextoEm(painel, 18, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, true, new Vector2(XResumo, y), new Vector2(LarguraDoResumo, 26)).text = NomesDosAtributos[i];
-                valoresDosAtributos[i] = JanelaDeCartoes.TextoEm(painel, 18, KitDeInterface.TextoClaro, TextAnchor.MiddleRight, true, new Vector2(XResumo, y), new Vector2(LarguraDoResumo, 26));
-                barras[i] = KitDeInterface.NovaBarra("Barra", painel, KitDeInterface.DouradoClaro);
-                KitDeInterface.Ancorar(barras[i].Rect, new Vector2(0, 1), new Vector2(XResumo, y - 30), new Vector2(LarguraDoResumo, 18));
+                float y = -262 - i * 72;
+                IconeDoResumo(painel, IconesDosAtributos[i], new Vector2(XResumo + MargemDoResumo, y + 2), 30);
+                JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Legenda.Com(negrito: true), TextAnchor.MiddleLeft, new Vector2(XResumo + MargemDoResumo + 36, y), new Vector2(LarguraDoResumo - 2 * MargemDoResumo - 36, 26)).text = NomesDosAtributos[i];
+                valoresDosAtributos[i] = JanelaDeCartoes.TextoEm(painel, EstiloDeTexto.Legenda.Com(negrito: true), TextAnchor.MiddleRight, new Vector2(XResumo + MargemDoResumo, y), new Vector2(LarguraDoResumo - 2 * MargemDoResumo, 26));
+                barras[i] = KitDeInterface.NovaBarra("Barra", painel, CoresDosAtributos[i]);
+                KitDeInterface.Ancorar(barras[i].Rect, new Vector2(0, 1), new Vector2(XResumo + MargemDoResumo, y - 30), new Vector2(LarguraDoResumo - 2 * MargemDoResumo, 18));
             }
         }
 
+
+        static readonly string[] IconesDosAtributos = { "SlotArmaRedondo", "IconeUpgrades", "IconeFollowers", "IconeAscensao" };
+        static readonly Color[] CoresDosAtributos = { TemaVisual.Negativo, TemaVisual.Alerta, TemaVisual.Destaque, TemaVisual.Magia };
+
+        static void IconeDoResumo(RectTransform painel, string arte, Vector2 posicao, float lado)
+        {
+            var s = TemaVisual.Arte(arte);
+            if (s) PecasDasJanelas.Imagem(arte, painel, s, posicao, new Vector2(lado, lado));
+        }
 
         static Casa NovaCasa(RectTransform painel, Vector2 posicao, float tamanho, Action aoClicar)
         {
             var moldura = KitDeInterface.Painel("Casa", painel, CoresDasRaridades[0], false);
             KitDeInterface.Ancorar(moldura.rectTransform, new Vector2(0, 1), posicao, new Vector2(tamanho, tamanho));
-            var fundo = KitDeInterface.Painel("Fundo", moldura.transform, new Color(0.08f, 0.06f, 0.05f, 1), false);
+            // brilho da raridade em volta do ícone (Incomum para cima)
+            var fundo = KitDeInterface.Painel("Brilho", moldura.transform, Color.white, false);
             KitDeInterface.Esticar(fundo.rectTransform);
-            fundo.rectTransform.offsetMin = new Vector2(3, 3);
-            fundo.rectTransform.offsetMax = new Vector2(-3, -3);
+            fundo.rectTransform.offsetMin = new Vector2(-3, -3);
+            fundo.rectTransform.offsetMax = new Vector2(3, 3);
             fundo.raycastTarget = false;
 
             var icone = KitDeInterface.Novo("Ícone", moldura.transform).gameObject.AddComponent<Image>();
@@ -327,7 +336,7 @@ namespace ALotOfDamage.UI
             icone.preserveAspect = true;
             icone.raycastTarget = false;
 
-            var nivel = KitDeInterface.Texto("Nível", moldura.transform, 18, KitDeInterface.TextoClaro, TextAnchor.LowerRight, true);
+            var nivel = KitDeInterface.Texto("Nível", moldura.transform, EstiloDeTexto.Legenda.Com(negrito: true), TextAnchor.LowerRight);
             KitDeInterface.Esticar((RectTransform)nivel.transform);
             ((RectTransform)nivel.transform).offsetMax = new Vector2(-5, 0);
 
@@ -337,10 +346,10 @@ namespace ALotOfDamage.UI
             return new Casa { Moldura = moldura, Fundo = fundo, Icone = icone, Nivel = nivel };
         }
 
-        static Button BotaoEm(RectTransform painel, string rotulo, float x, float y, float largura, Action aoClicar)
+        static Button BotaoEm(RectTransform painel, string rotulo, float x, float y, float largura, Action aoClicar, bool principal = false)
         {
-            var b = KitDeInterface.Botao(rotulo, painel, rotulo, aoClicar, 18);
-            KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2(x, y), new Vector2(largura, 52));
+            var b = KitDeInterface.Botao(rotulo, painel, rotulo, aoClicar, EstiloDeTexto.Corpo, principal);
+            KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(0, 1), new Vector2(x, y - 2), new Vector2(largura, 60));
             return b;
         }
 
@@ -421,7 +430,7 @@ namespace ALotOfDamage.UI
                 bool atual = i == (int)slotAtual;
                 Mostrar(slots[i], item);
                 faixasDosSlots[i].enabled = atual;
-                nomesDosSlots[i].color = atual ? TextoEscuro : KitDeInterface.TextoClaro;
+                nomesDosSlots[i].color = atual ? TextoEscuro : TemaVisual.Texto;
             }
 
             RegrasDaTelaDeEquipamento.ItensDoSlot(p.Inventario, slotAtual, idsDoSlot);
@@ -446,7 +455,7 @@ namespace ALotOfDamage.UI
                 selecionado = 0;
                 JanelaDeCartoes.Escrever(nomeDoItem, NomesDosSlots[(int)slotAtual].ToUpperInvariant());
                 JanelaDeCartoes.Escrever(raridadeDoItem, "VAZIO");
-                raridadeDoItem.color = KitDeInterface.DouradoEscuro;
+                raridadeDoItem.color = TemaVisual.OuroEscuro;
                 JanelaDeCartoes.Escrever(atributosDoItem, "Nenhum item neste slot.");
                 JanelaDeCartoes.Escrever(ganhosDoItem, "");
                 JanelaDeCartoes.Escrever(descricao, "Monstros e chefes deixam cair itens, e a forja fabrica do slot que quiser.");
@@ -475,7 +484,7 @@ namespace ALotOfDamage.UI
                 ? $"DANO DO {alvo}\nREFINO\nSITUAÇÃO"
                 : $"DANO DO {alvo}\nREFINO\nVENDA\nDESMONTAR");
             JanelaDeCartoes.Escrever(ganhosDoItem,
-                $"<color=#73ff80>×{FormatadorDeNumeros.Formatar(d.Multiplicador)}</color>{ganho}\n+{d.Nivel}\n" +
+                $"<color={TemaVisual.HexPositivo}>×{FormatadorDeNumeros.Formatar(d.Multiplicador)}</color>{ganho}\n+{d.Nivel}\n" +
                 (d.Equipado ? "Equipado" : $"{FormatadorDeNumeros.Formatar(d.PrecoDeVenda)} ouro\n{d.MaterialAoDesmontar} {d.Material}"));
             JanelaDeCartoes.Escrever(descricao, RegrasDaTelaDeEquipamento.Descricao(d.Slot, d.Alvo));
             MostrarEncaixes(RegrasDaTelaDeEquipamento.Encaixes(d.Raridade));
@@ -538,12 +547,17 @@ namespace ALotOfDamage.UI
             casa.TipoId = item?.TipoId;
             casa.Raridade = item?.Raridade ?? Raridade.Comum;
 
-            var cor = item == null ? new Color(0.25f, 0.2f, 0.15f) : CoresDasRaridades[(int)item.Raridade];
-            // moldura pintada por raridade (Resources/Interface/Moldura<Raridade>.png, ou MolduraVazia); sem ela, a cor chapada
-            var arte = TemaVisual.Arte(item == null ? (casa.EhSlot ? "MolduraDoSlot" : "MolduraVazia") : "Moldura" + item.Raridade);
-            casa.Moldura.sprite = arte;
-            casa.Fundo.enabled = !arte;
-            casa.Moldura.color = arte ? (selecionada ? new Color(1.4f, 1.4f, 1.4f) : Color.white) : (selecionada ? Color.white : cor);
+            var cor = item == null ? TemaVisual.Cor(PaletaDoJogo.Couro) : CoresDasRaridades[(int)item.Raridade];
+            // slot vazio mostra a peça que vai nele, apagada; item tem a casa dourada (azul se escolhido) e o brilho da raridade
+            var vazioDoSlot = item == null && casa.EhSlot ? TemaVisual.Arte("Slot" + casa.Slot) : null;
+            var escolhida = selecionada && item != null ? TemaVisual.Arte("CasaEscolhida", 22) : null;
+            casa.Moldura.sprite = vazioDoSlot ?? escolhida ?? TemaVisual.MolduraDaCasa(item?.Raridade, casa.EhSlot);
+            casa.Moldura.type = vazioDoSlot ? Image.Type.Simple : Image.Type.Sliced;
+            var brilho = item != null && item.Raridade > Raridade.Comum ? TemaVisual.Arte("Brilho" + item.Raridade, 0, false) : null;
+            casa.Fundo.sprite = brilho;
+            casa.Fundo.enabled = brilho;
+            casa.Fundo.color = new Color(1, 1, 1, 0.5f);
+            casa.Moldura.color = vazioDoSlot ? (selecionada ? Color.white : new Color(0.55f, 0.55f, 0.6f)) : escolhida ? Color.white : selecionada ? TemaVisual.Realcar : Color.white;
             casa.Icone.enabled = item != null;
             if (item != null) casa.Icone.sprite = IconesDosItens.Do(item.TipoId, item.Slot, cor);
             casa.Nivel.text = item != null && item.Nivel > 0 ? $"+{item.Nivel}" : "";

@@ -52,15 +52,15 @@ namespace ALotOfDamage.World
             aro.raycastTarget = false;
             anel = (RectTransform)aro.transform;
 
-            var n = KitDeInterface.Texto("Norte", painel, 22, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            var n = KitDeInterface.Texto("Norte", painel, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), TextAnchor.MiddleCenter);
             n.text = "N";
             norte = (RectTransform)n.transform;
 
             // placa à esquerda do anel, como a hora e o tempo nos jogos de mundo aberto
             placa = KitDeInterface.Placa("Placa da coordenada", painel);
-            coordenada = KitDeInterface.Texto("Coordenada", placa, 18, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
+            coordenada = KitDeInterface.Texto("Coordenada", placa, EstiloDeTexto.Legenda.Com(negrito: true), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)coordenada.transform);
-            dica = KitDeInterface.Texto("Ponto", painel, 18, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            dica = KitDeInterface.Texto("Ponto", painel, EstiloDeTexto.Legenda.Com(TemaVisual.Ouro, true), TextAnchor.MiddleCenter);
 
             botoes = KitDeInterface.Novo("Botoes do mini mapa", painel);
             Botao("Maximizar", "□", new Vector2(0, 0), Alternar);
@@ -69,7 +69,7 @@ namespace ALotOfDamage.World
 
         void Botao(string nome, string rotulo, Vector2 posicao, Action acao)
         {
-            var b = KitDeInterface.Botao(nome, botoes, rotulo, acao, 20);
+            var b = KitDeInterface.Botao(nome, botoes, rotulo, acao, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(0.5f, 1), posicao, new Vector2(34, 34));
         }
 
@@ -118,7 +118,7 @@ namespace ALotOfDamage.World
             }
             else
             {
-                Color mar = new Color(0.18f, 0.5f, 0.69f), grama = new Color(0.3f, 0.6f, 0.34f), pedra = new Color(0.8f, 0.77f, 0.68f), coliseu = new Color(0.72f, 0.62f, 0.48f);
+                Color mar = TemaVisual.Cor(PaletaDoJogo.Mar), grama = TemaVisual.Cor(PaletaDoJogo.Pinho), pedra = TemaVisual.Cor(PaletaDoJogo.Pedra), coliseu = TemaVisual.Cor(PaletaDoJogo.Malva);
                 cor = (x, z) =>
                 {
                     float dc = Mathf.Sqrt(Mathf.Pow(x - RegrasDaCidade.CentroDoColiseuX, 2) + Mathf.Pow(z - RegrasDaCidade.CentroDoColiseuZ, 2));

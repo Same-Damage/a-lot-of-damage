@@ -17,3 +17,15 @@
 - **O que se viu:** o bloco A1 no ponto (0, 0) vem como `Montanha`, não como `Agua`.
 - **Suspeita:** o `terreno_campos.bytes` foi regerado depois do teste, ou o teste usa um ponto que não é mar.
 - **Próximo passo:** conferir o A1 na pintura do mundo e corrigir o dado ou o teste.
+
+## Cena Mapa commitada sem o pintor dos retratos
+- **Onde:** `Assets/_Project/Scenes/Mapa.unity` na `main`, vista ao capturar a interface (PR de estilos e paleta).
+- **O que se viu:** o objeto das janelas não tem o componente `RetratosDoDuelo`, que o `ConstrutorDeCenas` já coloca; sem ele a reprodução da arena e os retratos dos followers ficam sem imagem.
+- **Suspeita:** a cena foi salva antes do PR da arena simulada e não foi regerada.
+- **Próximo passo:** recriar as cenas pelo `ConstrutorDeCenas` e commitar a `Mapa.unity`.
+
+## Teste dos ícones do HUD lê textura sem leitura liberada
+- **Onde:** `TemaVisualTestes.Todo_icone_do_hud_tem_desenho` (EditMode), visto ao rodar a suíte no PR de estilos e paleta.
+- **O que se viu:** `Texture2D.GetPixels32: texture data is either not readable`. O `SpriteDeDesenho.Criar` já fechava a textura para leitura (`Apply(false, true)`) antes deste PR.
+- **Suspeita:** o teste nunca conseguiu ler a textura dos ícones desenhados; falha desde que os ícones passaram a sair do `SpriteDeDesenho`.
+- **Próximo passo:** medir o desenho do `Core` (`DesenhosDeIcones.Do`) no teste em vez da textura, ou deixar a textura legível só no editor.

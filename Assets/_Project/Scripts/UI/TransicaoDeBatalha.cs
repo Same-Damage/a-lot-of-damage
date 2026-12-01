@@ -16,7 +16,7 @@ namespace ALotOfDamage.UI
     {
         enum Fase { Impacto, Clarear, Esperar, Abertura }
 
-        static readonly Color Ouro = new Color(1f, 0.78f, 0.25f), Laranja = new Color(0.96f, 0.4f, 0.16f);
+        static readonly Color Ouro = TemaVisual.Ouro, Laranja = TemaVisual.Alerta;
         // ângulo de cada pincelada; as três últimas saem para a esquerda
         static readonly float[] Angulos = { -14, 3, 16, -16, 2, 13 };
 
@@ -70,7 +70,8 @@ namespace ALotOfDamage.UI
             estrela = Peca("Estrela", SpriteDeDesenho.Criar(DesenhosDaAbertura.Estrela(), paleta), tinta, Vector2.one * 300 * unidade, new Vector2(0.5f, 0.5f));
             anel = Peca("Anel", SpriteDeDesenho.Criar(DesenhosDaAbertura.Anel(), paleta), tinta, Vector2.one * 720 * unidade, new Vector2(0.5f, 0.5f));
 
-            grito = KitDeInterface.Texto("Grito", transform, Mathf.RoundToInt(110 * unidade), dourada ? Ouro : Laranja, TextAnchor.MiddleCenter, true);
+            grito = KitDeInterface.Texto("Grito", transform, EstiloDeTexto.TituloDaAbertura.Com(dourada ? Ouro : Laranja), TextAnchor.MiddleCenter);
+            grito.fontSize = Mathf.RoundToInt(110 * unidade);   // acompanha a altura da tela, não o canvas
             KitDeInterface.Ancorar((RectTransform)grito.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -150 * unidade), new Vector2(Screen.width, 200 * unidade));
             grito.text = RegrasDaTransicao.TextoDoGrito(vantagem);
             grito.horizontalOverflow = HorizontalWrapMode.Overflow;

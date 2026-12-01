@@ -70,7 +70,7 @@ namespace ALotOfDamage.UI
                 d.Acao(null, false);
                 return;
             }
-            d.Proximo("Efeito Próximo", $"Nível {s.Nivel + 1}: {Bonus(s.BonusNoProximo)}  <color=#73ff80>► {Bonus(s.BonusNoProximo - s.Bonus)}</color>");
+            d.Proximo("Efeito Próximo", $"Nível {s.Nivel + 1}: {Bonus(s.BonusNoProximo)}  <color={TemaVisual.HexPositivo}>► {Bonus(s.BonusNoProximo - s.Bonus)}</color>");
             d.Custo($"{s.Custo} fragmentos (tem {fragmentos})", IconeDoHud.Reliquias);
             d.Acao(s.Nivel == 0 ? "MONTAR" : "MELHORAR", s.Custo <= fragmentos);
         }

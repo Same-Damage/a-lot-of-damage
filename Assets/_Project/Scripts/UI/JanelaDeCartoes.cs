@@ -19,8 +19,7 @@ namespace ALotOfDamage.UI
         protected override void MontarLinha(int i, RectTransform linha) { }
         protected override void AtualizarLinha(int i) { }
 
-        static readonly Color CorDoCartao = new Color(0.07f, 0.06f, 0.06f, 0.96f);
-        static readonly Color CorDoCartaoEscolhido = new Color(0.2f, 0.16f, 0.09f, 0.98f);
+        static readonly Color CorDoCartao = TemaVisual.FundoDoCartao;
 
         protected abstract int Cartoes { get; }
         protected abstract Sprite IconeDoCartao(int i);
@@ -85,9 +84,11 @@ namespace ALotOfDamage.UI
             PreencherDetalhe(Escolhido, detalhe);
         }
 
-        internal static Text TextoEm(Transform pai, int tamanho, Color cor, TextAnchor alinhamento, bool negrito, Vector2 posicao, Vector2 area)
+        internal static Text TextoEm(Transform pai, EstiloDeTexto estilo, TextAnchor alinhamento, Vector2 posicao, Vector2 area)
         {
-            var t = KitDeInterface.Texto("Texto", pai, tamanho, cor, alinhamento, negrito);
+            var t = KitDeInterface.Texto("Texto", pai, estilo, alinhamento);
+            // texto com área: quebra a linha dentro dela em vez de vazar pela moldura
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
             KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0, 1), posicao, area);
             t.raycastTarget = false;
             return t;
@@ -95,8 +96,8 @@ namespace ALotOfDamage.UI
 
         internal static void Divisoria(Transform pai, float x, float y, float largura)
         {
-            var d = KitDeInterface.DouradoEscuro;
-            var linha = KitDeInterface.Painel("Divisória", pai, new Color(d.r, d.g, d.b, 0.6f), false);
+            var d = TemaVisual.OuroEscuro;
+            var linha = KitDeInterface.Painel("Divisória", pai, TemaVisual.ComAlfa(d, 0.6f), false);
             KitDeInterface.Ancorar(linha.rectTransform, new Vector2(0, 1), new Vector2(x, y), new Vector2(largura, 2));
             linha.raycastTarget = false;
         }
@@ -117,36 +118,36 @@ namespace ALotOfDamage.UI
             internal Cartao(RectTransform lista, int i, Sprite sprite, string textoExtra, Action escolher, Action agir, Action agirExtra)
             {
                 fundo = KitDeInterface.Painel("Cartão", lista, CorDoCartao);
-                KitDeInterface.Ancorar(fundo.rectTransform, new Vector2(0, 1), new Vector2(0, -i * PassoDoCartao), new Vector2(LarguraDoCartao, AlturaDoCartao));
+                KitDeInterface.Ancorar(fundo.rectTransform, new Vector2(0, 1), new Vector2(-6, -i * PassoDoCartao + 6), new Vector2(LarguraDoCartao + 12, AlturaDoCartao + 12));
                 var b = fundo.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => escolher());
                 var rt = fundo.rectTransform;
 
                 icone = PecasDasJanelas.MolduraComIcone(rt, sprite, new Vector2(18, -18), 114);
-                titulo = TextoEm(rt, 26, KitDeInterface.Dourado, TextAnchor.MiddleLeft, true, new Vector2(152, -14), new Vector2(500, 36));
-                valor = TextoEm(rt, 21, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, false, new Vector2(152, -50), new Vector2(500, 30));
-                barra = KitDeInterface.NovaBarra("Barra", rt, KitDeInterface.Dourado);
+                titulo = TextoEm(rt, EstiloDeTexto.Subtitulo, TextAnchor.MiddleLeft, new Vector2(152, -18), new Vector2(500, 36));
+                valor = TextoEm(rt, EstiloDeTexto.Corpo, TextAnchor.MiddleLeft, new Vector2(152, -50), new Vector2(500, 30));
+                barra = KitDeInterface.NovaBarra("Barra", rt, TemaVisual.Ouro);
                 KitDeInterface.Ancorar(barra.Rect, new Vector2(0, 1), new Vector2(152, -88), new Vector2(330, 16));
-                marco = TextoEm(rt, 16, KitDeInterface.DouradoClaro, TextAnchor.MiddleLeft, false, new Vector2(494, -82), new Vector2(200, 26));
-                proximo = TextoEm(rt, 21, KitDeInterface.Verde, TextAnchor.MiddleLeft, true, new Vector2(152, -112), new Vector2(520, 30));
+                marco = TextoEm(rt, EstiloDeTexto.Selo.Com(TemaVisual.Ouro, false), TextAnchor.MiddleLeft, new Vector2(494, -82), new Vector2(200, 26));
+                proximo = TextoEm(rt, EstiloDeTexto.Corpo.Com(TemaVisual.Positivo, true), TextAnchor.MiddleLeft, new Vector2(152, -104), new Vector2(520, 30));
                 BarraDoMarco(-1, "");
 
                 var grupo = KitDeInterface.Novo("Botões", rt);
                 KitDeInterface.Esticar(grupo);
                 botoes = grupo.gameObject;
-                principal = KitDeInterface.Botao("Ação", grupo, "", agir, 20);
+                principal = KitDeInterface.Botao("Ação", grupo, "", agir, EstiloDeTexto.Legenda);
                 KitDeInterface.Ancorar((RectTransform)principal.transform, new Vector2(1, 1), new Vector2(-24, -47), new Vector2(160, 56));
                 rotulo = principal.GetComponentInChildren<Text>();
                 if (textoExtra != null)
                 {
-                    extra = KitDeInterface.Botao("Extra", grupo, textoExtra, agirExtra, 20);
+                    extra = KitDeInterface.Botao("Extra", grupo, textoExtra, agirExtra, EstiloDeTexto.Legenda);
                     KitDeInterface.Ancorar((RectTransform)extra.transform, new Vector2(1, 1), new Vector2(-196, -47), new Vector2(110, 56));
                     rotuloExtra = extra.GetComponentInChildren<Text>();
                 }
             }
 
-            internal void Destacar(bool sim) => fundo.color = sim ? CorDoCartaoEscolhido : CorDoCartao;
+            internal void Destacar(bool sim) => fundo.sprite = sim ? TemaVisual.PainelEscolhido : TemaVisual.Painel;
 
             public void Icone(Sprite sprite)
             {
@@ -155,20 +156,20 @@ namespace ALotOfDamage.UI
 
             // título em dourado com um complemento menor e apagado (ex.: "· nível 3")
             public void Titulo(string nome, string complemento = null) =>
-                Escrever(titulo, complemento == null ? nome : $"{nome} <size=20><color=#b8ad94>{complemento}</color></size>");
+                Escrever(titulo, complemento == null ? nome : $"{nome} <size={EstiloDeTexto.Corpo.Tamanho}><color={TemaVisual.HexApagado}>{complemento}</color></size>");
 
             public void Valor(string texto) => Escrever(valor, texto);
 
             public void Proximo(string texto, bool bom = true)
             {
                 Escrever(proximo, texto);
-                proximo.color = bom ? KitDeInterface.Verde : KitDeInterface.Vermelho;
+                proximo.color = bom ? TemaVisual.Positivo : TemaVisual.Negativo;
             }
 
             public void ProximoNeutro(string texto)
             {
                 Escrever(proximo, texto);
-                proximo.color = KitDeInterface.TextoClaro;
+                proximo.color = TemaVisual.Texto;
             }
 
             // fração < 0 esconde a barra
@@ -217,20 +218,20 @@ namespace ALotOfDamage.UI
                 icone = PecasDasJanelas.LosangoComIcone(painel, new Vector2(XDetalhe + LarguraDoDetalhe / 2, -160), DesenhosDasJanelas.LadoDoLosango * SpriteDeDesenho.Escala);
 
                 float largura = LarguraDoDetalhe - 60;
-                nome = TextoEm(rt, 32, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true, new Vector2(30, -96), new Vector2(largura, 44));
-                descricao = TextoEm(rt, 21, KitDeInterface.TextoClaro, TextAnchor.UpperCenter, false, new Vector2(30, -144), new Vector2(largura, 66));
+                nome = TextoEm(rt, EstiloDeTexto.Subtitulo, TextAnchor.MiddleCenter, new Vector2(30, -96), new Vector2(largura, 44));
+                descricao = TextoEm(rt, EstiloDeTexto.Corpo, TextAnchor.UpperCenter, new Vector2(30, -144), new Vector2(largura, 66));
                 Divisoria(rt, 30, -216, largura);
-                rotuloAtual = TextoEm(rt, 23, KitDeInterface.DouradoClaro, TextAnchor.MiddleLeft, true, new Vector2(30, -230), new Vector2(largura, 32));
-                atual = TextoEm(rt, 21, KitDeInterface.TextoClaro, TextAnchor.UpperLeft, false, new Vector2(30, -264), new Vector2(largura, 52));
-                rotuloProximo = TextoEm(rt, 23, KitDeInterface.DouradoClaro, TextAnchor.MiddleLeft, true, new Vector2(30, -320), new Vector2(largura, 32));
-                proximo = TextoEm(rt, 21, KitDeInterface.TextoClaro, TextAnchor.UpperLeft, false, new Vector2(30, -354), new Vector2(largura, 52));
+                rotuloAtual = TextoEm(rt, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), TextAnchor.MiddleLeft, new Vector2(30, -230), new Vector2(largura, 32));
+                atual = TextoEm(rt, EstiloDeTexto.Corpo, TextAnchor.UpperLeft, new Vector2(30, -264), new Vector2(largura, 52));
+                rotuloProximo = TextoEm(rt, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), TextAnchor.MiddleLeft, new Vector2(30, -320), new Vector2(largura, 32));
+                proximo = TextoEm(rt, EstiloDeTexto.Corpo, TextAnchor.UpperLeft, new Vector2(30, -354), new Vector2(largura, 52));
                 Divisoria(rt, 30, -416, largura);
 
                 iconeDoCusto = KitDeInterface.Icone("Moeda", rt, IconeDoHud.Ouro);
                 KitDeInterface.Ancorar(iconeDoCusto.rectTransform, new Vector2(0, 1), new Vector2(LarguraDoDetalhe / 2 - 130, -432), new Vector2(34, 34));
-                custo = TextoEm(rt, 24, KitDeInterface.DouradoClaro, TextAnchor.MiddleLeft, true, new Vector2(LarguraDoDetalhe / 2 - 88, -430), new Vector2(300, 38));
+                custo = TextoEm(rt, EstiloDeTexto.Numero.Com(TemaVisual.Ouro), TextAnchor.MiddleLeft, new Vector2(LarguraDoDetalhe / 2 - 88, -430), new Vector2(300, 38));
 
-                botao = KitDeInterface.Botao("Botão", rt, "", agir, 28);
+                botao = KitDeInterface.Botao("Botão", rt, "", agir, EstiloDeTexto.Subtitulo);
                 KitDeInterface.Ancorar((RectTransform)botao.transform, new Vector2(0, 1), new Vector2(LarguraDoDetalhe / 2 - 160, -500), new Vector2(320, 76));
                 rotulo = botao.GetComponentInChildren<Text>();
             }

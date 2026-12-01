@@ -125,7 +125,7 @@ namespace ALotOfDamage.UI
                 }
                 var e = expedicoes[i];
                 d.Atual("Em missão", $"{e.Follower?.Nome} em {e.Missao?.Nome}");
-                d.Proximo("Retorno", e.Pronta ? "<color=#73ff80>Voltou!</color>" : $"Em {Tempo(e.SegundosRestantes)}");
+                d.Proximo("Retorno", e.Pronta ? $"<color={TemaVisual.HexPositivo}>Voltou!</color>" : $"Em {Tempo(e.SegundosRestantes)}");
                 d.Acao("COLETAR", e.Pronta);
                 return;
             }

@@ -11,7 +11,7 @@ namespace ALotOfDamage.UI
     {
         const int Numeros = 10;
         const float VidaDoNumero = 0.9f, TempoDoNome = 1.1f, Pausa = 3f, TempoDoGolpe = 0.3f, TempoDoDano = 0.15f;
-        static readonly Color CorDoDesafiante = new Color(0.45f, 0.85f, 1f), CorDoDefensor = new Color(1f, 0.45f, 0.4f);
+        static readonly Color CorDoDesafiante = TemaVisual.Desafiante, CorDoDefensor = TemaVisual.Defensor;
 
         readonly IRetratosDoDuelo retratos;
         readonly Func<string, DefinicaoDeFollower> follower;
@@ -52,7 +52,7 @@ namespace ALotOfDamage.UI
             rc.offsetMax = new Vector2(-14, -80);
             cenario.sprite = retratos?.Cenario();
             cenario.enabled = cenario.sprite != null;
-            var faixa = KitDeInterface.Painel("Faixa", raiz, new Color(0.03f, 0.02f, 0.05f, 0.62f), false);
+            var faixa = KitDeInterface.Painel("Faixa", raiz, TemaVisual.Cor(PaletaDoJogo.Sombra, 0.62f), false);
             KitDeInterface.Ancorar((RectTransform)faixa.transform, new Vector2(0.5f, 1), new Vector2(0, -80), new Vector2(1152, 186));
             for (int i = 0; i < 2; i++)
             {
@@ -68,31 +68,31 @@ namespace ALotOfDamage.UI
                 KitDeInterface.Ancorar(rt, new Vector2(0.5f, 0.5f), new Vector2(x, -40), new Vector2(300, 300));
                 if (i == 1) rt.localScale = new Vector3(-1, 1, 1);
 
-                nomes[i] = KitDeInterface.Texto("Nome", raiz, 28, i == 0 ? CorDoDesafiante : CorDoDefensor, TextAnchor.MiddleCenter, true);
+                nomes[i] = KitDeInterface.Texto("Nome", raiz, EstiloDeTexto.Subtitulo.Com(i == 0 ? CorDoDesafiante : CorDoDefensor), TextAnchor.MiddleCenter);
                 nomes[i].supportRichText = false;
                 KitDeInterface.Ancorar((RectTransform)nomes[i].transform, new Vector2(0.5f, 1), new Vector2(x, -150), new Vector2(460, 40));
-                vidas[i] = KitDeInterface.NovaBarra("Vida", raiz, new Color(0.35f, 0.85f, 0.35f));
+                vidas[i] = KitDeInterface.NovaBarra("Vida", raiz, TemaVisual.Vida);
                 KitDeInterface.Ancorar(vidas[i].Rect, new Vector2(0.5f, 1), new Vector2(x, -192), new Vector2(420, 30));
-                textosDaVida[i] = KitDeInterface.Texto("Vida", raiz, 20, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter);
+                textosDaVida[i] = KitDeInterface.Texto("Vida", raiz, EstiloDeTexto.Corpo, TextAnchor.MiddleCenter);
                 KitDeInterface.Ancorar((RectTransform)textosDaVida[i].transform, new Vector2(0.5f, 1), new Vector2(x, -192), new Vector2(420, 30));
-                habilidades[i] = KitDeInterface.Texto("Habilidade", raiz, 30, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+                habilidades[i] = KitDeInterface.Texto("Habilidade", raiz, EstiloDeTexto.Subtitulo, TextAnchor.MiddleCenter);
                 KitDeInterface.Ancorar((RectTransform)habilidades[i].transform, new Vector2(0.5f, 1), new Vector2(x, -240), new Vector2(460, 44));
             }
             for (int i = 0; i < Numeros; i++)
             {
-                numeros[i] = KitDeInterface.Texto("Dano", raiz, 30, Color.white, TextAnchor.MiddleCenter, true);
+                numeros[i] = KitDeInterface.Texto("Dano", raiz, EstiloDeTexto.Subtitulo.Com(TemaVisual.Branco), TextAnchor.MiddleCenter);
                 KitDeInterface.Ancorar((RectTransform)numeros[i].transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320, 44));
                 numeros[i].gameObject.SetActive(false);
             }
-            relogio = KitDeInterface.Texto("Relógio", raiz, 40, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            relogio = KitDeInterface.Texto("Relógio", raiz, EstiloDeTexto.Dano.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)relogio.transform, new Vector2(0.5f, 1), new Vector2(0, -180), new Vector2(200, 60));
-            fim = KitDeInterface.Texto("Fim", raiz, 40, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            fim = KitDeInterface.Texto("Fim", raiz, EstiloDeTexto.Dano.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)fim.transform, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(1000, 60));
 
-            var acelerar = KitDeInterface.Botao("Acelerar", raiz, "Velocidade ×1", Acelerar, 22);
+            var acelerar = KitDeInterface.Botao("Acelerar", raiz, "Velocidade ×1", Acelerar, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)acelerar.transform, new Vector2(0.5f, 0), new Vector2(-150, 34), new Vector2(260, 56));
             botaoVelocidade = acelerar.GetComponentInChildren<Text>();
-            var pular = KitDeInterface.Botao("Pular", raiz, "Pular", Pular, 22);
+            var pular = KitDeInterface.Botao("Pular", raiz, "Pular", Pular, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)pular.transform, new Vector2(0.5f, 0), new Vector2(150, 34), new Vector2(260, 56));
             raiz.gameObject.SetActive(false);
         }
@@ -195,7 +195,7 @@ namespace ALotOfDamage.UI
             if (l.Tipo == TipoDeLance.Habilidade || l.Tipo == TipoDeLance.Ultimate || l.Tipo == TipoDeLance.HabilidadeDoFollower)
             {
                 habilidades[l.Lado].text = l.Tipo == TipoDeLance.Ultimate ? l.Nome.ToUpperInvariant() + "!" : l.Nome;
-                habilidades[l.Lado].color = l.Tipo == TipoDeLance.Ultimate ? new Color(0.8f, 0.4f, 1f) : KitDeInterface.Dourado;
+                habilidades[l.Lado].color = l.Tipo == TipoDeLance.Ultimate ? TemaVisual.Ultimate : TemaVisual.Ouro;
                 nomeAte[l.Lado] = l.Tempo + TempoDoNome;
             }
             if (l.Dano <= 0) return;
@@ -203,8 +203,8 @@ namespace ALotOfDamage.UI
             var n = numeros[k];
             n.text = l.Critico ? FormatadorDeNumeros.Formatar(l.Dano) + "!" : FormatadorDeNumeros.Formatar(l.Dano);
             n.fontSize = l.Tipo == TipoDeLance.Ultimate ? 44 : l.Critico ? 38 : 30;
-            n.color = l.Tipo == TipoDeLance.Veneno ? new Color(0.5f, 1f, 0.4f) : l.Tipo == TipoDeLance.Ultimate ? new Color(0.85f, 0.55f, 1f)
-                : l.Critico ? new Color(1f, 0.8f, 0.3f) : l.Tipo == TipoDeLance.Follower || l.Tipo == TipoDeLance.HabilidadeDoFollower ? new Color(0.7f, 0.9f, 1f) : Color.white;
+            n.color = l.Tipo == TipoDeLance.Veneno ? TemaVisual.Veneno : l.Tipo == TipoDeLance.Ultimate ? TemaVisual.Ultimate
+                : l.Critico ? TemaVisual.Critico : l.Tipo == TipoDeLance.Follower || l.Tipo == TipoDeLance.HabilidadeDoFollower ? TemaVisual.GolpeDoFollower : TemaVisual.Branco;
             nascidoEm[k] = l.Tempo;
             ladoDoNumero[k] = alvo;
             n.gameObject.SetActive(true);

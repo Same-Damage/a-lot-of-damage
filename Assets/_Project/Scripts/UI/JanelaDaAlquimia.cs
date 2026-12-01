@@ -71,7 +71,7 @@ namespace ALotOfDamage.UI
         {
             var s = situacoes[i];
             d.Nome(s.Definicao.Nome.ToUpperInvariant(), s.Definicao.Descricao);
-            d.Atual("Situação", s.Ativa ? $"<color=#73ff80>{Estado(s)}</color>" : Estado(s));
+            d.Atual("Situação", s.Ativa ? $"<color={TemaVisual.HexPositivo}>{Estado(s)}</color>" : Estado(s));
             d.Proximo("Ingredientes", Receita(s.Definicao));
             d.Custo($"{FormatadorDeNumeros.Formatar(s.CustoEmOuro)} Ouro");
             d.Acao("PREPARAR", Pode(s));

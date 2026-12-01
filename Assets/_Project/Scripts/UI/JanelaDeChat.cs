@@ -53,18 +53,18 @@ namespace ALotOfDamage.UI
             for (int i = 0; i < Visiveis; i++)
             {
                 int k = i;
-                var fundo = KitDeInterface.Painel($"Mensagem {i}", painel, new Color(0, 0, 0, 0.01f), false);
+                var fundo = KitDeInterface.Painel($"Mensagem {i}", painel, TemaVisual.Cor(PaletaDoJogo.Breu, 0.01f), false);
                 KitDeInterface.Ancorar((RectTransform)fundo.transform, new Vector2(0, 1), new Vector2(52, -150 - i * 40), new Vector2(956, 38));
                 botoes[i] = fundo.gameObject.AddComponent<Button>();
                 botoes[i].onClick.AddListener(() => Escolher(mostradas[k]));
-                textos[i] = KitDeInterface.Texto("Texto", fundo.transform, 21, KitDeInterface.TextoClaro);
+                textos[i] = KitDeInterface.Texto("Texto", fundo.transform, EstiloDeTexto.Corpo);
                 textos[i].supportRichText = false;
                 KitDeInterface.Esticar((RectTransform)textos[i].transform);
             }
 
             opcoes = KitDeInterface.Novo("Opções", painel);
             KitDeInterface.Ancorar(opcoes, new Vector2(0, 0), new Vector2(52, 132), new Vector2(956, 48));
-            deQuem = KitDeInterface.Texto("De quem", opcoes, 21, KitDeInterface.Dourado);
+            deQuem = KitDeInterface.Texto("De quem", opcoes, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro));
             deQuem.supportRichText = false;
             KitDeInterface.Ancorar((RectTransform)deQuem.transform, new Vector2(0, 0.5f), Vector2.zero, new Vector2(430, 40));
             BotaoNas(opcoes, "Bloquear", 0, () => { conversa.Bloquear(escolhida.JogadorId); Escolher(null); aviso.text = "Jogador bloqueado."; });
@@ -77,7 +77,7 @@ namespace ALotOfDamage.UI
             campo.onSubmit.AddListener(_ => Enviar());
             var enviar = KitDeInterface.Botao("Enviar", painel, "Enviar", Enviar);
             KitDeInterface.Ancorar((RectTransform)enviar.transform, new Vector2(1, 0), new Vector2(-52, 66), new Vector2(170, 56));
-            aviso = KitDeInterface.Texto("Aviso", painel, 19, KitDeInterface.Dourado);
+            aviso = KitDeInterface.Texto("Aviso", painel, EstiloDeTexto.Legenda.Com(TemaVisual.Ouro));
             KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0, 0), new Vector2(52, 30), new Vector2(956, 30));
         }
 
@@ -90,7 +90,7 @@ namespace ALotOfDamage.UI
 
         static void BotaoNas(RectTransform pai, string rotulo, float xDaDireita, Action acao)
         {
-            var b = KitDeInterface.Botao(rotulo, pai, rotulo, acao, 20);
+            var b = KitDeInterface.Botao(rotulo, pai, rotulo, acao, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(-xDaDireita, 0), new Vector2(160, 46));
         }
 
@@ -155,7 +155,7 @@ namespace ALotOfDamage.UI
             }
             if (versao == conversa.Versao) return;
             versao = conversa.Versao;
-            for (int i = 0; i < abas.Length; i++) abas[i].color = i == (int)canal ? KitDeInterface.Dourado : KitDeInterface.TextoClaro;
+            for (int i = 0; i < abas.Length; i++) abas[i].color = i == (int)canal ? TemaVisual.Ouro : TemaVisual.Texto;
 
             int n = 0;
             for (int k = conversa.Historico.Count - 1; k >= 0 && n < Visiveis; k--)
@@ -170,7 +170,7 @@ namespace ALotOfDamage.UI
                 botoes[i].gameObject.SetActive(i < n);
                 if (i >= n) continue;
                 textos[i].text = $"{(string.IsNullOrEmpty(mostradas[i].Nome) ? "Sem nome" : mostradas[i].Nome)}: {mostradas[i].Texto}";
-                textos[i].color = mostradas[i].Minha ? KitDeInterface.DouradoClaro : KitDeInterface.TextoClaro;
+                textos[i].color = mostradas[i].Minha ? TemaVisual.Ouro : TemaVisual.Texto;
             }
             if (n == 0 && !conversa.Conectado(canal)) aviso.text = canal == CanalDeChat.Cidade ? "Entre na cidade para conversar." : "Entre em uma guilda para conversar.";
         }

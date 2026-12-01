@@ -8,7 +8,74 @@ namespace ALotOfDamage.Core
     // Arma/ArmaLuz = rubi.
     public static class DesenhosDasJanelas
     {
+        public const int LadoDaMolduraDeJanela = 36, FatiaDaMolduraDeJanela = 13;
         public const int LadoDoLosango = 41, LadoDaMoldura = 38, LadoDoEncaixe = 15, LarguraDoPedestal = 112, AlturaDoPedestal = 30;
+
+        // Moldura das janelas e modais (9-slice): contorno escuro, faixa de ouro de 4 pixels com bisel
+        // (luz em cima e à esquerda), friso gravado, fio escuro por dentro, fundo de ameixa com a
+        // sombra da borda em cima e, em cada canto, uma joia em losango presa por garras de ouro.
+        // Tons: Dourado/Brilho/Segunda/SegundaSombra = ouro, Base* = fundo, Olho/Pele = joia, Branco = reflexo.
+        // escolhida: ouro mais claro e fundo mais aceso, para o cartão selecionado.
+        public static DesenhoEmPixels MolduraDeJanela(bool escolhida = false)
+        {
+            int n = LadoDaMolduraDeJanela;
+            var s = new DesenhoEmPixels(n, n);
+            int a = 1, b = n - 2;
+            byte corpo = escolhida ? Tons.Brilho : Tons.Dourado, luz = escolhida ? Tons.Branco : Tons.Brilho;
+            // fundo: sombra da borda logo abaixo do topo e à esquerda, depois o tom do fundo
+            s.Retangulo(a, a, b, b, escolhida ? Tons.BaseLuz : Tons.Base);
+            s.Linha(a + 6, b - 6, b - 6, b - 6, Tons.BaseSombra);
+            s.Linha(a + 6, a + 6, a + 6, b - 6, Tons.BaseSombra);
+            // faixa de ouro
+            for (int k = 0; k < 4; k++)
+            {
+                byte cima = k == 0 ? luz : k == 3 ? Tons.Segunda : corpo;
+                byte baixo = k == 0 ? Tons.SegundaSombra : k == 3 ? corpo : Tons.Segunda;
+                s.Linha(a + k, b - k, b - k, b - k, cima);          // topo
+                s.Linha(a + k, a + k, a + k, b - k, cima);          // esquerda
+                s.Linha(a + k, a + k, b - k, a + k, baixo);         // baixo
+                s.Linha(b - k, a + k, b - k, b - k - 1, baixo);     // direita
+            }
+            // friso gravado no meio da faixa (contínuo: as bordas esticam no 9-slice)
+            s.Linha(a + 2, b - 2, b - 2, b - 2, Tons.Segunda);
+            s.Linha(a + 2, a + 2, a + 2, b - 2, Tons.Segunda);
+            s.Linha(a + 2, a + 2, b - 2, a + 2, Tons.SegundaSombra);
+            s.Linha(b - 2, a + 2, b - 2, b - 2, Tons.SegundaSombra);
+            // fio escuro entre o ouro e o fundo
+            s.Linha(a + 4, b - 4, b - 4, b - 4, Tons.Contorno);
+            s.Linha(a + 4, a + 4, a + 4, b - 4, Tons.Contorno);
+            s.Linha(a + 4, a + 4, b - 4, a + 4, Tons.Contorno);
+            s.Linha(b - 4, a + 4, b - 4, b - 4, Tons.Contorno);
+            // joias nos cantos
+            JoiaDoCanto(s, a + 4, b - 4, corpo, luz);
+            JoiaDoCanto(s, b - 4, b - 4, corpo, luz);
+            JoiaDoCanto(s, a + 4, a + 4, corpo, luz);
+            JoiaDoCanto(s, b - 4, a + 4, corpo, luz);
+            s.Contornar();
+            return s;
+        }
+
+        // Losango de ouro de raio 4 com a joia no meio (lado claro em cima à esquerda) e garras nas quatro pontas
+        static void JoiaDoCanto(DesenhoEmPixels s, int cx, int cy, byte corpo, byte luz)
+        {
+            for (int dy = -4; dy <= 4; dy++)
+            for (int dx = -4; dx <= 4; dx++)
+            {
+                int d = Math.Abs(dx) + Math.Abs(dy);
+                if (d > 4) continue;
+                byte tom = d == 4 ? Tons.Contorno
+                    : d == 3 ? (dx + dy > 0 ? luz : dx + dy < 0 ? Tons.SegundaSombra : corpo)
+                    : d == 2 ? Tons.Pele
+                    : (dx < 0 || dy > 0) ? Tons.Olho : Tons.Pele;
+                s.Pintar(cx + dx, cy + dy, tom);
+            }
+            s.Pintar(cx - 1, cy + 1, Tons.Branco);
+            // garras
+            s.Pintar(cx, cy + 4, luz);
+            s.Pintar(cx - 4, cy, luz);
+            s.Pintar(cx + 4, cy, Tons.Segunda);
+            s.Pintar(cx, cy - 4, Tons.Segunda);
+        }
 
         // Losango de ouro com bisel, rubis nas pontas de cima e de baixo, volutas nos lados e o miolo escuro e fundo
         public static DesenhoEmPixels Losango()

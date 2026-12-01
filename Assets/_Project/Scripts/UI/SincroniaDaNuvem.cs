@@ -44,7 +44,7 @@ namespace ALotOfDamage.UI
             if (!mostrarTelas || sincronia.Situacao != SituacaoDaNuvem.Conectando) return;
             fimDaEspera = Time.unscaledTime + esperaMaxima;
             espera = Tela("Sincronizando", new Vector2(520, 120));
-            Centralizado(espera, "Sincronizando...", 30, KitDeInterface.Dourado, -34, 50);
+            Centralizado(espera, "Sincronizando...", EstiloDeTexto.Subtitulo, -34, 50);
         }
 
         void OnDestroy() => Bloqueando = false;
@@ -93,7 +93,7 @@ namespace ALotOfDamage.UI
 
         static RectTransform Tela(string nome, Vector2 tamanho)
         {
-            var fundo = KitDeInterface.Painel(nome, KitDeInterface.Canvas(), new Color(0, 0, 0, 0.6f), false);
+            var fundo = KitDeInterface.Painel(nome, KitDeInterface.Canvas(), TemaVisual.Escurecer, false);
             var raiz = (RectTransform)fundo.transform;
             KitDeInterface.Esticar(raiz);
             raiz.SetAsLastSibling();
@@ -104,9 +104,9 @@ namespace ALotOfDamage.UI
 
         static RectTransform PainelDa(RectTransform tela) => (RectTransform)tela.Find("Painel");
 
-        static Text Centralizado(RectTransform tela, string texto, int tamanho, Color cor, float y, float altura)
+        static Text Centralizado(RectTransform tela, string texto, EstiloDeTexto estilo, float y, float altura)
         {
-            var t = KitDeInterface.Texto("Texto", PainelDa(tela), tamanho, cor, TextAnchor.UpperCenter);
+            var t = KitDeInterface.Texto("Texto", PainelDa(tela), estilo, TextAnchor.UpperCenter);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(PainelDa(tela).sizeDelta.x - 100, altura));
             t.text = texto;
@@ -119,27 +119,27 @@ namespace ALotOfDamage.UI
             var save = sincronia.EmConflito;
             conflito = Tela("Conflito da nuvem", new Vector2(1120, 620));
             var painel = PainelDa(conflito);
-            Centralizado(conflito, "Qual progresso vale?", 38, KitDeInterface.Dourado, -30, 50);
-            Centralizado(conflito, "Você jogou em dois aparelhos. Escolha um: o outro fica guardado neste aparelho como cópia.", 24, KitDeInterface.TextoClaro, -92, 70);
+            Centralizado(conflito, "Qual progresso vale?", EstiloDeTexto.Titulo.Com(TemaVisual.Ouro), -30, 50);
+            Centralizado(conflito, "Você jogou em dois aparelhos. Escolha um: o outro fica guardado neste aparelho como cópia.", EstiloDeTexto.Numero.Com(negrito: false), -92, 70);
             Lado(painel, -250, "Este aparelho", sincronia.ProgressoLocal, "agora", () => Escolher(false), true);
             string quando = new DateTime(Math.Max(0, save.SalvoEmUtc), DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm");
             Lado(painel, 250, "Nuvem", nuvem, $"{quando}\n{save.Dispositivo}", () => Escolher(true), nuvem != null);
-            avisoDoConflito = Centralizado(conflito, "", 20, KitDeInterface.Vermelho, -560, 30);
+            avisoDoConflito = Centralizado(conflito, "", EstiloDeTexto.Corpo.Com(TemaVisual.Negativo), -560, 30);
         }
 
         void Lado(RectTransform painel, float x, string titulo, DadosDoProgresso d, string quando, Action escolher, bool pode)
         {
-            var caixa = (RectTransform)KitDeInterface.Painel(titulo, painel, new Color(0, 0, 0, 0.35f), false).transform;
+            var caixa = (RectTransform)KitDeInterface.Painel(titulo, painel, TemaVisual.Cor(PaletaDoJogo.Breu, 0.35f), false).transform;
             KitDeInterface.Ancorar(caixa, new Vector2(0.5f, 1), new Vector2(x, -180), new Vector2(460, 360));
-            var t = KitDeInterface.Texto("Titulo", caixa, 30, KitDeInterface.Dourado, TextAnchor.UpperCenter, true);
+            var t = KitDeInterface.Texto("Titulo", caixa, EstiloDeTexto.Subtitulo, TextAnchor.UpperCenter);
             KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(420, 40));
             t.text = titulo;
-            var texto = KitDeInterface.Texto("Resumo", caixa, 24, KitDeInterface.TextoClaro, TextAnchor.UpperCenter);
+            var texto = KitDeInterface.Texto("Resumo", caixa, EstiloDeTexto.Numero.Com(negrito: false), TextAnchor.UpperCenter);
             KitDeInterface.Ancorar((RectTransform)texto.transform, new Vector2(0.5f, 1), new Vector2(0, -72), new Vector2(420, 190));
             texto.text = d == null ? "Não foi possível ler."
                 : $"Estágio {d.Estagio} (maior {d.EstagioMaximo})\nPoder {FormatadorDeNumeros.Formatar(CalcularPoder.De(d, catalogo))}\nOuro {FormatadorDeNumeros.Formatar(d.Ouro)}\n{quando}";
             if (!pode) return;
-            var b = KitDeInterface.Botao("Usar", caixa, "Usar este", escolher, 26);
+            var b = KitDeInterface.Botao("Usar", caixa, "Usar este", escolher, EstiloDeTexto.Subtitulo);
             KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(280, 64));
         }
 
