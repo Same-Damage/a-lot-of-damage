@@ -56,7 +56,24 @@ namespace ALotOfDamage.Ferramentas
             CriarAssetSeFaltar<BalanceamentoDaTaverna>();
             CriarAssetSeFaltar<BalanceamentoDaGuilda>();
             CriarAssetSeFaltar<BalanceamentoDaHistoria>();
+            AdicionarRecursosQueFaltam();
             AssetDatabase.SaveAssets();
+        }
+
+        // Ponto de coleta novo no código (ex.: veios da mineração) entra no asset que já existe, e o que virou veio
+        // no código é trocado inteiro; os outros ficam como estão no asset
+        static void AdicionarRecursosQueFaltam()
+        {
+            var asset = BalanceamentoDaCampanha.Carregar();
+            if (!asset) return;
+            bool mudou = false;
+            foreach (var r in ScriptableObject.CreateInstance<BalanceamentoDaCampanha>().recursos)
+            {
+                int i = asset.recursos.FindIndex(x => x.Id == r.Id);
+                if (i < 0) { asset.recursos.Add(r); mudou = true; }
+                else if (asset.recursos[i].Forma != r.Forma) { asset.recursos[i] = r; mudou = true; }
+            }
+            if (mudou) EditorUtility.SetDirty(asset);
         }
 
         static void CriarAssetSeFaltar<T>() where T : ScriptableObject
@@ -123,14 +140,17 @@ namespace ALotOfDamage.Ferramentas
             CriarPontoDeMonstro("chefe", 0, true, new Vector3(0, 1, 32));
 
             // Pontos de coleta (ingredientes da alquimia), revezando os recursos da campanha
-            var recursos = BalanceamentoDaCampanha.Carregar().recursos;
+            // o veio raro (dá cristais) aparece uma vez só; os outros se revezam
+            var todos = BalanceamentoDaCampanha.Carregar().recursos;
+            var recursos = todos.FindAll(r => r.CristaisPorUnidade <= 0);
+            var raro = todos.Find(r => r.CristaisPorUnidade > 0);
             for (int i = 0; i < 12 && recursos.Count > 0; i++)
             {
                 float ang = i * 2.4f + 0.7f;
                 float distancia = 7f + (i % 4) * 5f;
                 var ponto = new GameObject($"Coleta {i + 1}").AddComponent<PontoDeColeta>();
                 ponto.transform.position = new Vector3(Mathf.Cos(ang) * distancia, 1, Mathf.Sin(ang) * distancia);
-                ponto.recursoId = recursos[i % recursos.Count].Id;
+                ponto.recursoId = i == 11 && raro != null ? raro.Id : recursos[i % recursos.Count].Id;
                 ponto.gameObject.AddComponent<MarcadorNoMapa>().tipo = TipoDeMarcador.Coleta;
                 ponto.materialBase = MaterialDosSprites();
             }

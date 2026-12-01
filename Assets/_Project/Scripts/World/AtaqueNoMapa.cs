@@ -66,10 +66,11 @@ namespace ALotOfDamage.World
             foreach (var c in FindObjectsByType<PontoDeColeta>(FindObjectsSortMode.None))
             {
                 if (!c.Disponivel) continue;
+                if (c.Minerando) { ponto = c; break; }   // durante a mineração, cada ataque é um clique no veio
                 Vector3 d = c.transform.position - transform.position; d.y = 0f;
                 if (d.magnitude < menorDistancia) { menorDistancia = d.magnitude; ponto = c; }
             }
-            if (ponto) ponto.Golpear();
+            if (ponto) ponto.Golpear(transform, boneco);
         }
 
     }

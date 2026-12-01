@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace ALotOfDamage.Core
 {
-    public enum TipoDeArma { Espada, Arco, Adaga, Cajado, Lanca }
+    // Picareta: só na mão durante a mineração dos veios, no lugar da arma da classe
+    public enum TipoDeArma { Espada, Arco, Adaga, Cajado, Lanca, Picareta }
 
     public enum Penteado { Curto, Longo, Capuz, Chapeu }
 
@@ -219,6 +220,19 @@ namespace ALotOfDamage.Core
                     L(12, 15, Tons.ArmaLuz);
                     L(12, 12, Tons.ArmaLuz, 1);
                     L(12, 12, Tons.ArmaLuz, -1);
+                    break;
+                case TipoDeArma.Picareta:
+                    // cabo comprido e cabeça curva de ferro na ponta, com luz no lado de cima
+                    L(-3, 7, Tons.SegundaSombra);
+                    for (int t = -5; t <= 5; t++)
+                    {
+                        var (x, y) = P(7 - t * t / 10.0, t);
+                        s.Pintar(x, y, Tons.Arma);
+                        if (Math.Abs(t) < 4) { var (lx, ly) = P(8 - t * t / 10.0, t); s.Pintar(lx, ly, Tons.ArmaLuz); }
+                    }
+                    var (cx0, cy0) = P(5);
+                    s.Pintar(cx0, cy0, Tons.Dourado);
+                    if (disparo) { var (fx, fy) = P(7, -6); s.Pintar(fx, fy, Tons.Brilho); s.Pintar(fx + 1, fy - 1, Tons.Brilho); s.Pintar(fx - 1, fy - 1, Tons.Brilho); }
                     break;
                 case TipoDeArma.Cajado:
                     L(-4, 12, Tons.Arma);

@@ -140,6 +140,23 @@ namespace ALotOfDamage.Core
         public int RecursosColetados { get; private set; }
         public void ContarColeta() => RecursosColetados++;
 
+        // Mineração nos veios: frações guardadas por material (10 = 1 unidade) e o nível da picareta
+        public int NivelDaPicareta { get; private set; } = 1;
+        public void MelhorarPicareta() => NivelDaPicareta++;
+        readonly Dictionary<string, int> fracoes = new Dictionary<string, int>();
+        public int Fracoes(string materialId) => Ler(fracoes, materialId);
+
+        // Soma as frações e devolve quantas unidades inteiras viraram material
+        public int ReceberFracoes(string materialId, int quantidade)
+        {
+            if (string.IsNullOrEmpty(materialId) || quantidade <= 0) return 0;
+            int total = Fracoes(materialId) + quantidade;
+            int unidades = total / RegrasDaMineracao.FracoesPorUnidade;
+            fracoes[materialId] = total % RegrasDaMineracao.FracoesPorUnidade;
+            if (unidades > 0) AdicionarMaterial(materialId, unidades);
+            return unidades;
+        }
+
         // Relíquias: fragmentos de chefe e o nível de cada relíquia (0 = não montada); ficam na Ascensão
         public long Fragmentos { get; private set; }
 
@@ -373,12 +390,18 @@ namespace ALotOfDamage.Core
         {
             var item = BuscarItem(id);
             if (item == null || tipo == null) return new ResultadoDaForja { OuroRestante = Ouro };
-            var r = RegrasDaForja.Forjar(tipo, item.Nivel, Ouro, Material(tipo.MaterialId), sorteio);
+            // o minério de ferro da mineração cobre o que faltar do material do item
+            string ferro = RegrasDaMineracao.MinerioDaPicaretaId;
+            int proprio = Material(tipo.MaterialId), minerio = tipo.MaterialId == ferro ? 0 : Material(ferro);
+            var r = RegrasDaForja.Forjar(tipo, item.Nivel, Ouro, proprio + minerio, sorteio);
             if (!r.Forjou) return r;
             item.Nivel = r.NovoNivel;
             MaiorRefino = Math.Max(MaiorRefino, item.Nivel);
             Ouro = r.OuroRestante;
-            materiais[tipo.MaterialId] = r.MaterialRestante;
+            int gasto = proprio + minerio - r.MaterialRestante;
+            materiais[tipo.MaterialId] = proprio - Math.Min(proprio, gasto);
+            if (gasto > proprio) materiais[ferro] = minerio - (gasto - proprio);
+            r.MaterialRestante = Material(tipo.MaterialId);
             return r;
         }
 
@@ -422,6 +445,7 @@ namespace ALotOfDamage.Core
             Predios = Pares(predios), UltimaColetaDaTavernaUtc = UltimaColetaDaTavernaUtc,
             Expedicoes = new List<ExpedicaoEmAndamento>(expedicoes),
             RecursosColetados = RecursosColetados,
+            NivelDaPicareta = NivelDaPicareta, FracoesDeMineracao = Pares(fracoes),
             DiaDasMissoes = DiaDasMissoes, BasesDasMissoes = new List<int>(basesDasMissoes), MissoesColetadas = new List<string>(missoesColetadas),
             DuelosDisputados = DuelosDisputados, DuelosVencidos = DuelosVencidos,
             Experiencia = Experiencia, HabilidadesLiberadas = new List<string>(habilidadesLiberadas), CasasDeHabilidade = new List<string>(casasDeHabilidade),
@@ -469,6 +493,8 @@ namespace ALotOfDamage.Core
             Preencher(p.reliquias, d.Reliquias);
             Preencher(p.predios, d.Predios);
             p.RecursosColetados = Math.Max(0, d.RecursosColetados);
+            p.NivelDaPicareta = Math.Max(1, Math.Min(RegrasDaMineracao.NivelMaximoDaPicareta, d.NivelDaPicareta));
+            Preencher(p.fracoes, d.FracoesDeMineracao);
             p.DiaDasMissoes = d.DiaDasMissoes;
             p.basesDasMissoes = d.BasesDasMissoes != null ? d.BasesDasMissoes.ToArray() : new int[0];
             if (d.MissoesColetadas != null) foreach (var id in d.MissoesColetadas) p.MarcarMissaoDiaria(id);
@@ -613,6 +639,8 @@ namespace ALotOfDamage.Core
         public long UltimaColetaDaTavernaUtc;
         public List<ExpedicaoEmAndamento> Expedicoes = new List<ExpedicaoEmAndamento>();
         public int RecursosColetados;
+        public int NivelDaPicareta = 1;
+        public List<ParDeValor> FracoesDeMineracao = new List<ParDeValor>();
         public int DiaDasMissoes = -1;
         public List<int> BasesDasMissoes = new List<int>();
         public List<string> MissoesColetadas = new List<string>();

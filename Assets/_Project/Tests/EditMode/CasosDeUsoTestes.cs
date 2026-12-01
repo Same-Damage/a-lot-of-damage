@@ -58,6 +58,8 @@ namespace ALotOfDamage.Testes
             public int VagasDeExpedicao { get; set; } = 2;
             public IReadOnlyList<DefinicaoDeRecurso> Recursos { get; set; } = new List<DefinicaoDeRecurso>
             {
+                new DefinicaoDeRecurso { Id = "veio_ferro", MaterialId = "minerio_de_ferro", Forma = FormaDoRecurso.Veio },
+                new DefinicaoDeRecurso { Id = "veio_raro", MaterialId = "cristal_bruto", Forma = FormaDoRecurso.Veio, CristaisPorUnidade = 5 },
                 new DefinicaoDeRecurso { Id = "erva", Nome = "Moita de erva-lunar", MaterialId = "erva_lunar", NomeDoMaterial = "Erva-lunar", QuantidadeBase = 2, Golpes = 4 },
             };
             public IReadOnlyList<DefinicaoDePocao> Pocoes { get; set; } = new List<DefinicaoDePocao>
@@ -1094,6 +1096,40 @@ namespace ALotOfDamage.Testes
             Assert.AreEqual(1, repositorio.Progresso.RecursosColetados);
             Assert.AreEqual(1, repositorio.Salvamentos);
             Assert.AreEqual(0, new ColetarRecurso(repositorio, catalogo).Executar("nao_existe"));
+        }
+
+        [Test]
+        public void Minerar_veio_guarda_fracoes_e_entrega_unidade_a_cada_dez()
+        {
+            var minerar = new MinerarVeio(repositorio, catalogo);
+            Assert.AreEqual(0, minerar.Executar("veio_ferro", 9).Unidades);
+            var r = minerar.Executar("veio_ferro", 2);
+            Assert.AreEqual(1, r.Unidades);
+            Assert.AreEqual(1, r.Fracoes);
+            Assert.AreEqual(1, repositorio.Progresso.Material("minerio_de_ferro"));
+            Assert.AreEqual(0, minerar.Executar("erva", 10).Unidades);
+        }
+
+        [Test]
+        public void Veio_raro_da_cristais_do_gacha()
+        {
+            long antes = repositorio.Progresso.Cristais;
+            var r = new MinerarVeio(repositorio, catalogo).Executar("veio_raro", 20);
+            Assert.AreEqual(10, r.Cristais);
+            Assert.AreEqual(antes + 10, repositorio.Progresso.Cristais);
+        }
+
+        [Test]
+        public void Melhorar_picareta_gasta_ouro_e_minerio()
+        {
+            var p = repositorio.Progresso;
+            var melhorar = new MelhorarPicareta(repositorio, catalogo);
+            Assert.IsFalse(melhorar.Executar());
+            p.ReceberOuro(RegrasDaMineracao.OuroDaPicareta(1));
+            p.AdicionarMaterial("minerio_de_ferro", RegrasDaMineracao.MinerioDaPicareta(1));
+            Assert.IsTrue(melhorar.Executar());
+            Assert.AreEqual(2, p.NivelDaPicareta);
+            Assert.AreEqual(0, p.Material("minerio_de_ferro"));
         }
 
         [Test]

@@ -5,7 +5,7 @@
             "Nome": "Força do Golpe",
             "Descricao": "Dano de cada click",
             "CustoBase": 10.0,
-            "CrescimentoDoCusto": 1.07,
+            "CrescimentoDoCusto": 1.12,
             "ValorBase": 3.0,
             "Tipo": 0,
             "ValorPorNivel": 0.0,
@@ -16,7 +16,7 @@
             "Nome": "Ataque Automático",
             "Descricao": "Dano do auto-ataque por segundo",
             "CustoBase": 15.0,
-            "CrescimentoDoCusto": 1.08,
+            "CrescimentoDoCusto": 1.13,
             "ValorBase": 5.0,
             "Tipo": 0,
             "ValorPorNivel": 0.0,
@@ -27,7 +27,7 @@
             "Nome": "Precisão",
             "Descricao": "Chance de crítico",
             "CustoBase": 50.0,
-            "CrescimentoDoCusto": 1.15,
+            "CrescimentoDoCusto": 1.22,
             "ValorBase": 0.05,
             "Tipo": 1,
             "ValorPorNivel": 0.01,
@@ -869,9 +869,9 @@
     },
     "campanha": {
         "VidaBase": 100.0,
-        "CrescimentoPorEstagio": 1.25,
-        "OuroPorVida": 0.5,
-        "VitoriasParaAvancar": 10,
+        "CrescimentoPorEstagio": 1.32,
+        "OuroPorVida": 0.35,
+        "VitoriasParaAvancar": 15,
         "ChefeACada": 5,
         "MultiplicadorDeVidaDoChefe": 10.0,
         "EstagiosPorRegiao": 10,
@@ -1208,7 +1208,10 @@
             "Cor": "#8CE07A",
             "Golpes": 4,
             "QuantidadeBase": 3,
-            "SegundosParaRebrotar": 40.0
+            "SegundosParaRebrotar": 40.0,
+            "SegundosPorCiclo": 4.0,
+            "ReservaEmFracoes": 100,
+            "CristaisPorUnidade": 0
         },
         {
             "Id": "cogumelo",
@@ -1219,18 +1222,52 @@
             "Cor": "#D84A4A",
             "Golpes": 5,
             "QuantidadeBase": 2,
-            "SegundosParaRebrotar": 50.0
+            "SegundosParaRebrotar": 50.0,
+            "SegundosPorCiclo": 4.0,
+            "ReservaEmFracoes": 100,
+            "CristaisPorUnidade": 0
         },
         {
             "Id": "veio_minerio",
             "Nome": "Veio de minério celeste",
             "MaterialId": "minerio_celeste",
             "NomeDoMaterial": "Minério celeste",
-            "Forma": 2,
+            "Forma": 3,
             "Cor": "#5AB8F0",
-            "Golpes": 8,
+            "Golpes": 6,
             "QuantidadeBase": 2,
-            "SegundosParaRebrotar": 70.0
+            "SegundosParaRebrotar": 240.0,
+            "SegundosPorCiclo": 3.0,
+            "ReservaEmFracoes": 60,
+            "CristaisPorUnidade": 0
+        },
+        {
+            "Id": "veio_de_ferro",
+            "Nome": "Veio de ferro",
+            "MaterialId": "minerio_de_ferro",
+            "NomeDoMaterial": "Minério de ferro",
+            "Forma": 3,
+            "Cor": "#C9A27A",
+            "Golpes": 6,
+            "QuantidadeBase": 2,
+            "SegundosParaRebrotar": 300.0,
+            "SegundosPorCiclo": 4.0,
+            "ReservaEmFracoes": 120,
+            "CristaisPorUnidade": 0
+        },
+        {
+            "Id": "veio_de_cristal",
+            "Nome": "Veio de cristal raro",
+            "MaterialId": "cristal_bruto",
+            "NomeDoMaterial": "Cristal bruto",
+            "Forma": 3,
+            "Cor": "#C47AF0",
+            "Golpes": 6,
+            "QuantidadeBase": 2,
+            "SegundosParaRebrotar": 1800.0,
+            "SegundosPorCiclo": 9.0,
+            "ReservaEmFracoes": 20,
+            "CristaisPorUnidade": 5
         }
     ],
     "pocoes": [
