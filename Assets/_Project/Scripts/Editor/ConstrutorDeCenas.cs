@@ -17,7 +17,7 @@ using UnityEngine.UI;
 namespace ALotOfDamage.Ferramentas
 {
     // Menu que monta as cenas de protótipo com placeholders
-    public static class ConstrutorDeCenas
+    public static partial class ConstrutorDeCenas
     {
         const string Pasta = "Assets/_Project/Scenes";
 
