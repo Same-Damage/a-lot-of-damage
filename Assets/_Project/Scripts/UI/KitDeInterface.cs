@@ -82,7 +82,10 @@ namespace ALotOfDamage.UI
         public static RectTransform Placa(string nome, Transform pai)
         {
             var img = Painel(nome, pai, Color.white, false);
-            img.sprite = TemaVisual.Placa;
+            // a moldura fina do atlas, um pouco translúcida para o cenário aparecer; sem ela, a placa do Core
+            var moldura = TemaVisual.MolduraDoHud;
+            img.sprite = moldura ? moldura : TemaVisual.Placa;
+            if (moldura) img.color = new Color(1, 1, 1, 0.92f);
             img.type = Image.Type.Sliced;
             img.raycastTarget = false;
             return (RectTransform)img.transform;

@@ -118,6 +118,9 @@ namespace ALotOfDamage.UI
         public static Sprite PainelEscolhido => painelEscolhido ? painelEscolhido : painelEscolhido = Arte("MolduraCartaoEscolhido", 46, true, 200) ?? SpriteDeDesenho.Criar(
             DesenhosDasJanelas.MolduraDeJanela(true), PaletaDaMoldura, fatia: DesenhosDasJanelas.FatiaDaMolduraDeJanela);
 
+        // Moldura das placas do HUD e do mini mapa: a mesma do cartão, mais fina (2,5 pixels da arte por unidade)
+        public static Sprite MolduraDoHud => Arte("MolduraCartao", 44, true, 250);
+
         // Peças pintadas do menu (Art/UI/Resources/Interface, recortadas da folha de arte). fatia: pixels fixos nas
         // bordas ao esticar (9-slice); 0 = inteira. Cada pixel da arte vale uma unidade do canvas. null se não existe.
         static readonly System.Collections.Generic.Dictionary<string, Sprite> artes = new System.Collections.Generic.Dictionary<string, Sprite>();

@@ -12,7 +12,7 @@ namespace ALotOfDamage.World
     // Cada MarcadorNoMapa (monstros, chefe, coleta) vira um ponto sobre o chão do bloco
     public class MiniMapaDosBlocos : MonoBehaviour
     {
-        const float Lado = 280, PixelsPorMetro = 3.5f, LadoDoMundo = 760, MargemDaGrade = 90, ZoomMaximo = 4;
+        const float Borda = 12, Lado = 280, PixelsPorMetro = 3.5f, LadoDoMundo = 760, MargemDaGrade = 90, ZoomMaximo = 4;
         const float AlturaDasEtiquetas = 74;
         static readonly Color CorDoDestaque = new Color(1f, 0.82f, 0.3f, 0.45f);
         const int Margem = 60;    // metros dos vizinhos em volta
@@ -82,7 +82,15 @@ namespace ALotOfDamage.World
 
         void MontarPequeno(Transform canvas)
         {
-            var quadro = (RectTransform)KitDeInterface.Painel("Minimapa", canvas, new Color(0.05f, 0.09f, 0.12f, 0.9f), false).transform;
+            // contorno: a moldura do HUD em volta do mapa, com folga para a borda não cobrir o chão
+            var contorno = KitDeInterface.Painel("Contorno do mini mapa", canvas, Color.white, false);
+            contorno.sprite = TemaVisual.MolduraDoHud;
+            contorno.type = UnityEngine.UI.Image.Type.Sliced;
+            contorno.raycastTarget = false;
+            KitDeInterface.Ancorar(contorno.rectTransform, new Vector2(1, 1), new Vector2(-20 + Borda, -20 + Borda), new Vector2(Lado + 2 * Borda, Lado + 2 * Borda));
+            contorno.gameObject.SetActive(contorno.sprite);
+
+            var quadro = (RectTransform)KitDeInterface.Painel("Minimapa", canvas, TemaVisual.Cor(PaletaDoJogo.Noite, 0.9f), false).transform;
             KitDeInterface.Ancorar(quadro, new Vector2(1, 1), new Vector2(-20, -20), new Vector2(Lado, Lado));
             pequeno = quadro;
             quadro.gameObject.AddComponent<RectMask2D>();
