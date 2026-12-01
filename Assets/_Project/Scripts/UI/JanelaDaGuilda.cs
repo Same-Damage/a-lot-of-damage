@@ -55,13 +55,13 @@ namespace ALotOfDamage.UI
             var sem = KitDeInterface.Novo("Sem guilda", painel);
             KitDeInterface.Esticar(sem);
             semGuilda = sem.gameObject;
-            Rotulo(sem, "Criar uma guilda", 52, 130, 30);
+            Rotulo(sem, "Criar uma guilda", 52, 130, EstiloDeTexto.Subtitulo);
             nome = Campo(sem, "nome da guilda", 24, 52, 184);
             Posicionar(KitDeInterface.Botao("Criar", sem, "Criar", () => Fazer(() => guilda.Pedir(AcaoDaGuilda.Criar, nome.text), "Guilda criada!")), 700, 184, 240, 60);
-            Rotulo(sem, "Entrar com o código de um amigo", 52, 310, 30);
+            Rotulo(sem, "Entrar com o código de um amigo", 52, 310, EstiloDeTexto.Subtitulo);
             codigo = Campo(sem, "código", RegrasDaGuilda.TamanhoDoCodigo, 52, 364);
             Posicionar(KitDeInterface.Botao("Entrar", sem, "Entrar", () => Fazer(() => guilda.Pedir(AcaoDaGuilda.Entrar, codigo.text), "Você entrou na guilda!")), 700, 364, 240, 60);
-            var regras = KitDeInterface.Texto("Regras", sem, 22, KitDeInterface.TextoClaro, TextAnchor.UpperLeft);
+            var regras = KitDeInterface.Texto("Regras", sem, EstiloDeTexto.Corpo, TextAnchor.UpperLeft);
             regras.horizontalOverflow = HorizontalWrapMode.Wrap;
             KitDeInterface.Ancorar((RectTransform)regras.transform, new Vector2(0, 1), new Vector2(52, -500), new Vector2(1060, 160));
             var p = catalogo.Guilda;
@@ -71,24 +71,24 @@ namespace ALotOfDamage.UI
             var com = KitDeInterface.Novo("Com guilda", painel);
             KitDeInterface.Esticar(com);
             comGuilda = com.gameObject;
-            titulo = Rotulo(com, "", 52, 76, 32);
+            titulo = Rotulo(com, "", 52, 76, EstiloDeTexto.Subtitulo);
             titulo.supportRichText = false;
-            convite = Rotulo(com, "", 640, 80, 24, KitDeInterface.TextoClaro);
-            Posicionar(KitDeInterface.Botao("Copiar", com, "Copiar", () => { GUIUtility.systemCopyBuffer = guilda.Vista.Codigo; aviso.text = "Código copiado."; }, 20), 900, 72, 110, 46);
-            trocarCodigo = KitDeInterface.Botao("Trocar", com, "Trocar", () => Fazer(() => guilda.Pedir(AcaoDaGuilda.TrocarCodigo), "Código trocado: o antigo não vale mais."), 20);
+            convite = Rotulo(com, "", 640, 80, EstiloDeTexto.Numero);
+            Posicionar(KitDeInterface.Botao("Copiar", com, "Copiar", () => { GUIUtility.systemCopyBuffer = guilda.Vista.Codigo; aviso.text = "Código copiado."; }, EstiloDeTexto.Corpo), 900, 72, 110, 46);
+            trocarCodigo = KitDeInterface.Botao("Trocar", com, "Trocar", () => Fazer(() => guilda.Pedir(AcaoDaGuilda.TrocarCodigo), "Código trocado: o antigo não vale mais."), EstiloDeTexto.Corpo);
             Posicionar(trocarCodigo, 1018, 72, 110, 46);
 
-            chefe = Rotulo(com, "", 52, 136, 26);
-            tempo = Rotulo(com, "", 700, 138, 22, KitDeInterface.TextoClaro);
-            barra = KitDeInterface.NovaBarra("Vida do chefe", com, KitDeInterface.Vermelho);
+            chefe = Rotulo(com, "", 52, 136, EstiloDeTexto.Subtitulo);
+            tempo = Rotulo(com, "", 700, 138, EstiloDeTexto.Corpo.Com(negrito: true));
+            barra = KitDeInterface.NovaBarra("Vida do chefe", com, TemaVisual.Negativo);
             KitDeInterface.Ancorar(barra.Rect, new Vector2(0, 1), new Vector2(52, -178), new Vector2(1076, 34));
-            vida = KitDeInterface.Texto("Vida", barra.Rect, 20, Color.white, TextAnchor.MiddleCenter, true);
+            vida = KitDeInterface.Texto("Vida", barra.Rect, EstiloDeTexto.Corpo.Com(TemaVisual.Branco, true), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)vida.transform);
 
-            lutar = KitDeInterface.Botao("Lutar", com, "Lutar", Lutar, 26);
+            lutar = KitDeInterface.Botao("Lutar", com, "Lutar", Lutar, EstiloDeTexto.Subtitulo);
             Posicionar(lutar, 52, 228, 520, 66);
             rotuloDeLutar = lutar.GetComponentInChildren<Text>();
-            coletar = KitDeInterface.Botao("Coletar", com, "Coletar", Coletar, 26);
+            coletar = KitDeInterface.Botao("Coletar", com, "Coletar", Coletar, EstiloDeTexto.Subtitulo);
             Posicionar(coletar, 608, 228, 520, 66);
             rotuloDeColetar = coletar.GetComponentInChildren<Text>();
 
@@ -96,19 +96,19 @@ namespace ALotOfDamage.UI
             fundos = new Image[n]; nomes = new Text[n]; pontos = new Text[n]; expulsar = new Button[n];
             for (int i = 0; i < n; i++) MontarMembro(com, i, 52 + i / porColuna * 548, 316 + i % porColuna * 44);
 
-            var sair = KitDeInterface.Botao("Sair", com, "Sair da guilda", Sair, 20);
+            var sair = KitDeInterface.Botao("Sair", com, "Sair da guilda", Sair, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)sair.transform, new Vector2(1, 0), new Vector2(-52, 40), new Vector2(300, 50));
             rotuloDeSair = sair.GetComponentInChildren<Text>();
 
-            aviso = KitDeInterface.Texto("Aviso", painel, 22, KitDeInterface.Dourado, TextAnchor.MiddleLeft);
+            aviso = KitDeInterface.Texto("Aviso", painel, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro), TextAnchor.MiddleLeft);
             KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0, 0), new Vector2(52, 44), new Vector2(760, 40));
             semGuilda.SetActive(false);
             comGuilda.SetActive(false);
         }
 
-        static Text Rotulo(RectTransform pai, string texto, float x, float y, int tamanho, Color? cor = null)
+        static Text Rotulo(RectTransform pai, string texto, float x, float y, EstiloDeTexto estilo)
         {
-            var t = Texto(pai, x, y, tamanho, cor ?? KitDeInterface.Dourado, 560, true);
+            var t = Texto(pai, x, y, estilo);
             t.text = texto;
             return t;
         }
@@ -129,11 +129,11 @@ namespace ALotOfDamage.UI
             fundos[i].raycastTarget = false;
             var linha = (RectTransform)fundos[i].transform;
             KitDeInterface.Ancorar(linha, new Vector2(0, 1), new Vector2(x, -y), new Vector2(528, 40));
-            nomes[i] = Texto(linha, 12, 4, 21, KitDeInterface.TextoClaro, 290);
+            nomes[i] = Texto(linha, 12, 4, EstiloDeTexto.Corpo, 290);
             nomes[i].supportRichText = false;   // o nome é escrito por outra pessoa
-            pontos[i] = KitDeInterface.Texto("Pontos", linha, 21, KitDeInterface.Dourado, TextAnchor.MiddleRight, true);
+            pontos[i] = KitDeInterface.Texto("Pontos", linha, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), TextAnchor.MiddleRight);
             KitDeInterface.Ancorar((RectTransform)pontos[i].transform, new Vector2(1, 0.5f), new Vector2(-56, 0), new Vector2(200, 34));
-            expulsar[i] = KitDeInterface.Botao("Expulsar", linha, "x", () => Expulsar(i), 18);
+            expulsar[i] = KitDeInterface.Botao("Expulsar", linha, "X", () => Expulsar(i), EstiloDeTexto.Legenda);
             KitDeInterface.Ancorar((RectTransform)expulsar[i].transform, new Vector2(1, 0.5f), new Vector2(-6, 0), new Vector2(40, 34));
         }
 
@@ -218,11 +218,11 @@ namespace ALotOfDamage.UI
             vida.text = v.ChefeDerrotado ? "" : $"{FormatadorDeNumeros.Formatar(resta)} / {FormatadorDeNumeros.Formatar(v.VidaDaFase)}";
             lutar.interactable = v.LutasRestantes > 0 && !v.ChefeDerrotado;
             rotuloDeLutar.text = v.ChefeDerrotado ? "Até a próxima semana" : v.LutasRestantes > 0 ? $"Lutar ({v.LutasRestantes} hoje)" : "Sem lutas hoje";
-            rotuloDeLutar.color = lutar.interactable ? KitDeInterface.Dourado : KitDeInterface.DouradoEscuro;
+            rotuloDeLutar.color = lutar.interactable ? TemaVisual.Ouro : TemaVisual.OuroEscuro;
             coletar.interactable = v.FasesAColetar > 0;
             rotuloDeColetar.text = v.FasesAColetar > 0 ? $"Coletar {v.FasesAColetar * p.CristaisPorFase} cristais e {v.FasesAColetar * p.FragmentosPorFase} fragmentos" : "Nada para coletar";
             rotuloDeColetar.fontSize = 22;
-            rotuloDeColetar.color = coletar.interactable ? KitDeInterface.Verde : KitDeInterface.DouradoEscuro;
+            rotuloDeColetar.color = coletar.interactable ? TemaVisual.Positivo : TemaVisual.OuroEscuro;
             rotuloDeSair.text = "Sair da guilda";
 
             for (int i = 0; i < fundos.Length; i++)
@@ -232,7 +232,7 @@ namespace ALotOfDamage.UI
                 if (!ha) continue;
                 var m = v.Membros[i];
                 bool eu = m.JogadorId == conta.JogadorId;
-                fundos[i].color = eu ? new Color(1f, 0.8f, 0.3f, 0.18f) : new Color(0, 0, 0, i % 2 == 0 ? 0.28f : 0.14f);
+                fundos[i].color = TemaVisual.FundoDaLinha(i, eu);
                 nomes[i].text = (string.IsNullOrEmpty(m.Nome) ? "Sem nome" : m.Nome) + (m.Lider ? " (líder)" : "");
                 pontos[i].text = m.Lutas > 0 ? FormatadorDeNumeros.Formatar(m.Pontos) : "não lutou";
                 expulsar[i].gameObject.SetActive(v.SouLider && !eu);

@@ -21,7 +21,7 @@ namespace ALotOfDamage.UI
             KitDeInterface.Ancorar((RectTransform)img.transform, new Vector2(0.5f, altura), Vector2.zero, new Vector2(760, AlturaMinima));
             var f = img.gameObject.AddComponent<Faixa>();
             f.fundo = img;
-            f.texto = KitDeInterface.Texto("Texto", img.transform, 34, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            f.texto = KitDeInterface.Texto("Texto", img.transform, EstiloDeTexto.Titulo.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter);
             f.texto.horizontalOverflow = HorizontalWrapMode.Wrap;
             KitDeInterface.Esticar((RectTransform)f.texto.transform);
             img.gameObject.SetActive(false);

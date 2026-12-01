@@ -52,9 +52,9 @@ namespace ALotOfDamage.World
             return rt;
         }
 
-        static Text Rotulo(Transform pai, string texto, int tamanho, Vector2 ancora, Vector2 posicao, Vector2 medida)
+        static Text Rotulo(Transform pai, string texto, EstiloDeTexto estilo, Vector2 ancora, Vector2 posicao, Vector2 medida)
         {
-            var t = KitDeInterface.Texto("Rótulo", pai, tamanho, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
+            var t = KitDeInterface.Texto("Rótulo", pai, estilo.Com(negrito: true), TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)t.transform, ancora, posicao, medida);
             t.text = texto;
             t.raycastTarget = false;
@@ -95,9 +95,9 @@ namespace ALotOfDamage.World
             seta = Seta(quadro);
 
             norte = Marcador("Norte", quadro, Color.clear, Vector2.zero);
-            letraDoNorte = Rotulo(norte, "N", 22, new Vector2(0.5f, 0.5f), new Vector2(0, Lado / 2 - 18), new Vector2(30, 28));
+            letraDoNorte = Rotulo(norte, "N", EstiloDeTexto.Corpo, new Vector2(0.5f, 0.5f), new Vector2(0, Lado / 2 - 18), new Vector2(30, 28));
 
-            coordenada = Rotulo(canvas, "", 22, new Vector2(1, 1), new Vector2(-20, -24 - Lado), new Vector2(Lado, 30));
+            coordenada = Rotulo(canvas, "", EstiloDeTexto.Corpo, new Vector2(1, 1), new Vector2(-20, -24 - Lado), new Vector2(Lado, 30));
         }
 
         void MontarGrande(Transform canvas, Texture2D mapaDoMundo)
@@ -124,8 +124,8 @@ namespace ALotOfDamage.World
                 Marcador("Grade", area, linhaFina, new Vector2(LadoDoMundo, 2)).anchoredPosition = new Vector2(0, i * casa - LadoDoMundo / 2);
                 if (i == n) break;
                 float meio = (i + 0.5f) * casa;
-                Rotulo(area, ((char)('A' + i)).ToString(), 22, new Vector2(0, 1), new Vector2(meio - 20, 30), new Vector2(40, 28));
-                Rotulo(area, (i + 1).ToString(), 22, new Vector2(0, 1), new Vector2(-42, 14 - meio), new Vector2(40, 28));
+                Rotulo(area, ((char)('A' + i)).ToString(), EstiloDeTexto.Corpo, new Vector2(0, 1), new Vector2(meio - 20, 30), new Vector2(40, 28));
+                Rotulo(area, (i + 1).ToString(), EstiloDeTexto.Corpo, new Vector2(0, 1), new Vector2(-42, 14 - meio), new Vector2(40, 28));
             }
             MontarEtiquetas(casa);
 
@@ -134,11 +134,11 @@ namespace ALotOfDamage.World
             setaNoMundo = Seta(marca);
             setaNoMundo.anchorMin = setaNoMundo.anchorMax = Vector2.zero;
 
-            Rotulo(mundo, "CAMPOS VERDES   [M]", 28, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(LadoDoMundo, 34));
-            legenda = Rotulo(mundo, "", 22, new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(LadoDoMundo, 34));
-            var mais = KitDeInterface.Botao("Aproximar", mundo, "+", () => Zoom(1), 30);
+            Rotulo(mundo, "CAMPOS VERDES   [M]", EstiloDeTexto.Subtitulo, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(LadoDoMundo, 34));
+            legenda = Rotulo(mundo, "", EstiloDeTexto.Corpo, new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(LadoDoMundo, 34));
+            var mais = KitDeInterface.Botao("Aproximar", mundo, "+", () => Zoom(1), EstiloDeTexto.Subtitulo);
             KitDeInterface.Ancorar((RectTransform)mais.transform, new Vector2(1, 0), new Vector2(-70, 8), new Vector2(44, 44));
-            var menos = KitDeInterface.Botao("Afastar", mundo, "−", () => Zoom(-1), 30);
+            var menos = KitDeInterface.Botao("Afastar", mundo, "−", () => Zoom(-1), EstiloDeTexto.Subtitulo);
             KitDeInterface.Ancorar((RectTransform)menos.transform, new Vector2(1, 0), new Vector2(-18, 8), new Vector2(44, 44));
             mundo.gameObject.SetActive(false);
         }
@@ -172,7 +172,7 @@ namespace ALotOfDamage.World
             foreach (var tipo in MapaDosCamposVerdes.Etiquetas())
             {
                 var t = tipo;
-                var botao = KitDeInterface.Botao("Etiqueta " + tipo, linha, MapaDosCamposVerdes.NomeDoTipo(tipo), () => Etiquetar(t), 18);
+                var botao = KitDeInterface.Botao("Etiqueta " + tipo, linha, MapaDosCamposVerdes.NomeDoTipo(tipo), () => Etiquetar(t), EstiloDeTexto.Legenda);
                 botoesDasEtiquetas[tipo] = botao.GetComponent<Image>();
             }
         }
@@ -184,7 +184,7 @@ namespace ALotOfDamage.World
             foreach (var par in destaques)
                 foreach (var d in par.Value) d.SetActive(novo == par.Key);
             foreach (var par in botoesDasEtiquetas)
-                par.Value.color = novo == par.Key ? KitDeInterface.Dourado : Color.white;
+                par.Value.color = novo == par.Key ? TemaVisual.Ouro : Color.white;
         }
 
         void Zoom(int passos) => zoom = Mathf.Clamp(zoom * Mathf.Pow(1.5f, passos), 1, ZoomMaximo);

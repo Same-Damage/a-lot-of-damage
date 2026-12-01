@@ -29,7 +29,7 @@ namespace ALotOfDamage.UI
             var n = raiz.gameObject.AddComponent<NumerosFlutuantes>();
             for (int i = 0; i < Capacidade; i++)
             {
-                var t = KitDeInterface.Texto("Numero", raiz, 40, Color.white, TextAnchor.MiddleCenter, true);
+                var t = KitDeInterface.Texto("Numero", raiz, EstiloDeTexto.Dano, TextAnchor.MiddleCenter);
                 var rt = (RectTransform)t.transform;
                 KitDeInterface.Ancorar(rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500, 90));
                 t.gameObject.SetActive(false);

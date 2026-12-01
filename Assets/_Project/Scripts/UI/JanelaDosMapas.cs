@@ -35,7 +35,7 @@ namespace ALotOfDamage.UI
         protected override void MontarLinha(int i, RectTransform linha)
         {
             int indice = i;
-            nomes[i] = Texto(linha, 24, 18, 22, KitDeInterface.Dourado, 560, true);
+            nomes[i] = Texto(linha, 24, 18, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), 560);
             Botao(linha, "Ir", 30, 140, () => Ir(indice));
         }
 

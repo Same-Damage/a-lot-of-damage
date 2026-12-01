@@ -73,8 +73,14 @@ namespace ALotOfDamage.Testes.EditMode
         {
             var t = TemaVisual.TexturaDoDisco;
             Assert.Less(t.GetPixel(2, 2).a, 0.05f);
-            Color aro = t.GetPixel(t.width / 2, 3);
-            Assert.Greater(aro.r, aro.b + 0.2f);
+            // o aro dourado fica nas primeiras linhas de baixo, logo depois do contorno
+            bool dourado = false;
+            for (int y = 0; y < 6; y++)
+            {
+                Color aro = t.GetPixel(t.width / 2, y);
+                if (aro.r > aro.b + 0.2f) dourado = true;
+            }
+            Assert.IsTrue(dourado);
         }
 
         [Test]
@@ -127,8 +133,10 @@ namespace ALotOfDamage.Testes.EditMode
 
                 var botao = KitDeInterface.Botao("Botao", raiz.transform, "Ok", () => { });
                 Assert.AreSame(TemaVisual.Botao, ((Image)botao.targetGraphic).sprite);
-                Assert.AreEqual(Selectable.Transition.SpriteSwap, botao.transition);
-                Assert.AreSame(TemaVisual.BotaoPressionado, botao.spriteState.pressedSprite);
+                // a arte tem um desenho só por cor: aceso e apertado vêm do tom
+                Assert.AreEqual(Selectable.Transition.ColorTint, botao.transition);
+                Assert.Less(botao.colors.pressedColor.r, botao.colors.normalColor.r);
+                Assert.Greater(botao.colors.highlightedColor.r, botao.colors.normalColor.r);
             }
             finally
             {

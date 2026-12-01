@@ -157,7 +157,7 @@ namespace ALotOfDamage.UI
             double ouro = RegrasDaForja.CustoEmOuro(t, item.Nivel);
             int custoMaterial = RegrasDaForja.CustoEmMaterial(t, item.Nivel);
             d.Atual("Efeito Atual", $"{RegrasDosItens.Nome(item.Raridade)} +{item.Nivel}: ×{FormatadorDeNumeros.Formatar(agora)} no {Alvo(t)}");
-            d.Proximo("Efeito Próximo", $"+{item.Nivel + 1}: ×{FormatadorDeNumeros.Formatar(depois)}  <color=#73ff80>► {RegrasDePoder.TextoDoGanho(agora, depois)}</color>");
+            d.Proximo("Efeito Próximo", $"+{item.Nivel + 1}: ×{FormatadorDeNumeros.Formatar(depois)}  <color={TemaVisual.HexPositivo}>► {RegrasDePoder.TextoDoGanho(agora, depois)}</color>");
             d.Custo($"{FormatadorDeNumeros.Formatar(ouro)} Ouro + {custoMaterial} {material}");
             d.Acao("REFINAR", ouro <= p.Ouro && custoMaterial <= p.Material(t.MaterialId));
         }

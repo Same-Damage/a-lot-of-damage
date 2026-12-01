@@ -58,23 +58,23 @@ namespace ALotOfDamage.UI
             // canto: Poder e ouro, ao lado do botão do herói
             var canto = KitDeInterface.Placa("Poder", raiz);
             KitDeInterface.Ancorar(canto, new Vector2(0, 1), new Vector2(116, -24), new Vector2(250, 84));
-            Linha(canto, 7, 15, KitDeInterface.DouradoClaro, "PODER");
-            poder = Linha(canto, 17, 32, KitDeInterface.Dourado);
-            ganho = KitDeInterface.Texto("Ganho", raiz, 26, KitDeInterface.Verde, TextAnchor.MiddleLeft, true);
+            Linha(canto, 7, EstiloDeTexto.Selo.Com(TemaVisual.Ouro), "PODER");
+            poder = Linha(canto, 24, EstiloDeTexto.Subtitulo);
+            ganho = KitDeInterface.Texto("Ganho", raiz, EstiloDeTexto.Subtitulo.Com(TemaVisual.Positivo), TextAnchor.MiddleLeft);
             KitDeInterface.Ancorar((RectTransform)ganho.transform, new Vector2(0, 1), new Vector2(380, -30), new Vector2(220, 36));
             var moeda = KitDeInterface.Icone("Moeda", canto, IconeDoHud.Ouro);
             KitDeInterface.Ancorar((RectTransform)moeda.transform, new Vector2(0, 1), new Vector2(18, -60), new Vector2(18, 18));
-            ouro = Linha(canto, 56, 19, KitDeInterface.TextoClaro);
+            ouro = Linha(canto, 60, EstiloDeTexto.Legenda);
             ((RectTransform)ouro.transform).anchoredPosition += new Vector2(26, 0);
 
             // alto: região, estágio e o quanto falta
             var topo = KitDeInterface.Placa("Estagio", raiz);
             KitDeInterface.Ancorar(topo, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(400, 62));
-            estagio = KitDeInterface.Texto("Estagio", topo, 21, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, true);
+            estagio = KitDeInterface.Texto("Estagio", topo, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleLeft);
             KitDeInterface.Ancorar((RectTransform)estagio.transform, new Vector2(0, 1), new Vector2(22, -8), new Vector2(290, 28));
-            progressoDoEstagio = KitDeInterface.Texto("Vitorias", topo, 19, KitDeInterface.TextoClaro, TextAnchor.MiddleRight, true);
+            progressoDoEstagio = KitDeInterface.Texto("Vitorias", topo, EstiloDeTexto.Legenda.Com(negrito: true), TextAnchor.MiddleRight);
             KitDeInterface.Ancorar((RectTransform)progressoDoEstagio.transform, new Vector2(1, 1), new Vector2(-22, -8), new Vector2(110, 28));
-            barraDoEstagio = KitDeInterface.NovaBarra("Estagio", topo, KitDeInterface.Dourado);
+            barraDoEstagio = KitDeInterface.NovaBarra("Estagio", topo, TemaVisual.Ouro);
             KitDeInterface.Ancorar(barraDoEstagio.Rect, new Vector2(0.5f, 0), new Vector2(0, 9), new Vector2(356, 14));
 
             // pendências: uma linha que abre a lista
@@ -84,17 +84,17 @@ namespace ALotOfDamage.UI
             var botao = chip.gameObject.AddComponent<Button>();
             botao.navigation = new Navigation { mode = Navigation.Mode.None };
             botao.onClick.AddListener(() => { listaAberta = !listaAberta; MostrarPendencias(); });
-            var ponto = KitDeInterface.Painel("Ponto", chip, KitDeInterface.Vermelho, false);
+            var ponto = KitDeInterface.Painel("Ponto", chip, TemaVisual.Negativo, false);
             ponto.sprite = TemaVisual.Circulo;
             ponto.raycastTarget = false;
             KitDeInterface.Ancorar((RectTransform)ponto.transform, new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(12, 12));
-            resumo = KitDeInterface.Texto("Resumo", chip, 18, KitDeInterface.TextoClaro);
+            resumo = KitDeInterface.Texto("Resumo", chip, EstiloDeTexto.Legenda);
             KitDeInterface.Ancorar((RectTransform)resumo.transform, new Vector2(0, 0.5f), new Vector2(38, 0), new Vector2(280, 30));
 
             painelDePendencias = KitDeInterface.Placa("Lista", raiz);
             for (int i = 0; i < MaximoDePendencias; i++)
             {
-                pendencias[i] = KitDeInterface.Texto("Pendencia", painelDePendencias, 18, KitDeInterface.TextoClaro);
+                pendencias[i] = KitDeInterface.Texto("Pendencia", painelDePendencias, EstiloDeTexto.Legenda);
                 KitDeInterface.Ancorar((RectTransform)pendencias[i].transform, new Vector2(0, 1), new Vector2(18, -10 - i * 32), new Vector2(300, 30));
             }
 
@@ -102,10 +102,10 @@ namespace ALotOfDamage.UI
             Consultar();
         }
 
-        static Text Linha(RectTransform painel, float y, int tamanho, Color cor, string texto = "")
+        static Text Linha(RectTransform painel, float y, EstiloDeTexto estilo, string texto = "")
         {
-            var t = KitDeInterface.Texto("Linha", painel, tamanho, cor, TextAnchor.MiddleLeft, true);
-            KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0, 1), new Vector2(18, -y), new Vector2(214, tamanho + 8));
+            var t = KitDeInterface.Texto("Linha", painel, estilo.Com(negrito: true));
+            KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0, 1), new Vector2(18, -y), new Vector2(214, estilo.Altura));
             t.text = texto;
             return t;
         }
@@ -133,13 +133,13 @@ namespace ALotOfDamage.UI
             {
                 barraDoEstagio.Definir(1);
                 progressoDoEstagio.text = "CHEFE!";
-                progressoDoEstagio.color = KitDeInterface.Vermelho;
+                progressoDoEstagio.color = TemaVisual.Negativo;
             }
             else
             {
                 barraDoEstagio.Definir((float)c.VitoriasNoEstagio / c.VitoriasParaAvancar);
                 progressoDoEstagio.text = $"{c.VitoriasNoEstagio}/{c.VitoriasParaAvancar}";
-                progressoDoEstagio.color = KitDeInterface.TextoClaro;
+                progressoDoEstagio.color = TemaVisual.Texto;
             }
 
             listarPendencias.Executar(listaDePendencias);
@@ -167,7 +167,7 @@ namespace ALotOfDamage.UI
                 pendencias[i].gameObject.SetActive(tem);
                 if (!tem) continue;
                 if (pendencias[i].text != listaDePendencias[i].Texto) pendencias[i].text = listaDePendencias[i].Texto;
-                pendencias[i].color = listaDePendencias[i].Tipo == TipoDePendencia.Chefe ? KitDeInterface.Vermelho : KitDeInterface.TextoClaro;
+                pendencias[i].color = listaDePendencias[i].Tipo == TipoDePendencia.Chefe ? TemaVisual.Negativo : TemaVisual.Texto;
             }
         }
 
@@ -204,7 +204,7 @@ namespace ALotOfDamage.UI
             ganho.gameObject.SetActive(t < 1);
             if (t < 1)
             {
-                var cor = KitDeInterface.Verde;
+                var cor = TemaVisual.Positivo;
                 cor.a = 1 - t;
                 ganho.color = cor;
                 ((RectTransform)ganho.transform).anchoredPosition = new Vector2(380, -30 + t * 24);

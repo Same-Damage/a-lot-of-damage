@@ -66,7 +66,7 @@ namespace ALotOfDamage.World
         void Start()
         {
             canvas = KitDeInterface.Canvas();
-            var titulo = KitDeInterface.Texto("Título", canvas, 80, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            var titulo = KitDeInterface.Texto("Título", canvas, EstiloDeTexto.TituloDeTela, TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)titulo.transform, new Vector2(0.5f, 1), new Vector2(0, -90), new Vector2(1200, 110));
             titulo.text = "A Lot of Damage";
             MontarEntrada();
@@ -81,7 +81,7 @@ namespace ALotOfDamage.World
         void MontarEntrada()
         {
             telaDeEntrada = Tela("Entrar", new Vector2(620, 520));
-            Rotulo(telaDeEntrada, "Entre na sua conta ou crie uma", new Vector2(0, -40), 24);
+            Rotulo(telaDeEntrada, "Entre na sua conta ou crie uma", new Vector2(0, -40), EstiloDeTexto.Numero);
             usuario = KitDeInterface.Campo("Usuário", telaDeEntrada, "usuário", false, 20);
             KitDeInterface.Ancorar((RectTransform)usuario.transform, new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(460, 56));
             senha = KitDeInterface.Campo("Senha", telaDeEntrada, "senha", true, 30);
@@ -91,8 +91,8 @@ namespace ALotOfDamage.World
             Botao(telaDeEntrada, "Ver a abertura", new Vector2(0, -330), new Vector2(260, 50), VerIntro);
             offline = Botao(telaDeEntrada, "Jogar offline (teste)", new Vector2(0, -395), new Vector2(320, 50), MostrarPersonagens);
             offline.gameObject.SetActive(false);
-            aviso = Rotulo(telaDeEntrada, "", new Vector2(0, -460), 20);
-            aviso.color = KitDeInterface.DouradoClaro;
+            aviso = Rotulo(telaDeEntrada, "", new Vector2(0, -460), EstiloDeTexto.Corpo);
+            aviso.color = TemaVisual.Ouro;
             ((RectTransform)aviso.transform).sizeDelta = new Vector2(580, 40);
         }
 
@@ -157,11 +157,11 @@ namespace ALotOfDamage.World
         void MontarPersonagens()
         {
             telaDePersonagens = Tela("Personagens", new Vector2(900, 640));
-            Rotulo(telaDePersonagens, "Seus personagens", new Vector2(0, -40), 28);
+            Rotulo(telaDePersonagens, "Seus personagens", new Vector2(0, -40), EstiloDeTexto.Subtitulo);
             for (int i = 0; i < linhas.Length; i++)
             {
                 float y = -100 - i * 72;
-                linhas[i] = Rotulo(telaDePersonagens, "", new Vector2(-170, y), 22);
+                linhas[i] = Rotulo(telaDePersonagens, "", new Vector2(-170, y), EstiloDeTexto.Corpo);
                 ((RectTransform)linhas[i].transform).sizeDelta = new Vector2(520, 60);
                 linhas[i].alignment = TextAnchor.MiddleLeft;
                 int k = i;
@@ -179,7 +179,7 @@ namespace ALotOfDamage.World
             {
                 bool tem = i < personagens.Count;
                 linhas[i].text = tem ? $"{personagens[i].Nome}   ·   {personagens[i].Classe}   ·   estágio {personagens[i].Estagio}" : "— vaga livre —";
-                linhas[i].color = tem ? KitDeInterface.TextoClaro : KitDeInterface.DouradoEscuro;
+                linhas[i].color = tem ? TemaVisual.Texto : TemaVisual.OuroEscuro;
                 jogar[i].gameObject.SetActive(tem);
                 apagar[i].gameObject.SetActive(tem);
                 apagar[i].GetComponentInChildren<Text>().text = "Excluir";
@@ -217,7 +217,7 @@ namespace ALotOfDamage.World
         void MontarCriacao()
         {
             telaDeCriacao = Tela("Novo personagem", new Vector2(1380, 820));
-            Rotulo(telaDeCriacao, "Novo personagem", new Vector2(0, -36), 28);
+            Rotulo(telaDeCriacao, "Novo personagem", new Vector2(0, -36), EstiloDeTexto.Subtitulo);
 
             // prévia à esquerda
             texturaDaPrevia = new RenderTexture(384, 512, 16) { filterMode = FilterMode.Point };
@@ -231,17 +231,17 @@ namespace ALotOfDamage.World
             KitDeInterface.Ancorar((RectTransform)nome.transform, new Vector2(0, 1), new Vector2(760, -100), new Vector2(560, 54));
             nome.onValueChanged.AddListener(_ => AtualizarPrevia());
 
-            Rotulo(telaDeCriacao, "Classe", new Vector2(-190, -160), 22);
+            Rotulo(telaDeCriacao, "Classe", new Vector2(-190, -160), EstiloDeTexto.Corpo);
             for (int i = 0; i < RegrasDaConta.ClassesJogaveis.Length; i++)
             {
                 string id = RegrasDaConta.ClassesJogaveis[i];
                 var b = Botao(telaDeCriacao, catalogo.Classe(id)?.Nome ?? id, new Vector2(-40 + i * 150, -200), new Vector2(140, 48), () => { classe = id; AtualizarPrevia(); });
                 botoesDeClasse[id] = b.GetComponent<Image>();
             }
-            descricaoDaClasse = Rotulo(telaDeCriacao, "", new Vector2(260, -250), 19);
+            descricaoDaClasse = Rotulo(telaDeCriacao, "", new Vector2(260, -250), EstiloDeTexto.Legenda);
             ((RectTransform)descricaoDaClasse.transform).sizeDelta = new Vector2(760, 40);
 
-            Rotulo(telaDeCriacao, "Penteado", new Vector2(-190, -300), 22);
+            Rotulo(telaDeCriacao, "Penteado", new Vector2(-190, -300), EstiloDeTexto.Corpo);
             var penteados = new[] { (Penteado.Curto, "Curto"), (Penteado.Longo, "Longo"), (Penteado.Capuz, "Capuz"), (Penteado.Chapeu, "Chapéu") };
             for (int i = 0; i < penteados.Length; i++)
             {
@@ -252,14 +252,14 @@ namespace ALotOfDamage.World
             Cores("Pele", RegrasDaConta.CoresDePele, -420, i => escolha.Pele = i, () => escolha.Pele);
             Cores("Cabelo", RegrasDaConta.CoresDeCabelo, -500, i => escolha.Cabelo = i, () => escolha.Cabelo);
             Cores("Roupa", RegrasDaConta.CoresDeRoupa, -580, i => escolha.Roupa = i, () => escolha.Roupa);
-            Rotulo(telaDeCriacao, "Roupa longa", new Vector2(-190, -650), 22);
+            Rotulo(telaDeCriacao, "Roupa longa", new Vector2(-190, -650), EstiloDeTexto.Corpo);
             var calca = Botao(telaDeCriacao, "Calça e botas", new Vector2(-10, -650), new Vector2(200, 46), () => { escolha.Tunica = false; AtualizarPrevia(); });
             var tunica = Botao(telaDeCriacao, "Túnica", new Vector2(200, -650), new Vector2(200, 46), () => { escolha.Tunica = true; AtualizarPrevia(); });
             marcaveis.Add((calca.GetComponent<Image>(), () => !escolha.Tunica));
             marcaveis.Add((tunica.GetComponent<Image>(), () => escolha.Tunica));
 
-            avisoDaCriacao = Rotulo(telaDeCriacao, "", new Vector2(260, -710), 20);
-            avisoDaCriacao.color = KitDeInterface.DouradoClaro;
+            avisoDaCriacao = Rotulo(telaDeCriacao, "", new Vector2(260, -710), EstiloDeTexto.Corpo);
+            avisoDaCriacao.color = TemaVisual.Ouro;
             ((RectTransform)avisoDaCriacao.transform).sizeDelta = new Vector2(760, 40);
             Botao(telaDeCriacao, "Criar", new Vector2(360, -770), new Vector2(220, 56), CriarOPersonagem);
             Botao(telaDeCriacao, "Voltar", new Vector2(120, -770), new Vector2(200, 56), MostrarPersonagens);
@@ -267,7 +267,7 @@ namespace ALotOfDamage.World
 
         void Cores(string rotulo, string[] cores, float y, Action<int> escolher, Func<int> atual)
         {
-            Rotulo(telaDeCriacao, rotulo, new Vector2(-190, y), 22);
+            Rotulo(telaDeCriacao, rotulo, new Vector2(-190, y), EstiloDeTexto.Corpo);
             for (int i = 0; i < cores.Length; i++)
             {
                 int k = i;
@@ -303,7 +303,7 @@ namespace ALotOfDamage.World
 
         void AtualizarPrevia()
         {
-            foreach (var kv in botoesDeClasse) kv.Value.color = kv.Key == classe ? KitDeInterface.Dourado : Color.white;
+            foreach (var kv in botoesDeClasse) kv.Value.color = kv.Key == classe ? TemaVisual.Ouro : Color.white;
             foreach (var (img, marcado) in marcaveis) img.transform.localScale = marcado() ? Vector3.one * 1.15f : Vector3.one;
             var c = catalogo.Classe(classe);
             descricaoDaClasse.text = c == null ? "" : $"Passiva: {c.NomeDaPassiva}   ·   Ultimate: {c.NomeDaUltimate}";
@@ -337,17 +337,17 @@ namespace ALotOfDamage.World
             if (cameraDaPrevia) cameraDaPrevia.enabled = tela == telaDeCriacao;
         }
 
-        static Text Rotulo(RectTransform pai, string texto, Vector2 posicao, int tamanho)
+        static Text Rotulo(RectTransform pai, string texto, Vector2 posicao, EstiloDeTexto estilo)
         {
-            var t = KitDeInterface.Texto(texto, pai, tamanho, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
-            KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0.5f, 1), posicao, new Vector2(tamanho >= 24 ? 700 : 220, 40));
+            var t = KitDeInterface.Texto(texto, pai, estilo.Com(TemaVisual.Texto, true), TextAnchor.MiddleCenter);
+            KitDeInterface.Ancorar((RectTransform)t.transform, new Vector2(0.5f, 1), posicao, new Vector2(estilo.Tamanho >= 24 ? 700 : 220, 40));
             t.text = texto;
             return t;
         }
 
         static Button Botao(RectTransform pai, string rotulo, Vector2 posicao, Vector2 tamanho, Action acao)
         {
-            var b = KitDeInterface.Botao(rotulo, pai, rotulo, acao, 20);
+            var b = KitDeInterface.Botao(rotulo, pai, rotulo, acao, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)b.transform, new Vector2(0.5f, 1), posicao, tamanho);
             return b;
         }

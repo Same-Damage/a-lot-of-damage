@@ -102,7 +102,7 @@ namespace ALotOfDamage.UI
             int niveis = RegrasDeUpgrade.NiveisDaCompra(u, nivel, p.Ouro, Quantidade(i));
             double proximo = RegrasDeUpgrade.Valor(u, nivel + niveis);
             double custo = RegrasDeUpgrade.CustoDeVarios(u, nivel, niveis);
-            d.Proximo("Efeito Próximo", $"{u.Descricao}: {TextoDoValor(u, proximo)}  <color=#73ff80>► {RegrasDePoder.TextoDoGanho(atual, proximo)}</color>");
+            d.Proximo("Efeito Próximo", $"{u.Descricao}: {TextoDoValor(u, proximo)}  <color={TemaVisual.HexPositivo}>► {RegrasDePoder.TextoDoGanho(atual, proximo)}</color>");
             d.Custo($"{FormatadorDeNumeros.Formatar(custo)} Ouro");
             d.Acao("MELHORAR", custo <= p.Ouro);
         }

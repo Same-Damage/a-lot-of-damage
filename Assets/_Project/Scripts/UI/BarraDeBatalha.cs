@@ -69,7 +69,7 @@ namespace ALotOfDamage.UI
             b.transition = Selectable.Transition.None;
             b.navigation = new Navigation { mode = Navigation.Mode.None };
             b.onClick.AddListener(() => alternarAuto());
-            rotuloDoAuto = KitDeInterface.Texto("Rotulo", auto.rectTransform, 24, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
+            rotuloDoAuto = KitDeInterface.Texto("Rotulo", auto.rectTransform, EstiloDeTexto.Numero, TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)rotuloDoAuto.transform);
             rotuloDoAuto.text = "Auto";
         }
@@ -150,7 +150,7 @@ namespace ALotOfDamage.UI
         public void Auto(bool ligado)
         {
             auto.sprite = ligado ? botaoAceso : botao;
-            rotuloDoAuto.color = ligado ? KitDeInterface.Dourado : KitDeInterface.TextoClaro;
+            rotuloDoAuto.color = ligado ? TemaVisual.Ouro : TemaVisual.Texto;
         }
 
         // Líquido do orbe: o vidro vazio por trás e o cheio por cima, que baixa de cima para baixo
@@ -177,7 +177,7 @@ namespace ALotOfDamage.UI
             // o número fica na plaqueta do pedestal, por cima da moldura
             public void Numero(RectTransform pai)
             {
-                numero = KitDeInterface.Texto("Numero", pai, 20, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter, true);
+                numero = KitDeInterface.Texto("Numero", pai, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleCenter);
                 Colocar((RectTransform)numero.transform, x, DesenhosDaInterface.PlaquetaY, new Vector2(38, 8));
             }
 
@@ -225,7 +225,7 @@ namespace ALotOfDamage.UI
                 }
 
                 sombra = Imagem("Recarga", rt, Branco);
-                sombra.color = new Color(0, 0, 0, 0.72f);
+                sombra.color = TemaVisual.Cor(PaletaDoJogo.Breu, 0.72f);
                 sombra.type = Image.Type.Filled;
                 sombra.fillMethod = Image.FillMethod.Radial360;
                 sombra.fillOrigin = (int)Image.Origin360.Top;
@@ -233,12 +233,12 @@ namespace ALotOfDamage.UI
                 sombra.fillAmount = 0;
                 KitDeInterface.Esticar(sombra.rectTransform);
 
-                var rotulo = KitDeInterface.Texto("Tecla", rt, 18, KitDeInterface.DouradoClaro, TextAnchor.LowerRight, true);
+                var rotulo = KitDeInterface.Texto("Tecla", rt, EstiloDeTexto.Legenda.Com(TemaVisual.Ouro, true), TextAnchor.LowerRight);
                 KitDeInterface.Ancorar((RectTransform)rotulo.transform, new Vector2(1, 0), new Vector2(-3, 1), new Vector2(30, 22));
                 rotulo.text = tecla;
 
                 if (!comContador) return;
-                contador = KitDeInterface.Texto("Contador", rt, 20, Color.white, TextAnchor.MiddleCenter, true);
+                contador = KitDeInterface.Texto("Contador", rt, EstiloDeTexto.Corpo.Com(TemaVisual.Branco, true), TextAnchor.MiddleCenter);
                 KitDeInterface.Esticar((RectTransform)contador.transform);
             }
 
@@ -254,7 +254,7 @@ namespace ALotOfDamage.UI
                 if (icone && novo != estado)
                 {
                     estado = novo;
-                    icone.color = podePagar ? Color.white : new Color(0.4f, 0.4f, 0.45f);
+                    icone.color = podePagar ? Color.white : TemaVisual.Bloqueado;
                 }
                 if (!contador || segundos < 0 || segundos == segundosMostrados) return;
                 segundosMostrados = segundos;

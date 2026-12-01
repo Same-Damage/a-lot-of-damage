@@ -47,9 +47,9 @@ namespace ALotOfDamage.UI
 
         protected override void MontarConteudo(RectTransform painel)
         {
-            liga = Texto(painel, 52, 82, 30, KitDeInterface.Dourado, 560, true);
-            meus = Texto(painel, 52, 126, 22, KitDeInterface.TextoClaro, 620);
-            tempo = Texto(painel, 720, 86, 22, KitDeInterface.TextoClaro, 420);
+            liga = Texto(painel, 52, 82, EstiloDeTexto.Subtitulo, 560);
+            meus = Texto(painel, 52, 126, EstiloDeTexto.Corpo, 620);
+            tempo = Texto(painel, 720, 86, EstiloDeTexto.Corpo, 420);
 
             var l = KitDeInterface.Novo("Adversários", painel);
             KitDeInterface.Esticar(l);
@@ -59,26 +59,26 @@ namespace ALotOfDamage.UI
             for (int i = 0; i < n; i++)
             {
                 int k = i;
-                cartoes[i] = KitDeInterface.Painel($"Adversário {i}", l, new Color(0, 0, 0, 0.32f), false);
+                cartoes[i] = KitDeInterface.Painel($"Adversário {i}", l, TemaVisual.FundoDaLinha(0), false);
                 var rt = (RectTransform)cartoes[i].transform;
                 KitDeInterface.Ancorar(rt, new Vector2(0, 1), new Vector2(52 + i * 366, -190), new Vector2(344, 380));
-                nomes[i] = KitDeInterface.Texto("Nome", rt, 26, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+                nomes[i] = KitDeInterface.Texto("Nome", rt, EstiloDeTexto.Subtitulo, TextAnchor.MiddleCenter);
                 nomes[i].supportRichText = false;
                 KitDeInterface.Ancorar((RectTransform)nomes[i].transform, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(320, 36));
-                textos[i] = KitDeInterface.Texto("Dados", rt, 23, KitDeInterface.TextoClaro, TextAnchor.UpperCenter);
+                textos[i] = KitDeInterface.Texto("Dados", rt, EstiloDeTexto.Corpo, TextAnchor.UpperCenter);
                 KitDeInterface.Ancorar((RectTransform)textos[i].transform, new Vector2(0.5f, 1), new Vector2(0, -84), new Vector2(320, 180));
-                lutar[i] = KitDeInterface.Botao("Lutar", rt, "Lutar", () => Lutar(k), 26);
+                lutar[i] = KitDeInterface.Botao("Lutar", rt, "Lutar", () => Lutar(k), EstiloDeTexto.Subtitulo);
                 KitDeInterface.Ancorar((RectTransform)lutar[i].transform, new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(260, 64));
             }
             outros = KitDeInterface.Botao("Outros", l, "Outros adversários", () => Fazer(() => arena.Pedir(AcaoDaArena.OutrosAdversarios)));
             KitDeInterface.Ancorar((RectTransform)outros.transform, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(360, 56));
 
             reproducao = new ReproducaoDoDuelo(painel, GetComponent<IRetratosDoDuelo>(), id => catalogo.Follower(id));
-            duelo = KitDeInterface.Texto("Duelo", painel, 34, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            duelo = KitDeInterface.Texto("Duelo", painel, EstiloDeTexto.Titulo.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter);
             duelo.supportRichText = false;
             KitDeInterface.Ancorar((RectTransform)duelo.transform, new Vector2(0.5f, 1), new Vector2(0, -100), new Vector2(1000, 50));
 
-            aviso = KitDeInterface.Texto("Aviso", painel, 22, KitDeInterface.Dourado, TextAnchor.MiddleCenter);
+            aviso = KitDeInterface.Texto("Aviso", painel, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0.5f, 0), new Vector2(0, 48), new Vector2(1060, 40));
             lista.SetActive(false);
         }
@@ -150,7 +150,7 @@ namespace ALotOfDamage.UI
                 nomes[i].text = NomeDe(a.Nome);
                 textos[i].text = $"{catalogo.Classe(RegrasDaConta.DeTexto(a.Aparencia).classe)?.Nome ?? "Guerreiro"}\nEstágio {a.Estagio}\nPoder {FormatadorDeNumeros.Formatar(a.Poder)}\n{a.Pontos} pontos\n"
                     + $"Vitória vale {RegrasDaArena.PontosDaVitoria(catalogo.Arena, v.Pontos, a.Pontos)}";
-                textos[i].color = v.MeuPoder >= a.Poder ? KitDeInterface.TextoClaro : KitDeInterface.DouradoClaro;
+                textos[i].color = v.MeuPoder >= a.Poder ? TemaVisual.Texto : TemaVisual.Ouro;
                 lutar[i].interactable = v.LutasRestantes > 0;
             }
             if (v.Adversarios.Count == 0) aviso.text = "Ainda não há outros jogadores na arena.";

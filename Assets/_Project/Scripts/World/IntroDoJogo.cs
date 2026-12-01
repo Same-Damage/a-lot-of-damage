@@ -38,13 +38,13 @@ namespace ALotOfDamage.World
             var canvas = KitDeInterface.Canvas();
             var faixa = KitDeInterface.Placa("Texto da abertura", canvas);
             KitDeInterface.Ancorar(faixa, new Vector2(0.5f, 0), new Vector2(0, 90), new Vector2(1300, 120));
-            texto = KitDeInterface.Texto("Texto", faixa, 30, KitDeInterface.TextoClaro, TextAnchor.MiddleCenter);
+            texto = KitDeInterface.Texto("Texto", faixa, EstiloDeTexto.Subtitulo.Com(TemaVisual.Texto, false), TextAnchor.MiddleCenter);
             texto.horizontalOverflow = HorizontalWrapMode.Wrap;
             KitDeInterface.Esticar((RectTransform)texto.transform);
-            titulo = KitDeInterface.Texto("Título", canvas, 96, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            titulo = KitDeInterface.Texto("Título", canvas, EstiloDeTexto.TituloDaAbertura, TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)titulo.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 160), new Vector2(1400, 140));
             titulo.text = "";
-            var pular = KitDeInterface.Botao("Pular", canvas, "Pular ▶", Terminar, 22);
+            var pular = KitDeInterface.Botao("Pular", canvas, "Pular ▶", Terminar, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)pular.transform, new Vector2(1, 1), new Vector2(-110, -50), new Vector2(180, 56));
 
             if (coroa)

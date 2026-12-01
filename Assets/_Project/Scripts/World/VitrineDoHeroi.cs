@@ -32,6 +32,8 @@ namespace ALotOfDamage.World
             cameraDaVitrine.targetTexture = textura;
             cameraDaVitrine.clearFlags = CameraClearFlags.SolidColor;
             cameraDaVitrine.backgroundColor = Color.clear;   // fundo transparente: o herói aparece sobre o couro da janela
+            // sem HDR a textura guarda a transparência (o formato HDR não tem canal alfa e o fundo saía como uma caixa clara)
+            cameraDaVitrine.allowHDR = false;
             cameraDaVitrine.fieldOfView = campoDeVisao;
             cameraDaVitrine.nearClipPlane = 0.1f;
             cameraDaVitrine.farClipPlane = distancia + 3;

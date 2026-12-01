@@ -43,8 +43,8 @@ namespace ALotOfDamage.UI
         protected override void MontarLinha(int i, RectTransform linha)
         {
             string id = catalogo.MissoesDiarias[i].Id;
-            nomes[i] = Texto(linha, 24, 6, 23, KitDeInterface.Dourado, 640, true);
-            textos[i] = Texto(linha, 24, 40, 19, KitDeInterface.TextoClaro, 640);
+            nomes[i] = Texto(linha, 24, 6, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), 640);
+            textos[i] = Texto(linha, 24, 40, EstiloDeTexto.Legenda, 640);
             textos[i].verticalOverflow = VerticalWrapMode.Overflow;
             botoes[i] = Botao(linha, "Coletar", 30, 200, () => Coletar(id));
             rotulos[i] = botoes[i].GetComponentInChildren<Text>();
@@ -66,7 +66,7 @@ namespace ALotOfDamage.UI
             var s = situacoes[i];
             var d = s.Definicao;
             nomes[i].text = d.Npc;
-            nomes[i].color = s.Coletada ? KitDeInterface.DouradoEscuro : s.Pronta ? KitDeInterface.Verde : KitDeInterface.Dourado;
+            nomes[i].color = s.Coletada ? TemaVisual.OuroEscuro : s.Pronta ? TemaVisual.Positivo : TemaVisual.Ouro;
             textos[i].text = $"\"{d.Fala}\"\nHoje: {s.Feito}/{d.Meta}   Recompensa: {FormatadorDeNumeros.Formatar(s.Ouro)} ouro e {d.Cristais} cristais";
             botoes[i].interactable = s.Pronta && !s.Coletada;
             rotulos[i].text = s.Coletada ? "Coletada" : "Coletar";

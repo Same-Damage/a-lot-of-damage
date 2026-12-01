@@ -51,13 +51,13 @@ namespace ALotOfDamage.Network
             faixa = Faixa.DoCanvas(canvas);
             painel = KitDeInterface.Placa("Duelo", canvas);
             KitDeInterface.Ancorar(painel, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(620, 120));
-            texto = KitDeInterface.Texto("Situação do duelo", painel, 22, KitDeInterface.TextoClaro, TextAnchor.UpperCenter, true);
+            texto = KitDeInterface.Texto("Situação do duelo", painel, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.UpperCenter);
             texto.supportRichText = false;
             KitDeInterface.Ancorar((RectTransform)texto.transform, new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(600, 54));
-            principal = KitDeInterface.Botao("Desafiar", painel, "Desafiar (V)", AoPrincipal, 20);
+            principal = KitDeInterface.Botao("Desafiar", painel, "Desafiar (V)", AoPrincipal, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)principal.transform, new Vector2(0.5f, 0), new Vector2(-110, 12), new Vector2(220, 46));
             rotuloPrincipal = principal.GetComponentInChildren<Text>();
-            cancelar = KitDeInterface.Botao("Cancelar", painel, "Cancelar", Limpar, 20);
+            cancelar = KitDeInterface.Botao("Cancelar", painel, "Cancelar", Limpar, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)cancelar.transform, new Vector2(0.5f, 0), new Vector2(120, 12), new Vector2(180, 46));
             painel.gameObject.SetActive(false);
         }

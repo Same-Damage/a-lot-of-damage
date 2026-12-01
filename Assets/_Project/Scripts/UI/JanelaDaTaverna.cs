@@ -86,7 +86,7 @@ namespace ALotOfDamage.UI
             double proximo = RegrasDaTaverna.Bonus(s.Definicao, s.Nivel + 1);
             d.Nome(s.Definicao.Nome.ToUpperInvariant(), s.Definicao.Descricao);
             d.Atual("Efeito Atual", $"Nível {s.Nivel}: {Bonus(s.Definicao, s.Bonus)}");
-            d.Proximo("Efeito Próximo", $"Nível {s.Nivel + 1}: {Bonus(s.Definicao, proximo)}  <color=#73ff80>► +{(proximo - s.Bonus) * 100:0.#}%</color>");
+            d.Proximo("Efeito Próximo", $"Nível {s.Nivel + 1}: {Bonus(s.Definicao, proximo)}  <color={TemaVisual.HexPositivo}>► +{(proximo - s.Bonus) * 100:0.#}%</color>");
             d.Custo($"{FormatadorDeNumeros.Formatar(s.Custo)} Ouro");
             d.Acao("MELHORAR", s.Custo <= Progresso.Ouro);
         }

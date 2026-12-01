@@ -34,12 +34,12 @@ namespace ALotOfDamage.UI
             KitDeInterface.Ancorar(caixa, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(1180, 230));
             painel.gameObject.AddComponent<Button>().onClick.AddListener(Avancar);
 
-            nome = KitDeInterface.Texto("Quem", caixa, 30, KitDeInterface.Dourado, TextAnchor.MiddleLeft, true);
+            nome = KitDeInterface.Texto("Quem", caixa, EstiloDeTexto.Subtitulo, TextAnchor.MiddleLeft);
             KitDeInterface.Ancorar((RectTransform)nome.transform, new Vector2(0, 1), new Vector2(48, -22), new Vector2(1080, 40));
-            texto = KitDeInterface.Texto("Fala", caixa, 26, KitDeInterface.TextoClaro, TextAnchor.UpperLeft);
+            texto = KitDeInterface.Texto("Fala", caixa, EstiloDeTexto.Subtitulo.Com(TemaVisual.Texto, false), TextAnchor.UpperLeft);
             texto.horizontalOverflow = HorizontalWrapMode.Wrap;
             KitDeInterface.Ancorar((RectTransform)texto.transform, new Vector2(0, 1), new Vector2(48, -72), new Vector2(1080, 110));
-            dica = KitDeInterface.Texto("Dica", caixa, 18, KitDeInterface.DouradoEscuro, TextAnchor.LowerRight);
+            dica = KitDeInterface.Texto("Dica", caixa, EstiloDeTexto.Legenda.Com(TemaVisual.OuroEscuro), TextAnchor.LowerRight);
             KitDeInterface.Ancorar((RectTransform)dica.transform, new Vector2(1, 0), new Vector2(-40, 18), new Vector2(500, 26));
             caixa.gameObject.SetActive(false);
         }

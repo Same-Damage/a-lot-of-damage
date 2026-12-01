@@ -27,12 +27,12 @@ namespace ALotOfDamage.World
             cam = Camera.main;
             var canvas = KitDeInterface.Canvas();
             tela = canvas.GetComponent<Canvas>();
-            rotulo = KitDeInterface.Texto("Nome do NPC", canvas, 20, KitDeInterface.Dourado, TextAnchor.LowerCenter, true);
+            rotulo = KitDeInterface.Texto("Nome do NPC", canvas, EstiloDeTexto.Corpo.Com(TemaVisual.Ouro, true), TextAnchor.LowerCenter);
             var rt = KitDeInterface.Ancorar((RectTransform)rotulo.transform, Vector2.zero, Vector2.zero, new Vector2(400, 30));
             rt.pivot = new Vector2(0.5f, 0);
             rt.SetAsFirstSibling();
             rotulo.text = nome;
-            aviso = KitDeInterface.Botao("Falar", canvas, "F: falar", Falar, 20);
+            aviso = KitDeInterface.Botao("Falar", canvas, "F: falar", Falar, EstiloDeTexto.Corpo);
             KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0.5f, 0), new Vector2(0, 260), new Vector2(220, 52));
             aviso.gameObject.SetActive(false);
         }

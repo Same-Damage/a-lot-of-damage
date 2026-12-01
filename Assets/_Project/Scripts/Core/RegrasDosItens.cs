@@ -43,7 +43,11 @@ namespace ALotOfDamage.Core
         public static readonly string[] NomesDasRaridades = { "Comum", "Incomum", "Raro", "Épico", "Lendário" };
 
         // Cor de cada raridade, a mesma nas molduras do inventário e no brilho da arma do herói
-        static readonly string[] CoresDasRaridades = { "#9E9E9E", "#59D959", "#4D99FF", "#B359FF", "#FF9926" };
+        static readonly string[] CoresDasRaridades =
+        {
+            PaletaDoJogo.Hex(PaletaDoJogo.Pedra), PaletaDoJogo.Hex(PaletaDoJogo.Musgo), PaletaDoJogo.Hex(PaletaDoJogo.Ceu),
+            PaletaDoJogo.Hex(PaletaDoJogo.Lavanda), PaletaDoJogo.Hex(PaletaDoJogo.Cobre),
+        };
 
         public static string CorDaRaridade(Raridade r) => CoresDasRaridades[(int)r];
 

@@ -34,11 +34,11 @@ namespace ALotOfDamage.Combat
 
             var topo = KitDeInterface.Placa("Inimigo", canvas);
             KitDeInterface.Ancorar(topo, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(640, 78));
-            nome = KitDeInterface.Texto("Nome", topo, 25, KitDeInterface.Dourado, TextAnchor.MiddleCenter, true);
+            nome = KitDeInterface.Texto("Nome", topo, EstiloDeTexto.Numero.Com(TemaVisual.Ouro), TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)nome.transform, new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(600, 34));
-            barraDeVida = KitDeInterface.NovaBarra("Vida", topo, KitDeInterface.Vermelho);
+            barraDeVida = KitDeInterface.NovaBarra("Vida", topo, TemaVisual.Negativo);
             KitDeInterface.Ancorar(barraDeVida.Rect, new Vector2(0.5f, 0), new Vector2(0, 11), new Vector2(596, 24));
-            vida = KitDeInterface.Texto("Vida", barraDeVida.Rect, 17, Color.white, TextAnchor.MiddleCenter, true);
+            vida = KitDeInterface.Texto("Vida", barraDeVida.Rect, EstiloDeTexto.Legenda.Com(TemaVisual.Branco, true), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)vida.transform);
 
             // efeitos de status no inimigo, em fila logo abaixo da vida
@@ -53,13 +53,13 @@ namespace ALotOfDamage.Combat
             KitDeInterface.Ancorar(canto, new Vector2(0, 1), new Vector2(24, -24), new Vector2(190, 44));
             var moeda = KitDeInterface.Icone("Moeda", canto, IconeDoHud.Ouro);
             KitDeInterface.Ancorar((RectTransform)moeda.transform, new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(22, 22));
-            ouro = KitDeInterface.Texto("Ouro", canto, 22, KitDeInterface.TextoClaro, TextAnchor.MiddleLeft, true);
+            ouro = KitDeInterface.Texto("Ouro", canto, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleLeft);
             KitDeInterface.Ancorar((RectTransform)ouro.transform, new Vector2(0, 0.5f), new Vector2(48, 0), new Vector2(136, 32));
 
             botaoDeFugir = new BotaoDeIcone("Fugir", canvas, IconeDoHud.Fugir, "Fugir", 64, fugir);
             KitDeInterface.Ancorar(botaoDeFugir.Rect, new Vector2(1, 1), new Vector2(-24, -24), Vector2.one * 64);
 
-            pontoFraco = KitDeInterface.Texto("Ponto Fraco", canvas, 30, KitDeInterface.Azul, TextAnchor.MiddleCenter, true);
+            pontoFraco = KitDeInterface.Texto("Ponto Fraco", canvas, EstiloDeTexto.Subtitulo.Com(TemaVisual.Destaque), TextAnchor.MiddleCenter);
             KitDeInterface.Ancorar((RectTransform)pontoFraco.transform, new Vector2(0.5f, 1), new Vector2(0, -112), new Vector2(600, 44));
             pontoFraco.text = "PONTO FRACO!";
 
@@ -74,17 +74,17 @@ namespace ALotOfDamage.Combat
             KitDeInterface.Ancorar((RectTransform)cargaDaUltimate.transform, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 112);
             cargaDaUltimate.transform.SetAsFirstSibling();
 
-            combo = KitDeInterface.Texto("Combo", canvas, 44, KitDeInterface.Dourado, TextAnchor.MiddleRight, true);
+            combo = KitDeInterface.Texto("Combo", canvas, EstiloDeTexto.Destaque, TextAnchor.MiddleRight);
             KitDeInterface.Ancorar((RectTransform)combo.transform, new Vector2(1, 0.5f), new Vector2(-48, 40), new Vector2(400, 60));
-            furia = KitDeInterface.Texto("Furia", canvas, 24, KitDeInterface.Vermelho, TextAnchor.MiddleRight, true);
+            furia = KitDeInterface.Texto("Furia", canvas, EstiloDeTexto.Numero.Com(TemaVisual.Negativo), TextAnchor.MiddleRight);
             KitDeInterface.Ancorar((RectTransform)furia.transform, new Vector2(1, 0.5f), new Vector2(-48, -6), new Vector2(400, 36));
 
             Faixa = Faixa.DoCanvas(canvas, 0.72f);
             Numeros = NumerosFlutuantes.Criar(canvas);
         }
 
-        static readonly Color CorDaCarga = new Color(0.55f, 0.28f, 0.85f, 0.55f);
-        static readonly Color CorDaCargaPronta = new Color(0.62f, 0.34f, 0.95f, 0.85f);
+        static readonly Color CorDaCarga = TemaVisual.ComAlfa(TemaVisual.Magia, 0.55f);
+        static readonly Color CorDaCargaPronta = TemaVisual.ComAlfa(TemaVisual.Magia, 0.85f);
 
         public void Inimigo(string nomeDoInimigo) => nome.text = nomeDoInimigo;
 
@@ -115,7 +115,7 @@ namespace ALotOfDamage.Combat
             cargaDaUltimate.color = pronta ? CorDaCargaPronta : CorDaCarga;
             botaoDaUltimate.Destacar(pronta);
             botaoDaUltimate.Rotulo.text = pronta ? "ULTIMATE!" : "";
-            botaoDaUltimate.Rotulo.color = KitDeInterface.Dourado;
+            botaoDaUltimate.Rotulo.color = TemaVisual.Ouro;
         }
 
         public void PontoFraco(bool ativo)
