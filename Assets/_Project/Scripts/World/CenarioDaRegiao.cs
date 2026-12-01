@@ -40,6 +40,9 @@ namespace ALotOfDamage.World
         DepthOfField desfoque;
         float focoAplicado = -1;
         CameraIsometrica iso;
+
+        // distância em que o desfoque está focado (o jogador fica nítido até ela)
+        public float FocoDoDesfoque => focoAplicado;
         Vector2 ondulacao;
         Transform particulas;
 
@@ -52,6 +55,9 @@ namespace ALotOfDamage.World
             var visual = Densidade(regiao?.Visual ?? new VisualDaRegiao(), densidadeDeObjetos);
             int semente = Semente = SementeDe(regiao?.Nome);
             Visual = visual;
+            // o desfoque segue o zoom desta câmera, também quando só o ambiente é montado (mundo em blocos)
+            var cam = camera_ ? camera_ : Camera.main;
+            iso = cam ? cam.GetComponent<CameraIsometrica>() : null;
 
             if (soAmbiente)
             {
@@ -153,8 +159,6 @@ namespace ALotOfDamage.World
                 livres.Add(new AreaLivre(inimigo.transform.position.x, inimigo.transform.position.z, 3.5f));
 
             var itens = RegrasDoCenario.Espalhar(ilha, v, semente, livres);
-            var cam = camera_ ? camera_ : Camera.main;
-            iso = cam ? cam.GetComponent<CameraIsometrica>() : null;
             sprites = new SpritesDoCenario(v);
             var obstaculos = new GameObject("Obstaculos").transform;
             obstaculos.SetParent(transform, false);

@@ -64,29 +64,33 @@ namespace ALotOfDamage.World
         }
 
         public bool Minerando => mineiro;
+        // cor do material, usada nas faíscas do golpe
+        public Color Cor { get; private set; } = Color.white;
         public bool EVeio => RegrasDaMineracao.EVeio(recurso);
 
         // Golpe do ataque do mapa; no veio, começa a mineração ou conta um clique que adianta o ciclo
-        public void Golpear(Transform heroi = null, PersonagemVisual boneco = null)
+        // Devolve true quando o golpe esgota o ponto
+        public bool Golpear(Transform heroi = null, PersonagemVisual boneco = null)
         {
-            if (!Disponivel) return;
+            if (!Disponivel) return false;
             if (EVeio)
             {
                 if (!mineiro && heroi) Comecar(heroi, boneco);
                 else cliques++;
                 tremorAte = Time.time + 0.15f;
                 if (lascas) lascas.Emit(3);
-                return;
+                return false;
             }
             golpes++;
             tremorAte = Time.time + 0.15f;
-            if (!RegrasDaColeta.Esgotou(recurso, golpes)) return;
+            if (!RegrasDaColeta.Esgotou(recurso, golpes)) return false;
 
             int quantidade = coletar.Executar(recursoId);
             Faixa.DoCanvas(KitDeInterface.Canvas()).Mostrar($"+{quantidade} {recurso.NomeDoMaterial}", 1.2f);
             modelo.gameObject.SetActive(false);
             Marcar(false);
             rebrotaEm = Time.time + recurso.SegundosParaRebrotar;
+            return true;
         }
 
         void Comecar(Transform heroi, PersonagemVisual boneco)
@@ -205,6 +209,7 @@ namespace ALotOfDamage.World
         void Montar()
         {
             ColorUtility.TryParseHtmlString(recurso.Cor, out var cor);
+            Cor = cor;
             var pedra = recurso.Forma >= FormaDoRecurso.Minerio ? new Color(0.45f, 0.45f, 0.5f) : new Color(0.85f, 0.8f, 0.65f);
             var go = new GameObject("Modelo");
             go.transform.SetParent(transform, false);

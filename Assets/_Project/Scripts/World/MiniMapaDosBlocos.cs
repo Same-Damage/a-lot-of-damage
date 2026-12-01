@@ -13,6 +13,8 @@ namespace ALotOfDamage.World
     public class MiniMapaDosBlocos : MonoBehaviour
     {
         const float Lado = 280, PixelsPorMetro = 3.5f, LadoDoMundo = 760, MargemDaGrade = 90, ZoomMaximo = 4;
+        const float AlturaDasEtiquetas = 74;
+        static readonly Color CorDoDestaque = new Color(1f, 0.82f, 0.3f, 0.45f);
         const int Margem = 60;    // metros dos vizinhos em volta
         const int Pixels = 240 + 2 * Margem;   // um por metro
 
@@ -26,6 +28,9 @@ namespace ALotOfDamage.World
         Vector3 anterior;
         float rumo, zoom = 1;
         int coluna, linha, sobreColuna = -1, sobreLinha = -1;
+        Dictionary<TipoDeBloco, List<GameObject>> destaques;
+        Dictionary<TipoDeBloco, Image> botoesDasEtiquetas;
+        TipoDeBloco? etiqueta;
         int x = int.MinValue, z = int.MinValue;
         RectTransform pequeno;
         readonly List<MarcadorNoMapa> marcadores = new List<MarcadorNoMapa>();
@@ -63,21 +68,16 @@ namespace ALotOfDamage.World
             return imagem;
         }
 
-        // Seta apontando para cima: o cabo e as duas abas da ponta
+        // Ponta de flecha em pixel art (IconesDoHud.Posicao) apontando para cima
         static RectTransform Seta(Transform pai)
         {
-            var raiz = Marcador("Seta", pai, Color.clear, Vector2.zero);
-            void Barra(float px, float py, float largura, float altura, float giro)
-            {
-                var barra = Marcador("Barra", raiz, Color.white, new Vector2(largura, altura));
-                barra.pivot = new Vector2(0.5f, 0.5f);
-                barra.anchoredPosition = new Vector2(px, py);
-                barra.localEulerAngles = new Vector3(0, 0, giro);
-            }
-            Barra(0, 0, 4, 20, 0);
-            Barra(-4, 6, 4, 13, -45);
-            Barra(4, 6, 4, 13, 45);
-            return raiz;
+            var imagem = new GameObject("Seta", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            imagem.transform.SetParent(pai, false);
+            imagem.sprite = IconesDoHud.Do(IconeDoHud.Posicao);
+            imagem.raycastTarget = false;
+            var rt = (RectTransform)imagem.transform;
+            KitDeInterface.Ancorar(rt, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * DesenhosDeIcones.Lado * 1.25f);   // ~30 px no mini mapa
+            return rt;
         }
 
         void MontarPequeno(Transform canvas)
@@ -103,11 +103,11 @@ namespace ALotOfDamage.World
         void MontarGrande(Transform canvas, Texture2D mapaDoMundo)
         {
             mundo = (RectTransform)KitDeInterface.Painel("Mapa do mundo", canvas).transform;
-            KitDeInterface.Ancorar(mundo, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(LadoDoMundo + 120, LadoDoMundo + 200));
+            KitDeInterface.Ancorar(mundo, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(LadoDoMundo + 120, LadoDoMundo + 200 + AlturaDasEtiquetas));
 
             // com zoom, o mapa é cortado nesta janela
             janela = KitDeInterface.Novo("Janela", mundo);
-            KitDeInterface.Ancorar(janela, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (LadoDoMundo + MargemDaGrade));
+            KitDeInterface.Ancorar(janela, new Vector2(0.5f, 0.5f), new Vector2(0, AlturaDasEtiquetas / 2), Vector2.one * (LadoDoMundo + MargemDaGrade));
             janela.gameObject.AddComponent<RectMask2D>();
 
             var imagem = Imagem("Mundo", janela);
@@ -127,11 +127,7 @@ namespace ALotOfDamage.World
                 Rotulo(area, ((char)('A' + i)).ToString(), 22, new Vector2(0, 1), new Vector2(meio - 20, 30), new Vector2(40, 28));
                 Rotulo(area, (i + 1).ToString(), 22, new Vector2(0, 1), new Vector2(-42, 14 - meio), new Vector2(40, 28));
             }
-            for (int l = 0; l < n; l++)
-            for (int c = 0; c < n; c++)
-                if (MapaDosCamposVerdes.Andavel(c, l))
-                    Rotulo(area, MapaDosCamposVerdes.Tipo(c, l).ToString(), 13, new Vector2(0, 1),
-                        new Vector2(c * casa, -(l + 1) * casa + 18), new Vector2(casa, 18));
+            MontarEtiquetas(casa);
 
             marca = Marcador("Bloco atual", area, new Color(1, 0.15f, 0.1f, 0.4f), new Vector2(casa, casa));
             marca.anchorMin = marca.anchorMax = marca.pivot = new Vector2(0, 1);
@@ -145,6 +141,50 @@ namespace ALotOfDamage.World
             var menos = KitDeInterface.Botao("Afastar", mundo, "−", () => Zoom(-1), 30);
             KitDeInterface.Ancorar((RectTransform)menos.transform, new Vector2(1, 0), new Vector2(-18, 8), new Vector2(44, 44));
             mundo.gameObject.SetActive(false);
+        }
+
+        // Etiquetas embaixo do mapa, uma por tipo de terra: clicar acende os blocos daquele tipo; clicar de novo apaga
+        void MontarEtiquetas(float casa)
+        {
+            destaques = new Dictionary<TipoDeBloco, List<GameObject>>();
+            foreach (var tipo in MapaDosCamposVerdes.Etiquetas())
+            {
+                var lista = new List<GameObject>();
+                foreach (var (c, l) in MapaDosCamposVerdes.Blocos(tipo))
+                {
+                    var d = Marcador("Destaque", area, CorDoDestaque, new Vector2(casa - 4, casa - 4));
+                    d.anchorMin = d.anchorMax = d.pivot = new Vector2(0, 1);
+                    d.anchoredPosition = new Vector2(c * casa + 2, -l * casa - 2);
+                    d.SetAsFirstSibling();
+                    d.gameObject.SetActive(false);
+                    lista.Add(d.gameObject);
+                }
+                destaques[tipo] = lista;
+            }
+
+            var linha = KitDeInterface.Novo("Etiquetas", mundo);
+            KitDeInterface.Ancorar(linha, new Vector2(0.5f, 0), new Vector2(0, 52), new Vector2(LadoDoMundo, AlturaDasEtiquetas));
+            var grade = linha.gameObject.AddComponent<GridLayoutGroup>();
+            grade.cellSize = new Vector2(118, 34);
+            grade.spacing = new Vector2(6, 6);
+            grade.childAlignment = TextAnchor.MiddleCenter;
+            botoesDasEtiquetas = new Dictionary<TipoDeBloco, Image>();
+            foreach (var tipo in MapaDosCamposVerdes.Etiquetas())
+            {
+                var t = tipo;
+                var botao = KitDeInterface.Botao("Etiqueta " + tipo, linha, MapaDosCamposVerdes.NomeDoTipo(tipo), () => Etiquetar(t), 18);
+                botoesDasEtiquetas[tipo] = botao.GetComponent<Image>();
+            }
+        }
+
+        void Etiquetar(TipoDeBloco tipo)
+        {
+            TipoDeBloco? novo = etiqueta == tipo ? (TipoDeBloco?)null : tipo;
+            etiqueta = novo;
+            foreach (var par in destaques)
+                foreach (var d in par.Value) d.SetActive(novo == par.Key);
+            foreach (var par in botoesDasEtiquetas)
+                par.Value.color = novo == par.Key ? KitDeInterface.Dourado : Color.white;
         }
 
         void Zoom(int passos) => zoom = Mathf.Clamp(zoom * Mathf.Pow(1.5f, passos), 1, ZoomMaximo);
@@ -305,7 +345,7 @@ namespace ALotOfDamage.World
             sobreColuna = c;
             sobreLinha = l;
             string voce = c == coluna && l == linha ? " (você está aqui)" : "";
-            legenda.text = $"{MapaDosCamposVerdes.Nome(c, l)} · {MapaDosCamposVerdes.Tipo(c, l)}{voce}";
+            legenda.text = $"{MapaDosCamposVerdes.Nome(c, l)} · {MapaDosCamposVerdes.NomeDoTipo(MapaDosCamposVerdes.Tipo(c, l))}{voce}";
         }
 
         void OnDestroy()

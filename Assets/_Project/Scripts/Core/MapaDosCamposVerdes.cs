@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace ALotOfDamage.Core
 {
     public enum TipoDeBloco { Mar, Costa, Floresta, Fortaleza, Mina, Campo, Ruina, Lago, Brejo, Pantano, Acampamento, Covil }
@@ -29,6 +31,39 @@ namespace ALotOfDamage.Core
                 : (TipoDeBloco)(Codigos.IndexOf(Linhas[linha].Substring(coluna * 3, 2)) / 3);
 
         public static bool Andavel(int coluna, int linha) => Tipo(coluna, linha) != TipoDeBloco.Mar;
+
+        // Tipos de terra do mapa, na ordem do enum: as etiquetas do mapa do mundo
+        public static List<TipoDeBloco> Etiquetas()
+        {
+            var tipos = new List<TipoDeBloco>();
+            for (int l = 0; l < Lado; l++)
+            for (int c = 0; c < Lado; c++)
+            {
+                var t = Tipo(c, l);
+                if (t != TipoDeBloco.Mar && !tipos.Contains(t)) tipos.Add(t);
+            }
+            tipos.Sort();
+            return tipos;
+        }
+
+        public static List<(int Coluna, int Linha)> Blocos(TipoDeBloco tipo)
+        {
+            var blocos = new List<(int, int)>();
+            for (int l = 0; l < Lado; l++)
+            for (int c = 0; c < Lado; c++)
+                if (Tipo(c, l) == tipo) blocos.Add((c, l));
+            return blocos;
+        }
+
+        public static string NomeDoTipo(TipoDeBloco tipo)
+        {
+            switch (tipo)
+            {
+                case TipoDeBloco.Ruina: return "Ruína";
+                case TipoDeBloco.Pantano: return "Pântano";
+                default: return tipo.ToString();
+            }
+        }
 
         public static string Nome(int coluna, int linha) => $"{(char)('A' + coluna)}{linha + 1}";
 
