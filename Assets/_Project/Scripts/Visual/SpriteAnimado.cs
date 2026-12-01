@@ -19,7 +19,8 @@ namespace ALotOfDamage.Visual
         public Camera cameraAlvo;
 
         MontadorDeAtlas atlas;
-        Texture2D imagem;   // arte pronta de um quadro só; é um asset, não se destrói
+        Texture2D imagem;   // arte pronta (um quadro só ou uma folha em grade); é um asset, não se destrói
+        int colunasDaFolha = 1, linhasDaFolha = 1;
         Mesh malha;
         Material instancia;
         Transform quad;
@@ -51,7 +52,19 @@ namespace ALotOfDamage.Visual
         {
             Limpar();
             imagem = arte;
+            colunasDaFolha = linhasDaFolha = 1;
             CriarQuad(arte, alturaEmMetros * arte.width / arte.height, alturaEmMetros);
+        }
+
+        // Folha de quadros pronta (FolhaDeAnimacao): uma grade de casas do mesmo tamanho, cada uma com essa altura no mundo
+        public void MontarFolha(Texture2D arte, int colunas, int linhas, float alturaDaCasa)
+        {
+            Limpar();
+            imagem = arte;
+            colunasDaFolha = colunas;
+            linhasDaFolha = linhas;
+            float largura = alturaDaCasa * (arte.width / (float)colunas) / (arte.height / (float)linhas);
+            CriarQuad(arte, largura, alturaDaCasa);
         }
 
         public static Texture2D ArteDeBatalha(string nome) => Resources.Load<Texture2D>("Batalha/" + nome);
@@ -98,13 +111,21 @@ namespace ALotOfDamage.Visual
             if ((atlas == null && !imagem) || (indice == atual && espelhar == espelhadoAtual)) return;
             atual = indice;
             espelhadoAtual = espelhar;
-            var r = imagem ? new Rect(0, 0, 1, 1) : atlas.Uv(indice);
+            var r = imagem ? CasaDaFolha(indice) : atlas.Uv(indice);
             float u0 = espelhar ? r.xMax : r.xMin, u1 = espelhar ? r.xMin : r.xMax;
             uv[0] = new Vector2(u0, r.yMin);
             uv[1] = new Vector2(u0, r.yMax);
             uv[2] = new Vector2(u1, r.yMax);
             uv[3] = new Vector2(u1, r.yMin);
             malha.SetUVs(0, uv);
+        }
+
+        // A casa da folha, contando da esquerda para a direita e de cima para baixo; a imagem simples tem uma casa só
+        Rect CasaDaFolha(int indice)
+        {
+            float w = 1f / colunasDaFolha, h = 1f / linhasDaFolha;
+            int coluna = indice % colunasDaFolha, linha = indice / colunasDaFolha % linhasDaFolha;
+            return new Rect(coluna * w, 1 - (linha + 1) * h, w, h);
         }
 
         // Pisca numa cor (dano) por um instante

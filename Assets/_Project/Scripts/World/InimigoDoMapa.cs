@@ -153,6 +153,8 @@ namespace ALotOfDamage.World
         {
             if (!jogador || escondido || TransicaoDeBatalha.Tocando) return;
             var posicao = jogador.position;
+            if (definicao != null) SomDeEntradaDoMonstro.Tocar(definicao.Forma);
+            TrilhaDaBatalha.Comecar(FluxoDeEncontro.CenaDaBatalha, definicao?.Forma);
             TransicaoDeBatalha.Tocar(vantagem, () => encontro.Iniciar(idDoInimigo, Tipo, pontoDoChefe, vantagem, posicao, dourado));
         }
 

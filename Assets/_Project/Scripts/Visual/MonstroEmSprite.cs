@@ -37,6 +37,9 @@ namespace ALotOfDamage.Visual
         readonly AnimacaoDoSprite animacao = new AnimacaoDoSprite();
         SpriteAnimado sprite;
         bool montado, emImagem;
+        // folha de quadros pronta (arena): o que está tocando e desde quando
+        FolhaDeAnimacao folha;
+        float inicioDoGolpe = -1, inicioDoDano = -1, inicioDaMorte = -1, inicioDoUivo = -1, inicioDoPreparo = -1;
 
         public bool Andando { get => animacao.Andando; set => animacao.Andando = value; }
 
@@ -55,6 +58,19 @@ namespace ALotOfDamage.Visual
         public void Montar(FormaDoMonstro forma, Color cor)
         {
             if (dourado) cor = CorDoOuro;
+            folha = detalhado && !dourado ? FolhasDeAnimacao.Do(forma) : null;
+            var arteDaFolha = folha != null ? SpriteAnimado.ArteDeBatalha(folha.Arquivo) : null;
+            if (arteDaFolha)
+            {
+                sprite.MontarFolha(arteDaFolha, folha.Colunas, folha.Linhas, folha.Altura);
+                emImagem = false;
+                inicioDoGolpe = inicioDoDano = inicioDaMorte = inicioDoPreparo = -1;
+                // entra na arena uivando
+                inicioDoUivo = folha.Tem(AnimacaoDaFolha.Uivo) ? Time.time : -1;
+                montado = true;
+                return;
+            }
+            folha = null;
             var arte = detalhado && !dourado && forma == FormaDoMonstro.Quadrupede ? SpriteAnimado.ArteDeBatalha("monstro_Quadrupede") : null;
             emImagem = arte;
             if (arte)
@@ -95,11 +111,29 @@ namespace ALotOfDamage.Visual
 
         public void OlharPara(Vector3 direcao) => animacao.Olhar(direcao.x, direcao.z, sprite.GiroDaCamera);
 
-        public void Atacar() => animacao.Golpear(Time.time, duracaoDoAtaque);
+        public void Atacar()
+        {
+            animacao.Golpear(Time.time, duracaoDoAtaque);
+            inicioDoGolpe = Time.time;
+            inicioDoPreparo = -1;
+        }
+
+        // Aviso do ataque que vem: agacha e rosna até o golpe (só quem tem folha de quadros)
+        public void Preparar()
+        {
+            if (folha != null && inicioDoPreparo < 0) inicioDoPreparo = Time.time;
+        }
+
+        // Cai derrotado e fica deitado (só quem tem folha de quadros; os outros somem como antes)
+        public void Morrer()
+        {
+            if (folha != null && inicioDaMorte < 0) inicioDaMorte = Time.time;
+        }
 
         public void LevarDano()
         {
             animacao.Ferir(Time.time);
+            inicioDoDano = Time.time;
             sprite.Piscar(CorDoDano, AnimacaoDoSprite.DuracaoDoDano);
         }
 
@@ -113,13 +147,34 @@ namespace ALotOfDamage.Visual
                 sprite.Piscar(new Color(1.6f, 1.5f, 1.1f), 0.12f);
             }
             animacao.Girar(sprite.GiroDaCamera);
-            if (emImagem)
+            if (folha != null) sprite.Mostrar(QuadroDaFolha(Time.time), animacao.Espelhar);
+            else if (emImagem)
             {
                 var (avanco, altura) = animacao.Movimento(Time.time);
                 sprite.Mostrar(0, animacao.Espelhar);
                 sprite.Mover(animacao.Espelhar ? -avanco : avanco, altura);
             }
             else sprite.Mostrar(animacao.Indice(Time.time), animacao.Espelhar);
+        }
+
+        // A animação da folha por prioridade: morte, golpe, dano, preparo do bote, uivo da entrada e, por fim, andar ou parado
+        int QuadroDaFolha(float agora)
+        {
+            if (inicioDaMorte >= 0) return folha.Quadro(AnimacaoDaFolha.Morte, agora - inicioDaMorte);
+            if (inicioDoGolpe >= 0 && agora - inicioDoGolpe < duracaoDoAtaque)
+                return folha.QuadroPorProgresso(AnimacaoDaFolha.Golpe, (agora - inicioDoGolpe) / duracaoDoAtaque);
+            if (inicioDoDano >= 0 && agora - inicioDoDano < AnimacaoDoSprite.DuracaoDoDano)
+                return folha.QuadroPorProgresso(AnimacaoDaFolha.Dano, (agora - inicioDoDano) / AnimacaoDoSprite.DuracaoDoDano);
+            if (inicioDoPreparo >= 0) return folha.Quadro(AnimacaoDaFolha.Preparo, agora - inicioDoPreparo);
+            if (inicioDoUivo >= 0)
+            {
+                float t = agora - inicioDoUivo;
+                if (t < folha.Quadros(AnimacaoDaFolha.Uivo).Length / folha.QuadrosPorSegundo(AnimacaoDaFolha.Uivo))
+                    return folha.Quadro(AnimacaoDaFolha.Uivo, t);
+                inicioDoUivo = -1;
+            }
+            var a = Andando ? AnimacaoDaFolha.Andar : AnimacaoDaFolha.Parado;
+            return folha.Quadro(a, agora + animacao.Desfase);
         }
     }
 }
