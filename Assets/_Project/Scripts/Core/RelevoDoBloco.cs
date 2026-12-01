@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace ALotOfDamage.Core
 {
@@ -67,6 +68,26 @@ namespace ALotOfDamage.Core
                 if (Livre(x, z)) return (x, z);
             }
             return (0, 0);
+        }
+
+        // Lugares de chão livre (grama, trilha ou areia, longe dos paredões e da beira) para monstros e coleta,
+        // afastados entre si; a mesma semente dá sempre os mesmos lugares
+        public List<(float X, float Z)> Lugares(int quantidade, int semente, float distancia = 10)
+        {
+            var sorteio = new Random(semente * 131 + Linha * MapaDosCamposVerdes.Lado + Coluna);
+            var lugares = new List<(float X, float Z)>(quantidade);
+            float dentro = Lado / 2 - 15;
+            for (int tentativa = 0; tentativa < 4000 && lugares.Count < quantidade; tentativa++)
+            {
+                float x = ((float)sorteio.NextDouble() * 2 - 1) * dentro, z = ((float)sorteio.NextDouble() * 2 - 1) * dentro;
+                var tipo = Tipo(x, z);
+                if ((tipo != Terreno.Grama && tipo != Terreno.Trilha && tipo != Terreno.Areia) || !Livre(x, z)) continue;
+                bool perto = false;
+                foreach (var l in lugares)
+                    if ((l.X - x) * (l.X - x) + (l.Z - z) * (l.Z - z) < distancia * distancia) { perto = true; break; }
+                if (!perto) lugares.Add((x, z));
+            }
+            return lugares;
         }
 
         bool Livre(float x, float z) =>

@@ -432,6 +432,17 @@ namespace ALotOfDamage.Testes
             Assert.AreEqual(2, c.VitoriasParaAvancar);
             Assert.AreEqual("Campos", c.Regiao.Nome);
             Assert.IsFalse(c.EstagioDeChefe);
+            Assert.IsTrue(c.MundoEmBlocos);
+        }
+
+        [Test]
+        public void O_bloco_do_jogador_fica_salvo_no_progresso()
+        {
+            var bloco = new BlocoDoJogador(repositorio, catalogo);
+            Assert.AreEqual((RegrasDoMundo.ColunaInicial, RegrasDoMundo.LinhaInicial), bloco.Atual);
+            bloco.Guardar(6, 2);
+            Assert.AreEqual((6, 2), bloco.Atual);
+            Assert.AreEqual((6, 2), (repositorio.Carregar().ColunaDoBloco, repositorio.Carregar().LinhaDoBloco));
         }
 
         [Test]

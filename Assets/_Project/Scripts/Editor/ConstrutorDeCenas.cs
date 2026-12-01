@@ -1,3 +1,4 @@
+using System.Linq;
 using ALotOfDamage.Combat;
 using ALotOfDamage.Core;
 using ALotOfDamage.Infrastructure;
@@ -150,6 +151,16 @@ namespace ALotOfDamage.Ferramentas
             miniMapa.jogador = jogador.transform;
             miniMapa.cenario = cenario;
             AssarNavMesh(ilha);
+
+            // Na primeira região (Campos Verdes) o chão é o mundo em blocos: em jogo ele desliga a ilha
+            // e leva monstros e coleta para o bloco atual (MundoDosBlocos)
+            var mundo = NovoMundoDosBlocos(jogador.transform, movimento, iso);
+            mundo.cenario = cenario;
+            mundo.muralha = GameObject.Find("Muralha");
+            mundo.miniMapaDaIlha = miniMapa;
+            mundo.monstros = Object.FindObjectsByType<InimigoDoMapa>(FindObjectsSortMode.None).OrderBy(m => m.name).ToArray();
+            mundo.coletas = Object.FindObjectsByType<PontoDeColeta>(FindObjectsSortMode.None).OrderBy(c => c.name).ToArray();
+
             CriarControlesDeToque();
             var janelas = new GameObject("Janelas");
             janelas.AddComponent<JanelaDeUpgrades>();
