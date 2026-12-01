@@ -67,6 +67,7 @@ namespace ALotOfDamage.Combat
         InimigoDaBatalha inimigo;
         double vidaDoInimigo;
         int combo;
+        bool rosnou;
         float ultimoClick, timerAutomatico, timerFollower, timerAtaqueDoInimigo, timerPontoFraco, pontoFracoRestante, ultimate;
         float cliquesTravadosAte, automaticoComecaEm, voltarEm = -1;
         double ouroMostrado = -1;
@@ -198,7 +199,8 @@ namespace ALotOfDamage.Combat
             vidaDoInimigo = inimigo.Vida;
             efeitos.Limpar();
             faseDoChefe = 0;
-            if (musica) musica.Tocar(inimigo.Chefe);
+            timerAtaqueDoInimigo = RegrasDoEncontro.ContadorInicialDoAtaque(ataqueDoInimigoACada);
+            rosnou = false;
             if (modeloDoInimigo)
             {
                 if (!ColorUtility.TryParseHtmlString(inimigo.Cor, out var cor)) cor = Color.magenta;
@@ -276,9 +278,17 @@ namespace ALotOfDamage.Combat
             // o inimigo ataca de tempos em tempos e, fora da luta da guilda, tira vida do herói;
             // o chefe enfurecido (fases) ataca mais rápido e mais forte
             if (!efeitos.Parado) timerAtaqueDoInimigo += Time.deltaTime;
-            if (timerAtaqueDoInimigo >= ataqueDoInimigoACada * RegrasDasFasesDoChefe.IntervaloDeAtaque(faseDoChefe))
+            float intervaloDoInimigo = ataqueDoInimigoACada * RegrasDasFasesDoChefe.IntervaloDeAtaque(faseDoChefe);
+            // meio segundo antes do golpe o monstro se prepara (só muda a animação, não o tempo do ataque)
+            if (timerAtaqueDoInimigo >= intervaloDoInimigo - 0.5f && !rosnou)
+            {
+                rosnou = true;
+                if (modeloDoInimigo) modeloDoInimigo.Preparar();
+            }
+            if (timerAtaqueDoInimigo >= intervaloDoInimigo)
             {
                 timerAtaqueDoInimigo = 0;
+                rosnou = false;
                 if (modeloDoInimigo) modeloDoInimigo.Atacar();
                 if (heroi) heroi.LevarDano();
                 if (vidaDoHeroi != null)
@@ -376,7 +386,7 @@ namespace ALotOfDamage.Combat
             hud.Status(efeitos);
         }
 
-        // Em 2/3 e 1/3 da vida o chefe se enfurece: anúncio, tremor, música mais intensa e a fúria em volta dele
+        // Em 2/3 e 1/3 da vida o chefe se enfurece: anúncio, tremor e a fúria em volta dele
         void ConferirFaseDoChefe()
         {
             if (luta != null || !inimigo.Chefe || vidaDoInimigo <= 0) return;
@@ -385,7 +395,6 @@ namespace ALotOfDamage.Combat
             faseDoChefe = fase;
             hud.Faixa.Mostrar(RegrasDasFasesDoChefe.Anuncio(fase));
             feedback.Tremer(0.15f + fase * 0.05f, 0.5f);
-            musica.Fase(fase);
             if (modeloDoInimigo && ColorUtility.TryParseHtmlString(inimigo.Cor, out var cor))
                 modeloDoInimigo.Montar(inimigo.Forma, Color.Lerp(cor, new Color(0.85f, 0.08f, 0.08f), 0.5f + fase * 0.2f));
         }
@@ -596,6 +605,7 @@ namespace ALotOfDamage.Combat
             // chefe: golpe final de cinema, o monstro se desfaz em pixels antes da faixa de vitória
             bool finalDeChefe = inimigo.Chefe && modeloDoInimigo;
             if (finalDeChefe) animacoes.GolpeFinal(modeloDoInimigo);
+            else if (modeloDoInimigo) modeloDoInimigo.Morrer();
             if (EmEncontro)
             {
                 string texto = $"VITÓRIA!  +{FormatadorDeNumeros.Formatar(v.Ouro)} ouro";

@@ -408,7 +408,8 @@ namespace ALotOfDamage.Ferramentas
             new GameObject("Escopo da Cena").AddComponent<EscopoDaCena>();
 
             var cam = Camera.main;
-            cam.transform.position = new Vector3(0, 2, -6);
+            // mais afastada e no meio do grupo, para a luta respirar entre herói, follower e inimigo
+            cam.transform.position = new Vector3(-1.2f, 2.6f, -8.6f);
             cam.transform.rotation = Quaternion.Euler(10, 0, 0);
 
             // Arena: ilha pequena da região atual, com o mesmo cenário em pixel art do mapa e menos objetos
@@ -419,6 +420,7 @@ namespace ALotOfDamage.Ferramentas
             var cenarioDaArena = arena.AddComponent<CenarioDaRegiao>();
             cenarioDaArena.ilha = parametrosDaArena;
             cenarioDaArena.densidadeDeObjetos = 0.12f;
+            cenarioDaArena.livreAteACamera = true;
             cenarioDaArena.materialBase = materialDaArena;
             cenarioDaArena.materialDosSprites = MaterialDosSprites();
             cenarioDaArena.materialDoMar = MaterialDoMapa("Mar", "Universal Render Pipeline/Unlit");
@@ -427,16 +429,16 @@ namespace ALotOfDamage.Ferramentas
             cenarioDaArena.sol = Object.FindAnyObjectByType<Light>();
 
             var raiz = new GameObject("Inimigo");
-            raiz.transform.position = new Vector3(0, 0, 0);
+            raiz.transform.position = new Vector3(0.8f, 0, 0);
             // virado para o herói, à esquerda e um pouco à frente
             var corpo = NovoSprite<MonstroEmSprite>("Modelo", raiz.transform);
             corpo.olharInicial = new Vector3(-1, 0, -0.5f);
 
             // ao lado do herói, no chão da arena, virado para o inimigo
-            var follower = CriarFollower(new Vector3(-4.2f, 0, 0.6f), new Vector3(1, 0, -0.3f));
+            var follower = CriarFollower(new Vector3(-5f, 0, 0.6f), new Vector3(1, 0, -0.3f));
 
             // de lado, virados para o inimigo
-            var herois = CriarHerois(null, new Vector3(-2.4f, 0, -0.6f), new Vector3(1, 0, 0.25f));
+            var herois = CriarHerois(null, new Vector3(-3f, 0, -0.6f), new Vector3(1, 0, 0.25f));
 
             // na batalha só marca a presença (a janela de recompensa aparece no mapa)
             new GameObject("Presença").AddComponent<JanelaDaRecompensaAfk>().mostrarJanela = false;

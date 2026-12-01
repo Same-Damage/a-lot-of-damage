@@ -1,3 +1,5 @@
+using System;
+
 namespace ALotOfDamage.Core
 {
     public enum Vantagem { Normal, Preventivo }
@@ -5,6 +7,12 @@ namespace ALotOfDamage.Core
     // Só o jogador começa a batalha: os monstros vagam e não perseguem. Atacar pelas costas (sem ser visto) é preventivo
     public static class RegrasDoEncontro
     {
+        // O monstro ataca a primeira vez logo no começo da luta, para sempre mostrar o golpe; os seguintes seguem o intervalo
+        public const float SegundosAteOPrimeiroAtaque = 1.2f;
+
+        // Valor inicial do contador de ataque do inimigo, que conta até o intervalo
+        public static float ContadorInicialDoAtaque(float intervalo) => Math.Max(0, intervalo - SegundosAteOPrimeiroAtaque);
+
         // (olharX, olharZ) é para onde o monstro olha; (paraOJogadorX, paraOJogadorZ) vai do monstro até o jogador
         public static Vantagem AoAtacar(float olharX, float olharZ, float paraOJogadorX, float paraOJogadorZ)
         {

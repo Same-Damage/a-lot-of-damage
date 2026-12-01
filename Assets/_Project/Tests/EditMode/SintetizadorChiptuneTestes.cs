@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using ALotOfDamage.Core;
 using NUnit.Framework;
 

@@ -24,6 +24,8 @@ namespace ALotOfDamage.World
         public ParametrosDaIlha ilha = new ParametrosDaIlha();
         [Tooltip("Parte da quantidade de objetos da região (a arena da batalha usa menos que o mapa)")]
         public float densidadeDeObjetos = 1;
+        [Tooltip("Arena: nada nasce entre a câmera e o centro da luta")]
+        public bool livreAteACamera;
         [Tooltip("Desligado: usa a primeira região (abertura e tela inicial, antes de haver personagem)")]
         public bool regiaoDaCampanha = true;
         [Tooltip("Mundo em blocos: o chão vem do MundoDosBlocos; aqui ficam só luz, névoa, pós-processamento e partículas")]
@@ -157,6 +159,8 @@ namespace ALotOfDamage.World
             var livres = new List<AreaLivre>();
             foreach (var inimigo in FindObjectsByType<InimigoDoMapa>(FindObjectsSortMode.None))
                 livres.Add(new AreaLivre(inimigo.transform.position.x, inimigo.transform.position.z, 3.5f));
+            var olho = camera_ ? camera_ : Camera.main;
+            if (livreAteACamera && olho) livres.AddRange(CorredorLivre.Entre(olho.transform.position.x, olho.transform.position.z, 0, 0, 4f));
 
             var itens = RegrasDoCenario.Espalhar(ilha, v, semente, livres);
             sprites = new SpritesDoCenario(v);

@@ -53,6 +53,24 @@ namespace ALotOfDamage.Core
     }
 
     // Lugar que precisa ficar vazio (ponto de monstro, entrada de cena)
+    public static class CorredorLivre
+    {
+        // Círculos livres ao longo do caminho de (x0, z0) a (x1, z1), um a cada metade do raio, para nada nascer
+        // entre a câmera da arena e a luta
+        public static List<AreaLivre> Entre(float x0, float z0, float x1, float z1, float raio)
+        {
+            var areas = new List<AreaLivre>();
+            float dx = x1 - x0, dz = z1 - z0, comprimento = (float)Math.Sqrt(dx * dx + dz * dz);
+            int passos = Math.Max(1, (int)Math.Ceiling(comprimento / (raio * 0.5f)));
+            for (int i = 0; i <= passos; i++)
+            {
+                float t = i / (float)passos;
+                areas.Add(new AreaLivre(x0 + dx * t, z0 + dz * t, raio));
+            }
+            return areas;
+        }
+    }
+
     public readonly struct AreaLivre
     {
         public readonly float X, Z, Raio;

@@ -24,6 +24,12 @@ namespace ALotOfDamage.Infrastructure
                 Debug.LogWarning($"Online: erro {e.ErrorCode}");
                 throw new FalhaOnline(mensagem?.Invoke(e) ?? "Sem conexão com o servidor.", e);
             }
+            catch (ServicesInitializationException e)
+            {
+                // a mensagem da Unity diz o que falta (projeto, ambiente, acesso) e não tem nada digitado pelo jogador
+                Debug.LogWarning($"Online: {e.GetType().Name}: {e.Message}{(e.InnerException != null ? " / " + e.InnerException.Message : "")}");
+                throw new FalhaOnline("Sem conexão com o servidor.", e);
+            }
             catch (Exception e)
             {
                 Debug.LogWarning($"Online: {e.GetType().Name}");
