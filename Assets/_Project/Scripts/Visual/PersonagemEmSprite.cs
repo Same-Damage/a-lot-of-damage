@@ -51,8 +51,7 @@ namespace ALotOfDamage.Visual
                 ? DesenhosDeBatalha.Heroi(a, comArma && armado, p, q, evolucaoDaArma)
                 : DesenhosDePersonagem.Criar(a, comArma && armado, d, p, q));
             var armaClara = Color.Lerp(Metal, corDaArma, 0.6f) * (1 + 0.25f * Mathf.Clamp01(brilhoDaArma));
-            var paleta = Paletas.Criar(Paletas.Cor(a.Roupa, Color.gray), Paletas.Cor(a.Segunda, Color.gray), new Color(0.12f, 0.1f, 0.18f),
-                Paletas.Cor(a.Pele, Color.white), Paletas.Cor(a.Cabelo, Color.black), armaClara);
+            var paleta = Paletas.DoHeroi(a, armaClara);
             sprite.Montar(quadros, paleta, detalhado ? 0.5f : 1);
             montado = true;
         }

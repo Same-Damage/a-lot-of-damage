@@ -1428,6 +1428,10 @@ namespace ALotOfDamage.Core
         public static double De(DadosDoProgresso dados, ICatalogo catalogo) =>
             new CalcularPoder(new CalcularAtributos(new ProgressoFixo(Progresso.Importar(dados)), catalogo)).Executar();
 
+        // Atributos de um progresso guardado, como os do Poder (sem poções); o duelo da arena usa estes
+        public static AtributosDeCombate Atributos(DadosDoProgresso dados, ICatalogo catalogo) =>
+            new CalcularAtributos(new ProgressoFixo(Progresso.Importar(dados)), catalogo).Executar(null);
+
         class ProgressoFixo : IRepositorioDeProgresso
         {
             readonly Progresso progresso;

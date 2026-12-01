@@ -20,9 +20,13 @@ namespace ALotOfDamage.Core
         public int PontosPorVitoria = 20;
         public int BonusPorSuperior = 10;       // a mais contra quem tem mais pontos, a menos contra quem tem menos
         public long CristaisPorVitoria = 5;
-        public int Rodadas = 5;
-        public double PesoDoPoder = 0.5;        // expoente: Poder 10× maior não é vitória certa
-        public double ChanceMinima = 0.05;
+        // Duelo simulado (SimuladorDeDuelo): os dois no Auto; tempo esgotado, o defensor vence
+        public float DuracaoDoDuelo = 90;
+        public double VidaNoDuelo = 10;         // vezes a vida do herói na campanha, para a luta durar
+        public float AtaquesPorSegundo = 1.5f;
+        public float CargaDaUltimatePorAtaque = 4;
+        public float CargaDaUltimatePorHabilidade = 8;
+        public double VariacaoDoDano = 0.15;    // cada golpe varia até 15% para mais ou para menos
 
         public List<LigaDaArena> Ligas = new List<LigaDaArena>
         {
@@ -58,7 +62,7 @@ namespace ALotOfDamage.Core
     {
         public bool Lutou, Venceu;
         public string Adversario = "";
-        public List<bool> Rodadas = new List<bool>();   // true: rodada do jogador
+        public RegistroDoDuelo Duelo = new RegistroDoDuelo();
         public int PontosGanhos;
     }
 
@@ -115,35 +119,14 @@ namespace ALotOfDamage.Core
         public static int LutasRestantes(ParametrosDaArena p, JogadorNaArena j, DateTime utc) =>
             Math.Max(0, p.LutasPorDia - (j.Dia == RegrasDaGuilda.Dia(utc) ? j.LutasNoDia : 0));
 
-        public static double Chance(ParametrosDaArena p, double meu, double dele)
-        {
-            double a = Math.Pow(Math.Max(1, meu), p.PesoDoPoder), b = Math.Pow(Math.Max(1, dele), p.PesoDoPoder);
-            if (double.IsInfinity(a) || double.IsInfinity(b)) return 0.5;
-            return Math.Max(p.ChanceMinima, Math.Min(1 - p.ChanceMinima, a / (a + b)));
-        }
-
-        // Melhor de N rodadas; para quando alguém fecha a maioria
-        public static ResultadoDaArena Lutar(ParametrosDaArena p, double meu, double dele, ISorteio sorteio)
-        {
-            double chance = Chance(p, meu, dele);
-            int precisa = p.Rodadas / 2 + 1, eu = 0, ele = 0;
-            var r = new ResultadoDaArena { Lutou = true };
-            while (eu < precisa && ele < precisa)
-            {
-                bool minha = sorteio.Proximo() < chance;
-                r.Rodadas.Add(minha);
-                if (minha) eu++; else ele++;
-            }
-            r.Venceu = eu > ele;
-            return r;
-        }
-
         // Só quem ataca muda de pontos, e perder não tira nada
         public static int PontosDaVitoria(ParametrosDaArena p, int meus, int dele) =>
             p.PontosPorVitoria + (dele > meus ? p.BonusPorSuperior : dele < meus - 100 ? -p.BonusPorSuperior : 0);
 
         // Gasta a luta, aplica o resultado e troca os adversários; null se não pode lutar com este
-        public static ResultadoDaArena Enfrentar(ParametrosDaArena p, JogadorNaArena j, string adversarioId, double meuPoder, ISorteio sorteio, DateTime utc)
+        // O defensor é procurado pelo id da oferta (o servidor monta os dois combatentes a partir dos saves)
+        public static ResultadoDaArena Enfrentar(ParametrosDaArena p, JogadorNaArena j, string adversarioId,
+            CombatenteDoDuelo eu, CombatenteDoDuelo defensor, int semente, DateTime utc)
         {
             var alvo = j.Ofertas.Find(o => o.JogadorId == adversarioId);
             if (alvo == null || LutasRestantes(p, j, utc) <= 0) return null;
@@ -151,8 +134,8 @@ namespace ALotOfDamage.Core
             if (j.Dia != dia) { j.Dia = dia; j.LutasNoDia = 0; }
             j.LutasNoDia++;
             j.LutasNaTemporada++;
-            var r = Lutar(p, meuPoder, alvo.Poder, sorteio);
-            r.Adversario = alvo.Nome;
+            var duelo = SimuladorDeDuelo.Simular(p, eu, defensor, semente);
+            var r = new ResultadoDaArena { Lutou = true, Venceu = duelo.Venceu, Adversario = alvo.Nome, Duelo = duelo };
             if (r.Venceu)
             {
                 r.PontosGanhos = PontosDaVitoria(p, j.Pontos, alvo.Pontos);

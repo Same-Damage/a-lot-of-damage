@@ -1804,9 +1804,12 @@
         "PontosPorVitoria": 20,
         "BonusPorSuperior": 10,
         "CristaisPorVitoria": 5,
-        "Rodadas": 5,
-        "PesoDoPoder": 0.5,
-        "ChanceMinima": 0.05,
+        "DuracaoDoDuelo": 90.0,
+        "VidaNoDuelo": 10.0,
+        "AtaquesPorSegundo": 1.5,
+        "CargaDaUltimatePorAtaque": 4.0,
+        "CargaDaUltimatePorHabilidade": 8.0,
+        "VariacaoDoDano": 0.15,
         "Ligas": [
             {
                 "Nome": "Bronze",

@@ -30,9 +30,7 @@ namespace ALotOfDamage.Visual
             var quadros = RegrasDoSprite.TodosOsQuadros((d, p, q) => detalhado
                 ? DesenhosDeBatalha.Follower(f.Familia, p, q)
                 : DesenhosDeFollower.Criar(f.Familia, d, p, q));
-            var joia = Paletas.Cor(RegrasDosItens.CorDaRaridade(f.Raridade), Color.white);
-            var paleta = Paletas.Criar(Paletas.Cor(f.Cor, Color.gray), Paletas.Cor(f.CorSecundaria, Color.white), new Color(0.1f, 0.08f, 0.12f),
-                brilho: joia);
+            var paleta = Paletas.DoFollower(f);
             // o desenho de batalha tem mais pixels e ocupa a mesma largura do comum
             float ajuste = detalhado
                 ? DesenhosDeFollower.Criar(f.Familia, DirecaoDoSprite.Lado, PoseDoSprite.Parado, 0).Largura / (float)quadros[0].Largura

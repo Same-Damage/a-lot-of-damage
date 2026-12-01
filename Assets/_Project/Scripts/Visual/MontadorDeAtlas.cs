@@ -93,6 +93,15 @@ namespace ALotOfDamage.Visual
 
         public static Color Luz(Color c) => Color.Lerp(c * 1.2f, new Color(1f, 0.96f, 0.75f), 0.22f);
 
+        // Paleta de um herói pelo visual dele; a arma entra com a cor que estiver usando
+        public static Color[] DoHeroi(AparenciaDeHeroi a, Color arma) =>
+            Criar(Cor(a.Roupa, Color.gray), Cor(a.Segunda, Color.gray), new Color(0.12f, 0.1f, 0.18f), Cor(a.Pele, Color.white), Cor(a.Cabelo, Color.black), arma);
+
+        // Paleta de um follower pelas cores da definição; a joia tem a cor da raridade
+        public static Color[] DoFollower(DefinicaoDeFollower f) =>
+            Criar(Cor(f.Cor, Color.gray), Cor(f.CorSecundaria, Color.white), new Color(0.1f, 0.08f, 0.12f),
+                brilho: Cor(RegrasDosItens.CorDaRaridade(f.Raridade), Color.white));
+
         public static Color[] Criar(Color principal, Color segunda, Color olho,
             Color? pele = null, Color? cabelo = null, Color? arma = null, Color? brilho = null)
         {
