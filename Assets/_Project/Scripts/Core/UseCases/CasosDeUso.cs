@@ -1108,6 +1108,53 @@ namespace ALotOfDamage.Core
         }
     }
 
+    public struct ResultadoDaMineracao
+    {
+        public int Unidades;   // unidades inteiras que entraram nos materiais
+        public int Fracoes;    // frações guardadas do material depois deste ciclo
+        public long Cristais;
+    }
+
+    // Entrega as frações que os ciclos de mineração renderam num veio (o MonoBehaviour conta o tempo e a reserva)
+    public class MinerarVeio : CasoDeUso
+    {
+        public MinerarVeio(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public int NivelDaPicareta => repositorio.Carregar().NivelDaPicareta;
+
+        public ResultadoDaMineracao Executar(string recursoId, int fracoes)
+        {
+            var r = catalogo.Recurso(recursoId);
+            if (!RegrasDaMineracao.EVeio(r) || fracoes <= 0) return default;
+            var p = repositorio.Carregar();
+            int unidades = p.ReceberFracoes(r.MaterialId, fracoes);
+            long cristais = RegrasDaMineracao.Cristais(r, unidades);
+            p.ReceberCristais(cristais);
+            for (int i = 0; i < unidades; i++) p.ContarColeta();
+            repositorio.Salvar(p);
+            return new ResultadoDaMineracao { Unidades = unidades, Fracoes = p.Fracoes(r.MaterialId), Cristais = cristais };
+        }
+    }
+
+    // Melhora a picareta na forja com ouro e minério de ferro
+    public class MelhorarPicareta : CasoDeUso
+    {
+        public MelhorarPicareta(IRepositorioDeProgresso r, ICatalogo c) : base(r, c) { }
+
+        public bool Executar()
+        {
+            var p = repositorio.Carregar();
+            int nivel = p.NivelDaPicareta;
+            double ouro = RegrasDaMineracao.OuroDaPicareta(nivel);
+            int minerio = RegrasDaMineracao.MinerioDaPicareta(nivel);
+            if (!RegrasDaMineracao.PodeMelhorar(nivel) || p.Ouro < ouro || p.Material(RegrasDaMineracao.MinerioDaPicaretaId) < minerio) return false;
+            p.Gastar(ouro, RegrasDaMineracao.MinerioDaPicaretaId, minerio);
+            p.MelhorarPicareta();
+            repositorio.Salvar(p);
+            return true;
+        }
+    }
+
     public struct SituacaoDaPocao
     {
         public DefinicaoDePocao Definicao;

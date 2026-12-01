@@ -53,7 +53,19 @@ namespace ALotOfDamage.Infrastructure
             new DefinicaoDeRecurso
             {
                 Id = "veio_minerio", Nome = "Veio de minério celeste", MaterialId = "minerio_celeste", NomeDoMaterial = "Minério celeste",
-                Forma = FormaDoRecurso.Minerio, Cor = "#5AB8F0", Golpes = 8, QuantidadeBase = 2, SegundosParaRebrotar = 70,
+                Forma = FormaDoRecurso.Veio, Cor = "#5AB8F0", SegundosPorCiclo = 3, ReservaEmFracoes = 60, SegundosParaRebrotar = 240,
+            },
+            // Veios: mineração longa (RegrasDaMineracao); o ferro melhora a picareta, o cristal bruto dá cristais do gacha
+            new DefinicaoDeRecurso
+            {
+                Id = "veio_de_ferro", Nome = "Veio de ferro", MaterialId = "minerio_de_ferro", NomeDoMaterial = "Minério de ferro",
+                Forma = FormaDoRecurso.Veio, Cor = "#C9A27A", SegundosPorCiclo = 4, ReservaEmFracoes = 120, SegundosParaRebrotar = 300,
+            },
+            new DefinicaoDeRecurso
+            {
+                Id = "veio_de_cristal", Nome = "Veio de cristal raro", MaterialId = "cristal_bruto", NomeDoMaterial = "Cristal bruto",
+                Forma = FormaDoRecurso.Veio, Cor = "#C47AF0", SegundosPorCiclo = 9, ReservaEmFracoes = 20, SegundosParaRebrotar = 1800,
+                CristaisPorUnidade = 5,
             },
         };
 
