@@ -175,6 +175,12 @@ $proj  = "C:\Users\vitor\Downloads\Profile\ALotOfDamage"
 
 **CI (a fazer):** criar um GitHub Actions com o GameCI (`game-ci/unity-test-runner`) que rode EditMode e PlayMode em todo PR e bloqueie o merge se falhar, com a licença da Unity nos secrets do repositório. Assim ninguém precisa rodar a suíte na máquina a cada mudança. Até lá, os testes continuam sendo rodados localmente com os comandos acima.
 
+O `docs/roteiro.pdf` é gerado do `docs/roteiro.md` pelo `docs/md_para_pdf.py` (ReportLab: `pip install reportlab`). Ao mudar o roteiro, gere de novo e commite junto:
+
+```powershell
+python docs/md_para_pdf.py docs/roteiro.md docs/roteiro.pdf
+```
+
 A planilha `docs/balanceamento.csv` é gerada pelas mesmas fórmulas do jogo (`RegrasDeUpgrade`). Ao mudar fórmula ou valor de balanceamento, gere de novo e commite junto.
 
 Com o editor aberto, use **Window → General → Test Runner**.
@@ -243,7 +249,22 @@ Regras:
 - **Estilo dos elementos novos (obrigatório)**: todo elemento de interface novo sem peça no atlas (barra, moldura, orbe, botão, ícone, selo) é **desenhado em pixel art no `Core`**, como os personagens: uma composição em `DesenhoEmPixels` com `Tons`, contorno escuro (`Contornar`), luz vindo de cima à esquerda (lado claro, lado em sombra), volume em faixas de tom com pontilhado nas divisas e detalhes de objeto de RPG (garras, coroa, rebites, frisos gravados, joias, couro, madeira, pergaminho). Na Unity, `SpriteDeDesenho.Criar` aplica a paleta, filtro Point e 3 unidades de canvas por pixel (`SpriteDeDesenho.Escala`), o mesmo grão para tudo. Exemplos a seguir: `DesenhosDaInterface` (barra de batalha com orbes) e `DesenhosDeIcones` (ícones de menu e de habilidade, 24×24, com a paleta de `IconesDoHud`).
 - **O que não fazer**: formas geométricas lisas (círculo, retângulo arredondado, gradiente) com borda dourada e chamar de moldura; pixelar uma forma lisa sem redesenhar; ícone feito por distância/SDF. Antes de desenhar, olhe as referências (Legend Online, Wartune Ultra) e pense no objeto (do que é feito, onde bate a luz, que ornamento tem), sem copiar a arte deles. Gere uma prévia em PNG e olhe antes de entregar.
 - **Toda mudança de design é mostrada no chat**: ao mudar qualquer parte visual (interface, ícone, sprite, cenário), mande a imagem (prévia em PNG ou print do jogo) para quem pediu, direto na conversa, sem esperar pedido. Assim ninguém precisa abrir o projeto para ver o resultado.
-- **Paleta do jogo (obrigatória)**: as 26 cores da paleta TY - Celestial Sapien 26 (de Toby_Yasha), em `PaletaDoJogo` (`Core`), são a base do jogo inteiro: interface, ícones e toda arte nova. Cor fora dela só com motivo (tinta branca que não muda o sprite, transparência). Arte antiga é trazida para a paleta com `PaletaDoJogo.MaisProxima`.
+- **Paleta do jogo (obrigatória, vale para TODO elemento de UI)**: toda cor da interface (texto, painel, moldura, botão, barra, ícone, selo, brilho, fundo, peça do atlas) e de toda arte nova sai das 26 cores da paleta **TY - Celestial Sapien 26** (de Toby_Yasha), em `PaletaDoJogo` (`Core`):
+
+  | Tom | Hex | Tom | Hex | Tom | Hex |
+  |---|---|---|---|---|---|
+  | Pergaminho | `#e6dac5` | Couro | `#5a4439` | PinhoEscuro | `#2c403c` |
+  | Areia | `#e4c183` | Ardosia | `#4f4d60` | Pedra | `#919284` |
+  | Mostarda | `#b1993a` | Ameixa | `#443236` | PedraEscura | `#666861` |
+  | Cobre | `#ca7c3b` | Carvao | `#302b25` | Chumbo | `#444d4e` |
+  | Madeira | `#80592e` | Musgo | `#96c359` | Grafite | `#353535` |
+  | Ferrugem | `#9c4429` | Oliva | `#606a40` | Breu | `#202020` |
+  | Vinho | `#682c32` | Pinho | `#416553` | Ceu | `#7899bf` |
+  | Lavanda | `#9f81c5` | Malva | `#7a6260` | Mar | `#407685` |
+  | Noite | `#2f4063` | Sombra | `#32293c` | | |
+
+  Antes de usar uma cor, ela tem que estar nessa tabela. Cor fora dela só com motivo (tinta branca que não muda o sprite, transparência, escurecer/clarear por tom de botão). Arte gerada por IA ou recebida de fora entra com o prompt pedindo essa paleta e é trazida para a cor mais próxima (`PaletaDoJogo.MaisProxima`). Cada uso tem nome no `TemaVisual` (ouro = Areia/Mostarda/Madeira, fundos = Noite/Sombra/Breu, texto = Pergaminho, apagado = Pedra, positivo = Musgo, negativo = Ferrugem, destaque = Ceu, magia = Lavanda; raridades: Comum Pedra, Incomum Musgo, Raro Ceu, Épico Lavanda, Lendário Cobre).
+- **Direção da interface**: RPG de fantasia em azul-marinho e dourado, em pixel art: painéis azul-noite com moldura de ouro e joias azuis, abas em placa (ativa dourada), estandarte no título da seção, faixa dourada com setas no item escolhido, moedas em pílulas com ícone, botão principal dourado e os outros azuis, brilho colorido por raridade, slot vazio com a peça apagada, círculo de runas sob o herói e paisagem escurecida atrás do menu. Elemento novo segue esse visual e essa paleta.
 - **Cores da interface pelo uso**: janela nenhuma cria `new Color` nem escreve hex. Use as cores nomeadas do `TemaVisual` (Ouro, OuroEscuro, Texto, TextoApagado, Positivo, Negativo, Destaque, Magia, fundos, linhas, cores de combate e `Raridade(r)`), todas tiradas da paleta; transparência com `ComAlfa`. No rich text, `TemaVisual.HexPositivo`/`HexOuro`/`HexApagado` ou `TemaVisual.Colorir`. Cor nova entra no `TemaVisual` com nome de uso.
 - **Estilos de texto**: todo texto usa um `EstiloDeTexto` (tamanho, cor, peso, sombra e contorno): Titulo (34), Subtitulo (28), Corpo (22), Legenda (18) e Numero (24), mais os especiais com nome (Dano, DanoDoDuelo, Destaque, TituloDeTela, TituloDaAbertura, Selo, RotuloDoMapa). Variação só por `Com(cor, negrito)`; nada de tamanho de fonte em número solto.
 - **Microinterações**: todo elemento clicável responde ao jogador. Botões do `KitDeInterface.Botao` e do `BotaoDeIcone` ganham `MicrointeracaoDoBotao` (cresce sob o cursor ou seleção do controle, afunda ao apertar, pulinho e clique curto ao soltar; regras em `RegrasDaMicrointeracao`). Clicável novo feito à mão chama `MicrointeracaoDoBotao.Em(botao)`. A animação usa tempo sem escala e se desliga parada (nada de Update à toa).
