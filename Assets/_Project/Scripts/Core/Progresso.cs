@@ -30,6 +30,16 @@ namespace ALotOfDamage.Core
 
         // A classe é escolhida ao criar o personagem e não muda
         public void EscolherClasse(string id) { if (!string.IsNullOrEmpty(id)) ClasseId = id; }
+        // Bloco do mundo dos Campos Verdes onde o personagem está; bloco de mar é ignorado
+        public int ColunaDoBloco { get; private set; } = RegrasDoMundo.ColunaInicial;
+        public int LinhaDoBloco { get; private set; } = RegrasDoMundo.LinhaInicial;
+        public void EntrarNoBloco(int coluna, int linha)
+        {
+            if (!MapaDosCamposVerdes.Andavel(coluna, linha)) return;
+            ColunaDoBloco = coluna;
+            LinhaDoBloco = linha;
+        }
+
         public void GirarCamera(float graus) => GiroDaCamera = ((graus % 360) + 360) % 360;
 
         public int Estagio { get; private set; } = 1;
@@ -396,6 +406,7 @@ namespace ALotOfDamage.Core
         public DadosDoProgresso Exportar() => new DadosDoProgresso
         {
             Ouro = Ouro, Vitorias = Vitorias, ClasseId = ClasseId, FollowerAtivoId = FollowerAtivoId, HeroiId = HeroiId, GiroDaCamera = GiroDaCamera, DistanciaDaCamera = DistanciaDaCamera,
+            ColunaDoBloco = ColunaDoBloco, LinhaDoBloco = LinhaDoBloco,
             CombateAutomatico = CombateAutomatico,
             Estagio = Estagio, VitoriasNoEstagio = VitoriasNoEstagio,
             Niveis = Pares(niveis), Materiais = Pares(materiais), Derrotas = Pares(derrotas),
@@ -431,6 +442,7 @@ namespace ALotOfDamage.Core
             p.AproximarCamera(d.DistanciaDaCamera);
             p.CombateAutomatico = d.CombateAutomatico;
             p.GirarCamera(float.IsNaN(d.GiroDaCamera) || float.IsInfinity(d.GiroDaCamera) ? GiroPadraoDaCamera : d.GiroDaCamera);
+            p.EntrarNoBloco(d.ColunaDoBloco, d.LinhaDoBloco);
             p.Estagio = Math.Max(1, d.Estagio);
             p.VitoriasNoEstagio = Math.Max(0, d.VitoriasNoEstagio);
             Preencher(p.niveis, d.Niveis);
@@ -569,6 +581,8 @@ namespace ALotOfDamage.Core
         public string HeroiId;
         public float GiroDaCamera = Progresso.GiroPadraoDaCamera;
         public float DistanciaDaCamera = RegrasDaCamera.DistanciaPadrao;
+        public int ColunaDoBloco = RegrasDoMundo.ColunaInicial;
+        public int LinhaDoBloco = RegrasDoMundo.LinhaInicial;
         public bool CombateAutomatico;
         public int Estagio = 1;
         public int VitoriasNoEstagio;

@@ -1,15 +1,34 @@
 using System;
 using System.Collections.Generic;
 using ALotOfDamage.Core;
+using ALotOfDamage.Infrastructure;
+using Unity.AI.Navigation;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.Rendering;
+using VContainer;
 
 namespace ALotOfDamage.World
 {
     // Monta em jogo o bloco em que o jogador está (terreno, vegetação e construções), troca de bloco
-    // quando ele chega numa passagem e avisa o minimapa
+    // quando ele chega numa passagem e avisa o minimapa. No mapa, só vale na região do mundo em blocos
+    // (RegrasDoMundo.UsaBlocos): aí desliga a ilha e leva monstros e coleta para o bloco atual.
+    // Roda antes dos outros para o chão e o NavMesh existirem quando eles começam
+    [DefaultExecutionOrder(-50)]
     public class MundoDosBlocos : MonoBehaviour
     {
+        ConsultarCampanha consultarCampanha;
+        BlocoDoJogador blocoDoJogador;
+        FluxoDeEncontro encontro;
+
+        [Inject]
+        public void Construir(ConsultarCampanha consultarCampanha, BlocoDoJogador blocoDoJogador, FluxoDeEncontro encontro)
+        {
+            this.consultarCampanha = consultarCampanha;
+            this.blocoDoJogador = blocoDoJogador;
+            this.encontro = encontro;
+        }
+
         const float PassoDaMalha = 1.5f;
         const float MetrosPorTextura = 64f / 12f;
         const float MetrosPorPixelDaPeca = 0.7f / 12f;
@@ -22,7 +41,17 @@ namespace ALotOfDamage.World
         public Texture2D grama, terra, rocha, agua, trigo, areia;
         public Texture2D[] pecas;          // sprites de natureza, achados pelo nome
         public Texture2D mapaDoMundo;
-        public int coluna = 6, linha = 2;
+        public int coluna = RegrasDoMundo.ColunaInicial, linha = RegrasDoMundo.LinhaInicial;
+
+        [Tooltip("Cena de teste dos blocos: monta o mundo em qualquer região da campanha")]
+        public bool sempre;
+
+        [Header("Mapa da campanha (vazios na cena de teste dos blocos)")]
+        public CenarioDaRegiao cenario;     // fica só com luz, névoa e pós-processamento
+        public GameObject muralha;          // a parede da ilha
+        public MiniMapa miniMapaDaIlha;
+        public InimigoDoMapa[] monstros = new InimigoDoMapa[0];
+        public PontoDeColeta[] coletas = new PontoDeColeta[0];
 
         readonly Dictionary<string, Material> materiais = new Dictionary<string, Material>();
         byte[] grade;
@@ -30,13 +59,30 @@ namespace ALotOfDamage.World
         Transform bloco;
         Mesh malha, malhaDoEntorno;
         MiniMapaDosBlocos miniMapa;
+        readonly HashSet<InimigoDoMapa> semLugar = new HashSet<InimigoDoMapa>();
 
         void Start()
         {
+            if (!sempre && consultarCampanha != null && !consultarCampanha.Executar().MundoEmBlocos)
+            {
+                enabled = false;
+                return;
+            }
+            if (cenario)
+            {
+                cenario.soAmbiente = true;
+                if (cenario.TryGetComponent<NavMeshSurface>(out var navDaIlha)) navDaIlha.enabled = false;
+            }
+            if (muralha) muralha.SetActive(false);
+            if (miniMapaDaIlha) miniMapaDaIlha.gameObject.SetActive(false);
+            if (blocoDoJogador != null) (coluna, linha) = blocoDoJogador.Atual;
+
             miniMapa = gameObject.AddComponent<MiniMapaDosBlocos>();
             miniMapa.Montar(jogador, mapaDoMundo);
             grade = Resources.Load<TextAsset>("terreno_campos").bytes;
             Montar();
+            // de volta da batalha ou da cidade, o MovimentoDoJogador já leva ao ponto de onde saiu
+            if (encontro != null && encontro.TemPosicaoDeRetorno) return;
             var (x, z) = relevo.Chegada(Direcao.Sul);
             Levar(x, z);
         }
@@ -50,6 +96,7 @@ namespace ALotOfDamage.World
             if (d == null || !MapaDosCamposVerdes.TemPassagem(coluna, linha, d.Value)) return;
 
             (coluna, linha) = MapaDosCamposVerdes.Vizinho(coluna, linha, d.Value);
+            blocoDoJogador?.Guardar(coluna, linha);
             Montar();
             // chega na mesma altura da borda: o terreno continua de um bloco no outro
             float aoLongo = d == Direcao.Leste || d == Direcao.Oeste ? p.z : p.x;
@@ -74,8 +121,45 @@ namespace ALotOfDamage.World
             var construcoes = ConstrucoesDoBloco.Do(relevo);
             foreach (var item in vegetacao) Plantar(item);
             foreach (var c in construcoes) Construir(c);
+            AssarNavMesh();
+            Povoar();
             miniMapa.MostrarBloco(coluna, linha, relevo, vegetacao, construcoes);
         }
+
+        // ---------- monstros e coleta ----------
+
+        // NavMesh só do bloco (chão, paredes, árvores e construções), para os monstros vagarem
+        void AssarNavMesh()
+        {
+            if (monstros.Length == 0) return;
+            var superficie = bloco.gameObject.AddComponent<NavMeshSurface>();
+            superficie.collectObjects = CollectObjects.Children;
+            superficie.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            superficie.BuildNavMesh();
+        }
+
+        // Monstros e pontos de coleta vão para lugares livres do bloco; o que não couber fica escondido
+        void Povoar()
+        {
+            var lugares = relevo.Lugares(monstros.Length + coletas.Length, 1);
+            string nome = MapaDosCamposVerdes.Nome(coluna, linha);
+            int i = 0;
+            foreach (var m in monstros)
+            {
+                // só reativa quem foi escondido por falta de lugar: o chefe fora do estágio de chefe continua desligado
+                if (i >= lugares.Count) { if (m.gameObject.activeSelf) { semLugar.Add(m); m.gameObject.SetActive(false); } continue; }
+                if (semLugar.Remove(m)) m.gameObject.SetActive(true);
+                m.Reposicionar(Lugar(lugares[i++], 1), nome);
+            }
+            foreach (var c in coletas)
+            {
+                bool cabe = i < lugares.Count;
+                c.gameObject.SetActive(cabe);
+                if (cabe) c.Reposicionar(Lugar(lugares[i++], 0));
+            }
+        }
+
+        Vector3 Lugar((float X, float Z) l, float acima) => new Vector3(l.X, relevo.Altura(l.X, l.Z) + acima, l.Z);
 
         // ---------- terreno ----------
 

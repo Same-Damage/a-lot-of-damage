@@ -33,10 +33,21 @@ namespace ALotOfDamage.World
         {
             recurso = catalogo?.Recurso(recursoId);
             if (recurso == null) { enabled = false; return; }
-            // pisa no chão da ilha, onde quer que o construtor tenha posto
+            Pisar();
+            Montar();
+        }
+
+        // pisa no chão, onde quer que o construtor (ou a troca de bloco) tenha posto
+        void Pisar()
+        {
             if (Physics.Raycast(transform.position + Vector3.up * 30, Vector3.down, out var chao, 80f))
                 transform.position = chao.point;
-            Montar();
+        }
+
+        public void Reposicionar(Vector3 posicao)
+        {
+            transform.position = posicao;
+            Pisar();
         }
 
         public void Golpear()
