@@ -23,6 +23,13 @@ namespace ALotOfDamage.Core
         public const float PixelsPorMetroMinimo = 0.5f, PixelsPorMetroMaximo = 8f;
         const float FatorPorPasso = 1.5f;
 
+        // Graus a partir do norte, no sentido do relógio, do último passo; parado ou teletransportado, não muda
+        public static float Rumo(float dx, float dz, float anterior)
+        {
+            float d = dx * dx + dz * dz;
+            return d < 0.000001f || d > 25 ? anterior : (float)(Math.Atan2(dx, dz) * 180 / Math.PI);
+        }
+
         public static string Coordenada(float x, float z) => $"X {(int)Math.Round(x)}  Z {(int)Math.Round(z)}";
 
         // Posição na tela (relativa ao centro); fora do raio, fica presa na borda e "dentro" vem false
