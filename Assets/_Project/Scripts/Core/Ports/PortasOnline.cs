@@ -53,6 +53,12 @@ namespace ALotOfDamage.Core
         Task<PaginaDoRanking> Buscar(TipoDeRanking tipo, int quantos);
     }
 
+    // Mesas de xadrez da taverna: o servidor confere os lances e paga as apostas
+    public interface IServicoDoXadrez
+    {
+        Task<VistaDoXadrez> Pedir(PedidoDoXadrez pedido);
+    }
+
     public interface IServicoDeGuilda
     {
         Task<VistaDaGuilda> Pedir(PedidoDeGuilda pedido);
@@ -75,6 +81,10 @@ namespace ALotOfDamage.Core
     {
         void IrParaCidade();
         void VoltarAoMapa();
+        void EntrarNaTaverna();
+        void SairDaTaverna();
+        // true uma vez depois de sair da taverna: a cidade põe o herói na porta dela
+        bool ConsumirSaidaDaTaverna();
     }
 
     // Leva o jogador do mapa para a luta contra o chefe da guilda

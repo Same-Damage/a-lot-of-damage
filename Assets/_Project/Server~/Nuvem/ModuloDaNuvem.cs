@@ -73,6 +73,16 @@ namespace ALotOfDamage.Nuvem
             Recepcao.Escrever(await new ServicoDaArena(new ArmazemDaNuvem(ctx, api), new PosicoesDaNuvem(ctx, api), Recepcao.Arena, new SorteioSeguro(), ctx.PlayerId, DateTime.UtcNow)
                 .Executar(Recepcao.Ler<PedidoDaArena>(pedido)));
 
+        [CloudCodeFunction("Xadrez")]
+        public async Task<string> Xadrez(IExecutionContext ctx, IGameApiClient api, string pedido)
+        {
+            string nome = "";
+            try { nome = (await api.PlayerNamesApi.GetNameAsync(ctx, ctx.AccessToken, ctx.PlayerId, true)).Data?.Name ?? ""; }
+            catch (ApiException) { }
+            return Recepcao.Escrever(await new ServicoDoXadrez(new ArmazemDaNuvem(ctx, api), ctx.PlayerId, nome, DateTime.UtcNow)
+                .Executar(Recepcao.Ler<PedidoDoXadrez>(pedido)));
+        }
+
         [CloudCodeFunction("Denunciar")]
         public Task<bool> Denunciar(IExecutionContext ctx, IGameApiClient api, string denuncia) =>
             new ServicoDeDenuncias(new ArmazemDaNuvem(ctx, api), ctx.PlayerId, DateTime.UtcNow).Registrar(Recepcao.Ler<Denuncia>(denuncia));

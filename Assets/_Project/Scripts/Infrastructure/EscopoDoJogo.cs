@@ -68,6 +68,8 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<ColetarRecurso>(Lifetime.Singleton);
             builder.Register<MinerarVeio>(Lifetime.Singleton);
             builder.Register<MelhorarPicareta>(Lifetime.Singleton);
+            builder.Register<GuardarVidaDoHeroi>(Lifetime.Singleton);
+            builder.Register<DescansarNaTaverna>(Lifetime.Singleton);
             builder.Register<ConsultarLiberacao>(Lifetime.Singleton);
             builder.Register<ProximaCena>(Lifetime.Singleton);
             builder.Register<MarcarCenaVista>(Lifetime.Singleton);
@@ -101,6 +103,7 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<RegistrarDuelo>(Lifetime.Singleton);
             builder.Register<SincronizarProgresso>(Lifetime.Singleton);
             builder.Register<GuildaDoJogador>(Lifetime.Singleton);
+            builder.Register<XadrezDoJogador>(Lifetime.Singleton);
             builder.Register<ArenaDoJogador>(Lifetime.Singleton);
             builder.Register<ConversaDoJogador>(Lifetime.Singleton);
             builder.Register<IBloqueados, BloqueadosNoAparelho>(Lifetime.Singleton);
@@ -113,7 +116,7 @@ namespace ALotOfDamage.Infrastructure
             builder.RegisterInstance<IGuardaDaSincronia>(new GuardaDaSincroniaEmArquivo(CaminhoDoSave, SystemInfo.deviceModel));
             if (RodandoTestes || string.IsNullOrEmpty(Application.cloudProjectId))
             {
-                builder.Register<OnlineDesligado>(Lifetime.Singleton).As<IContaOnline, INuvemDeProgresso, IRanking, IServicoDeGuilda>().As<IServicoDaArena, ITransporteDeChat, IServicoDeDenuncias>();
+                builder.Register<OnlineDesligado>(Lifetime.Singleton).As<IContaOnline, INuvemDeProgresso, IRanking, IServicoDeGuilda>().As<IServicoDaArena, ITransporteDeChat, IServicoDeDenuncias>().As<IServicoDoXadrez>();
                 return;
             }
             builder.Register<IContaOnline, ContaDaUnity>(Lifetime.Singleton);
@@ -121,6 +124,7 @@ namespace ALotOfDamage.Infrastructure
             builder.Register<IRanking, RankingDaUnity>(Lifetime.Singleton);
             builder.Register<IServicoDeGuilda, GuildaDaUnity>(Lifetime.Singleton);
             builder.Register<IServicoDaArena, ArenaDaUnity>(Lifetime.Singleton);
+            builder.Register<IServicoDoXadrez, XadrezDaUnity>(Lifetime.Singleton);
             builder.Register<ITransporteDeChat, ChatDaUnity>(Lifetime.Singleton);
             builder.Register<IServicoDeDenuncias, DenunciasDaUnity>(Lifetime.Singleton);
         }

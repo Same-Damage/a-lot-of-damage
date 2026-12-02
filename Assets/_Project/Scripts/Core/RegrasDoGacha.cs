@@ -19,6 +19,8 @@ namespace ALotOfDamage.Core
         public double BonusPorEstrela = 0.2;           // cada estrela acima da 1ª soma 20% no efeito e no dano
         public int MaximoDeEstrelas = 5;
         public int CristaisPorEstrelaExtra = 50;       // repetido com estrelas no máximo devolve cristais
+        public int EssenciaPorEstrelaExtra = 10;       // ...e essência de follower
+        public double EssenciaPorHoraDeExpedicao = 2;
 
         // De onde vêm os cristais (além das conquistas)
         public int CristaisPorChefe = 25;

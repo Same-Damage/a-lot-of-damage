@@ -51,7 +51,7 @@ namespace ALotOfDamage.UI
             {
                 var r = coletar.Executar(i);
                 if (r == null) return;
-                string texto = $"{r.Value.Follower} voltou: +{r.Value.Cristais} cristais";
+                string texto = $"{r.Value.Follower} voltou: +{r.Value.Cristais} cristais  +{r.Value.Essencia} essência";
                 foreach (var m in r.Value.Materiais) texto += $"  +{m.Valor} {catalogo.NomeDoMaterial(m.Id)}";
                 if (r.Value.Itens > 0) texto += $"  +{r.Value.Itens} item(ns)";
                 faixa.Mostrar(texto, 2.5f);

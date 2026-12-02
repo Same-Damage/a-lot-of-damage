@@ -72,23 +72,13 @@ namespace ALotOfDamage.World
             m.Transformacao = Matrix4x4.TRS(r * new Vector3(0, 0, distancia), r * Quaternion.Euler(0, 180, 0), Vector3.one * escala);
         }
 
-        static void Bloco(Malhas m, int parte, Vector3 centroDaBase, Vector3 t)
-        {
-            Vector3 P(float x, float y, float z) => centroDaBase + new Vector3(x * t.x / 2, y * t.y, z * t.z / 2);
-            m.Quad(parte, P(-1, 0, -1), P(-1, 1, -1), P(1, 1, -1), P(1, 0, -1));
-            m.Quad(parte, P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1), P(-1, 0, 1));
-            m.Quad(parte, P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1), P(-1, 0, -1));
-            m.Quad(parte, P(1, 0, -1), P(1, 1, -1), P(1, 1, 1), P(1, 0, 1));
-            m.Quad(parte, P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1));
-        }
-
         static void Casa(Malhas m, float graus, float distancia, float largura, float fundo, float altura, int telha, bool placa)
         {
             Em(m, graus, distancia);
-            Bloco(m, PedraEscura, Vector3.zero, new Vector3(largura + 0.3f, 0.6f, fundo + 0.3f));
-            Bloco(m, Parede, Vector3.zero, new Vector3(largura, altura, fundo));
+            m.Bloco(PedraEscura, Vector3.zero, new Vector3(largura + 0.3f, 0.6f, fundo + 0.3f));
+            m.Bloco(Parede, Vector3.zero, new Vector3(largura, altura, fundo));
             foreach (float x in new[] { -1f, 1f }) foreach (float z in new[] { -1f, 1f })
-                Bloco(m, Madeira, new Vector3(x * largura / 2, 0, z * fundo / 2), new Vector3(0.35f, altura, 0.35f));
+                m.Bloco(Madeira, new Vector3(x * largura / 2, 0, z * fundo / 2), new Vector3(0.35f, altura, 0.35f));
             float l = largura / 2 + 0.6f, f = fundo / 2 + 0.6f, topo = altura + fundo * 0.5f;
             Vector3 a = new Vector3(-l, altura, f), b = new Vector3(l, altura, f), c = new Vector3(l, altura, -f), d = new Vector3(-l, altura, -f);
             Vector3 e = new Vector3(-l, topo, 0), g = new Vector3(l, topo, 0);
@@ -98,15 +88,15 @@ namespace ALotOfDamage.World
             m.Triangulo(Madeira, c, g, b);
             m.Quad(Madeira, a, d, c, b);
             float frente = fundo / 2;
-            Bloco(m, Madeira, new Vector3(0, 0, frente), new Vector3(1.5f, 2.5f, 0.2f));
+            m.Bloco(Madeira, new Vector3(0, 0, frente), new Vector3(1.5f, 2.5f, 0.2f));
             foreach (float x in new[] { -0.32f, 0.32f })
             {
-                Bloco(m, Madeira, new Vector3(x * largura, 1.3f, frente), new Vector3(1.3f, 1.3f, 0.16f));
-                Bloco(m, Ouro, new Vector3(x * largura, 1.45f, frente), new Vector3(1f, 1f, 0.24f));
+                m.Bloco(Madeira, new Vector3(x * largura, 1.3f, frente), new Vector3(1.3f, 1.3f, 0.16f));
+                m.Bloco(Ouro, new Vector3(x * largura, 1.45f, frente), new Vector3(1f, 1f, 0.24f));
             }
             if (!placa) return;
-            Bloco(m, Madeira, new Vector3(0, 2.8f, frente + 0.3f), new Vector3(3f, 0.9f, 0.2f));
-            Bloco(m, Ouro, new Vector3(0, 3.05f, frente + 0.36f), new Vector3(1.6f, 0.4f, 0.2f));
+            m.Bloco(Madeira, new Vector3(0, 2.8f, frente + 0.3f), new Vector3(3f, 0.9f, 0.2f));
+            m.Bloco(Ouro, new Vector3(0, 3.05f, frente + 0.36f), new Vector3(1.6f, 0.4f, 0.2f));
         }
 
         // Coliseu do duelo, numa ilhota ao norte: chão de areia, muro em anel, arquibancadas e bandeiras
@@ -125,14 +115,14 @@ namespace ALotOfDamage.World
                 var rot = Quaternion.Euler(0, a, 0);
                 // muro baixo em volta da areia, arquibancada em dois degraus atrás
                 m.Transformacao = Matrix4x4.TRS(c + rot * new Vector3(0, 0, r + 0.6f), rot, Vector3.one);
-                Bloco(m, PedraEscura, Vector3.zero, new Vector3(3.6f, 1.6f, 1.1f));
+                m.Bloco(PedraEscura, Vector3.zero, new Vector3(3.6f, 1.6f, 1.1f));
                 m.Transformacao = Matrix4x4.TRS(c + rot * new Vector3(0, 0, r + 2.4f), rot, Vector3.one);
-                Bloco(m, Pedra, Vector3.zero, new Vector3(4.2f, 2.4f, 2f));
+                m.Bloco(Pedra, Vector3.zero, new Vector3(4.2f, 2.4f, 2f));
                 m.Transformacao = Matrix4x4.TRS(c + rot * new Vector3(0, 0, r + 4.2f), rot, Vector3.one);
-                Bloco(m, Pedra, Vector3.zero, new Vector3(4.8f, 3.6f, 2f));
+                m.Bloco(Pedra, Vector3.zero, new Vector3(4.8f, 3.6f, 2f));
                 if (i % 4 != 0) continue;
                 m.Cilindro(Madeira, new Vector3(0, 3.6f, 0), 0.1f, 0.08f, 2.4f, 5);
-                Bloco(m, i % 8 == 0 ? Telha : TelhaAzul, new Vector3(0.6f, 5.2f, 0), new Vector3(1.2f, 0.7f, 0.06f));
+                m.Bloco(i % 8 == 0 ? Telha : TelhaAzul, new Vector3(0.6f, 5.2f, 0), new Vector3(1.2f, 0.7f, 0.06f));
             }
             m.Transformacao = Matrix4x4.identity;
         }
@@ -140,14 +130,14 @@ namespace ALotOfDamage.World
         static void Ferraria(Malhas m)
         {
             Em(m, 180, 23);
-            Bloco(m, PedraEscura, new Vector3(0, 0, -1.6f), new Vector3(7, 3.4f, 1));
-            foreach (float x in new[] { -3.2f, 3.2f }) Bloco(m, Madeira, new Vector3(x, 0, 2f), new Vector3(0.4f, 3f, 0.4f));
+            m.Bloco(PedraEscura, new Vector3(0, 0, -1.6f), new Vector3(7, 3.4f, 1));
+            foreach (float x in new[] { -3.2f, 3.2f }) m.Bloco(Madeira, new Vector3(x, 0, 2f), new Vector3(0.4f, 3f, 0.4f));
             m.Quad(Telha, new Vector3(4, 2.9f, 2.8f), new Vector3(4, 4.2f, -2.4f), new Vector3(-4, 4.2f, -2.4f), new Vector3(-4, 2.9f, 2.8f));
             m.Quad(Madeira, new Vector3(-4, 2.85f, 2.8f), new Vector3(-4, 4.15f, -2.4f), new Vector3(4, 4.15f, -2.4f), new Vector3(4, 2.85f, 2.8f));
-            Bloco(m, Madeira, new Vector3(1.4f, 0, 0.8f), new Vector3(0.9f, 0.8f, 0.9f));
-            Bloco(m, Ferro, new Vector3(1.4f, 0.8f, 0.8f), new Vector3(1.5f, 0.45f, 0.6f));
-            Bloco(m, Pedra, new Vector3(-1.4f, 0, -0.4f), new Vector3(2, 1.1f, 1.6f));
-            Bloco(m, Ouro, new Vector3(-1.4f, 1.05f, -0.4f), new Vector3(1.4f, 0.2f, 1f));
+            m.Bloco(Madeira, new Vector3(1.4f, 0, 0.8f), new Vector3(0.9f, 0.8f, 0.9f));
+            m.Bloco(Ferro, new Vector3(1.4f, 0.8f, 0.8f), new Vector3(1.5f, 0.45f, 0.6f));
+            m.Bloco(Pedra, new Vector3(-1.4f, 0, -0.4f), new Vector3(2, 1.1f, 1.6f));
+            m.Bloco(Ouro, new Vector3(-1.4f, 1.05f, -0.4f), new Vector3(1.4f, 0.2f, 1f));
         }
 
         static void Fonte(Malhas m)
@@ -172,8 +162,8 @@ namespace ALotOfDamage.World
         static void Barraca(Malhas m, float graus, float distancia)
         {
             Em(m, graus, distancia);
-            Bloco(m, Madeira, Vector3.zero, new Vector3(2.8f, 0.9f, 1f));
-            foreach (float x in new[] { -1.3f, 1.3f }) Bloco(m, Madeira, new Vector3(x, 0, -0.5f), new Vector3(0.16f, 2.4f, 0.16f));
+            m.Bloco(Madeira, Vector3.zero, new Vector3(2.8f, 0.9f, 1f));
+            foreach (float x in new[] { -1.3f, 1.3f }) m.Bloco(Madeira, new Vector3(x, 0, -0.5f), new Vector3(0.16f, 2.4f, 0.16f));
             int cor = graus > 150 ? TelhaAzul : Telha;
             m.Quad(cor, new Vector3(1.6f, 2f, 0.9f), new Vector3(1.6f, 2.6f, -0.8f), new Vector3(-1.6f, 2.6f, -0.8f), new Vector3(-1.6f, 2f, 0.9f));
             m.Quad(cor, new Vector3(-1.6f, 2f, 0.9f), new Vector3(-1.6f, 2.6f, -0.8f), new Vector3(1.6f, 2.6f, -0.8f), new Vector3(1.6f, 2f, 0.9f));

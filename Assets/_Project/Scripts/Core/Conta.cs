@@ -28,6 +28,8 @@ namespace ALotOfDamage.Core
     public class DadosDaConta
     {
         public long Cristais;
+        public long Essencia;
+        public long SaldoDoXadrez;
         public List<ParDeValor> Followers = new List<ParDeValor>();
         public int InvocacoesSemEpico, InvocacoesSemLendario;
         public List<FichaDoPersonagem> Personagens = new List<FichaDoPersonagem>();
@@ -156,6 +158,8 @@ namespace ALotOfDamage.Core
             if (ficha == null) return null;
             var d = ficha.Progresso ?? new DadosDoProgresso();
             d.Cristais = conta.Cristais;
+            d.Essencia = conta.Essencia;
+            d.SaldoDoXadrez = conta.SaldoDoXadrez;
             d.Followers = new List<ParDeValor>(conta.Followers);
             d.InvocacoesSemEpico = conta.InvocacoesSemEpico;
             d.InvocacoesSemLendario = conta.InvocacoesSemLendario;
@@ -170,6 +174,8 @@ namespace ALotOfDamage.Core
             if (ficha == null) return;
             var d = p.Exportar();
             conta.Cristais = d.Cristais;
+            conta.Essencia = d.Essencia;
+            conta.SaldoDoXadrez = d.SaldoDoXadrez;
             conta.Followers = new List<ParDeValor>(d.Followers);
             conta.InvocacoesSemEpico = d.InvocacoesSemEpico;
             conta.InvocacoesSemLendario = d.InvocacoesSemLendario;
@@ -238,7 +244,7 @@ namespace ALotOfDamage.Core
             }
             var conta = new DadosDaConta
             {
-                Cristais = d.Cristais, Followers = new List<ParDeValor>(d.Followers ?? new List<ParDeValor>()),
+                Cristais = d.Cristais, Essencia = d.Essencia, SaldoDoXadrez = d.SaldoDoXadrez, Followers = new List<ParDeValor>(d.Followers ?? new List<ParDeValor>()),
                 InvocacoesSemEpico = d.InvocacoesSemEpico, InvocacoesSemLendario = d.InvocacoesSemLendario,
             };
             d.ClasseId = Progresso.ClassePadrao;

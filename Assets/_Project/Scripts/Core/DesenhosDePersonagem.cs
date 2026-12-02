@@ -38,6 +38,19 @@ namespace ALotOfDamage.Core
             new AparenciaDeHeroi { Id = "Engenheiro Tobias", Arma = TipoDeArma.Adaga, Penteado = Penteado.Curto, Cabelo = "#5A3A20", Roupa = "#C08A3A", Segunda = "#4A4A5A" },
         };
 
+        // Gente do salão da taverna da praça: taverneiro, bardo, dançarina, garçonete e os fregueses de sempre
+        public static readonly IReadOnlyList<AparenciaDeHeroi> NpcsDaTaverna = new[]
+        {
+            new AparenciaDeHeroi { Id = "Taverneiro Bartolo", Arma = TipoDeArma.Adaga, Penteado = Penteado.Curto, Cabelo = H(PaletaDoJogo.Couro), Roupa = H(PaletaDoJogo.Pergaminho), Segunda = H(PaletaDoJogo.Madeira), Pele = H(PaletaDoJogo.Areia) },
+            new AparenciaDeHeroi { Id = "Bardo Lírio", Arma = TipoDeArma.Cajado, Penteado = Penteado.Chapeu, Cabelo = H(PaletaDoJogo.Cobre), Roupa = H(PaletaDoJogo.Lavanda), Segunda = H(PaletaDoJogo.Vinho) },
+            new AparenciaDeHeroi { Id = "Dançarina Safira", Arma = TipoDeArma.Adaga, Penteado = Penteado.Longo, Tunica = true, Cabelo = H(PaletaDoJogo.Noite), Roupa = H(PaletaDoJogo.Ferrugem), Segunda = H(PaletaDoJogo.Mostarda) },
+            new AparenciaDeHeroi { Id = "Garçonete Pipa", Arma = TipoDeArma.Adaga, Penteado = Penteado.Longo, Cabelo = H(PaletaDoJogo.Areia), Roupa = H(PaletaDoJogo.Pinho), Segunda = H(PaletaDoJogo.Pergaminho) },
+            new AparenciaDeHeroi { Id = "Velho Gusmão", Arma = TipoDeArma.Adaga, Penteado = Penteado.Capuz, Cabelo = H(PaletaDoJogo.Pedra), Roupa = H(PaletaDoJogo.Oliva), Segunda = H(PaletaDoJogo.Couro), Pele = H(PaletaDoJogo.Cobre) },
+            new AparenciaDeHeroi { Id = "Marujo Tonho", Arma = TipoDeArma.Adaga, Penteado = Penteado.Curto, Cabelo = H(PaletaDoJogo.Breu), Roupa = H(PaletaDoJogo.Mar), Segunda = H(PaletaDoJogo.Pergaminho) },
+        };
+
+        static string H(int rgb) => PaletaDoJogo.Hex(rgb);
+
         // O vilão da história (aparece na abertura): armadura escura, capuz e lança
         public static readonly AparenciaDeHeroi ReiCaido = new AparenciaDeHeroi
         {
@@ -50,6 +63,7 @@ namespace ALotOfDamage.Core
         {
             foreach (var a in Todas) if (a.Id == id) return a;
             foreach (var a in Npcs) if (a.Id == id) return a;
+            foreach (var a in NpcsDaTaverna) if (a.Id == id) return a;
             return Todas[0];
         }
     }

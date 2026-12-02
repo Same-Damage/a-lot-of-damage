@@ -79,17 +79,32 @@ namespace ALotOfDamage.Core
             Math.Max(100, Math.Round((danoDoClick + danoAutomatico) * VidaPorDano));
     }
 
+    // A vida perdida fica para a próxima batalha; só volta descansando na taverna da cidade
+    public static class RegrasDaVidaGuardada
+    {
+        public const double SegundosParaCurarTudo = 7 * 60;
+
+        public static double Limitar(double fracao) => double.IsNaN(fracao) ? 1 : Math.Max(0, Math.Min(1, fracao));
+
+        public static double Curar(double fracao, double segundos) =>
+            Limitar(Limitar(fracao) + Math.Max(0, segundos) / SegundosParaCurarTudo);
+
+        public static double SegundosParaCurar(double fracao) => (1 - Limitar(fracao)) * SegundosParaCurarTudo;
+    }
+
     public sealed class VidaDoHeroi
     {
-        public VidaDoHeroi(double maxima)
+        // fracao: a vida guardada no progresso; entra com pelo menos 1
+        public VidaDoHeroi(double maxima, double fracao = 1)
         {
             Maxima = maxima;
-            Atual = maxima;
+            Atual = Math.Max(Math.Min(1, maxima), maxima * RegrasDaVidaGuardada.Limitar(fracao));
         }
 
         public double Maxima { get; }
         public double Atual { get; private set; }
         public bool Caiu => Atual <= 0;
+        public double Fracao => Maxima > 0 ? Atual / Maxima : 0;
 
         // Devolve se o herói caiu com este golpe
         // forca: multiplica o golpe (fases do chefe)

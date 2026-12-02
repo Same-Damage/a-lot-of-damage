@@ -101,6 +101,20 @@ namespace ALotOfDamage.Core
             Cristais -= quantidade;
             return true;
         }
+        // Essência de follower (da conta): vem de repetidos no máximo e de expedições; é a aposta do xadrez
+        public long Essencia { get; private set; }
+        public void ReceberEssencia(long quantidade) { if (quantidade > 0) Essencia += quantidade; }
+
+        // Saldo das apostas do xadrez que o servidor guarda; só a diferença para o já aplicado entra
+        public long SaldoDoXadrez { get; private set; }
+        public long AcertarXadrez(long saldoTotal)
+        {
+            long diferenca = saldoTotal - SaldoDoXadrez;
+            SaldoDoXadrez = saldoTotal;
+            Essencia = Math.Max(0, Essencia + diferenca);
+            return diferenca;
+        }
+
         // Tudo que a guilda já entregou a este progresso; só a diferença para o total do servidor é somada
         public long CristaisDaGuilda { get; private set; }
         public long FragmentosDaGuilda { get; private set; }
@@ -141,6 +155,10 @@ namespace ALotOfDamage.Core
         public void ContarColeta() => RecursosColetados++;
 
         // Mineração nos veios: frações guardadas por material (10 = 1 unidade) e o nível da picareta
+        // Vida do herói entre batalhas, em fração da máxima (a máxima muda com os atributos)
+        public double FracaoDaVida { get; private set; } = 1;
+        public void GuardarVida(double fracao) => FracaoDaVida = RegrasDaVidaGuardada.Limitar(fracao);
+
         public int NivelDaPicareta { get; private set; } = 1;
         public void MelhorarPicareta() => NivelDaPicareta++;
         readonly Dictionary<string, int> fracoes = new Dictionary<string, int>();
@@ -436,7 +454,7 @@ namespace ALotOfDamage.Core
             Inventario = new List<ItemDoJogador>(inventario), Equipados = new List<ItemDoJogador>(equipados.Values),
             ProximoIdDeItem = proximoIdDeItem,
             UltimaPresencaUtc = UltimaPresencaUtc,
-            Almas = Almas, Ascensoes = Ascensoes, Cristais = Cristais,
+            Almas = Almas, Ascensoes = Ascensoes, Cristais = Cristais, Essencia = Essencia, SaldoDoXadrez = SaldoDoXadrez,
             ChefesDerrotados = ChefesDerrotados, EstagioMaximo = EstagioMaximo, ItensEpicosObtidos = ItensEpicosObtidos,
             MaiorRefino = MaiorRefino, ItensFabricados = ItensFabricados, OuroTotalGanho = OuroTotalGanho,
             ConquistasColetadas = Pares(conquistasColetadas),
@@ -445,7 +463,7 @@ namespace ALotOfDamage.Core
             Predios = Pares(predios), UltimaColetaDaTavernaUtc = UltimaColetaDaTavernaUtc,
             Expedicoes = new List<ExpedicaoEmAndamento>(expedicoes),
             RecursosColetados = RecursosColetados,
-            NivelDaPicareta = NivelDaPicareta, FracoesDeMineracao = Pares(fracoes),
+            NivelDaPicareta = NivelDaPicareta, FracoesDeMineracao = Pares(fracoes), FracaoDaVida = FracaoDaVida,
             DiaDasMissoes = DiaDasMissoes, BasesDasMissoes = new List<int>(basesDasMissoes), MissoesColetadas = new List<string>(missoesColetadas),
             DuelosDisputados = DuelosDisputados, DuelosVencidos = DuelosVencidos,
             Experiencia = Experiencia, HabilidadesLiberadas = new List<string>(habilidadesLiberadas), CasasDeHabilidade = new List<string>(casasDeHabilidade),
@@ -477,6 +495,8 @@ namespace ALotOfDamage.Core
             p.Almas = Math.Max(0, d.Almas);
             p.Ascensoes = Math.Max(0, d.Ascensoes);
             p.Cristais = Math.Max(0, d.Cristais);
+            p.Essencia = Math.Max(0, d.Essencia);
+            p.SaldoDoXadrez = d.SaldoDoXadrez;
             p.ChefesDerrotados = Math.Max(0, d.ChefesDerrotados);
             p.EstagioMaximo = Math.Max(p.Estagio, d.EstagioMaximo);
             p.ItensEpicosObtidos = Math.Max(0, d.ItensEpicosObtidos);
@@ -495,6 +515,7 @@ namespace ALotOfDamage.Core
             p.RecursosColetados = Math.Max(0, d.RecursosColetados);
             p.NivelDaPicareta = Math.Max(1, Math.Min(RegrasDaMineracao.NivelMaximoDaPicareta, d.NivelDaPicareta));
             Preencher(p.fracoes, d.FracoesDeMineracao);
+            p.FracaoDaVida = d.FracaoDaVida >= 0 && d.FracaoDaVida <= 1 ? d.FracaoDaVida : 1;
             p.DiaDasMissoes = d.DiaDasMissoes;
             p.basesDasMissoes = d.BasesDasMissoes != null ? d.BasesDasMissoes.ToArray() : new int[0];
             if (d.MissoesColetadas != null) foreach (var id in d.MissoesColetadas) p.MarcarMissaoDiaria(id);
@@ -622,6 +643,8 @@ namespace ALotOfDamage.Core
         public long Almas;
         public int Ascensoes;
         public long Cristais;
+        public long Essencia;
+        public long SaldoDoXadrez;
         public int ChefesDerrotados;
         public int EstagioMaximo = 1;
         public int ItensEpicosObtidos;
@@ -640,6 +663,7 @@ namespace ALotOfDamage.Core
         public List<ExpedicaoEmAndamento> Expedicoes = new List<ExpedicaoEmAndamento>();
         public int RecursosColetados;
         public int NivelDaPicareta = 1;
+        public double FracaoDaVida = 1;
         public List<ParDeValor> FracoesDeMineracao = new List<ParDeValor>();
         public int DiaDasMissoes = -1;
         public List<int> BasesDasMissoes = new List<int>();

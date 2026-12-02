@@ -152,6 +152,13 @@ namespace ALotOfDamage.Infrastructure
             : Task.FromException<VistaDaGuilda>(new FalhaOnline("Sem conexão com o servidor."));
     }
 
+    public class XadrezDaUnity : IServicoDoXadrez
+    {
+        public Task<VistaDoXadrez> Pedir(PedidoDoXadrez pedido) => UnityServices.State == ServicesInitializationState.Initialized
+            ? NuvemDaUnity.Chamar<VistaDoXadrez>("Xadrez", new Dictionary<string, object> { ["pedido"] = JsonUtility.ToJson(pedido) })
+            : Task.FromException<VistaDoXadrez>(new FalhaOnline("Sem conexão com o servidor."));
+    }
+
     public class ArenaDaUnity : IServicoDaArena
     {
         public Task<VistaDaArena> Pedir(PedidoDaArena pedido) => UnityServices.State == ServicesInitializationState.Initialized

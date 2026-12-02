@@ -29,3 +29,9 @@
 - **O que se viu:** `Texture2D.GetPixels32: texture data is either not readable`. O `SpriteDeDesenho.Criar` já fechava a textura para leitura (`Apply(false, true)`) antes deste PR.
 - **Suspeita:** o teste nunca conseguiu ler a textura dos ícones desenhados; falha desde que os ícones passaram a sair do `SpriteDeDesenho`.
 - **Próximo passo:** medir o desenho do `Core` (`DesenhosDeIcones.Do`) no teste em vez da textura, ou deixar a textura legível só no editor.
+
+## Teste do terreno dos blocos esperando água no lago do meio (2026-12-01)
+- **Onde:** `TerrenoDosBlocosTestes.O_lago_do_meio_e_agua_e_o_canto_do_mundo_e_mar` (EditMode), suíte completa na branch da taverna e do xadrez.
+- **O que se viu:** esperava `Agua`, veio `Montanha`.
+- **Suspeita:** regra do terreno dos blocos mudou sem o teste acompanhar; o PR da taverna não mexe no mundo em blocos.
+- **Próximo passo:** rodar o teste na `main` limpa e ver qual lado está certo.

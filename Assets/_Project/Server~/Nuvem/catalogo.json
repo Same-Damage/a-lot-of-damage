@@ -862,6 +862,8 @@
         "BonusPorEstrela": 0.2,
         "MaximoDeEstrelas": 5,
         "CristaisPorEstrelaExtra": 50,
+        "EssenciaPorEstrelaExtra": 10,
+        "EssenciaPorHoraDeExpedicao": 2.0,
         "CristaisPorChefe": 25,
         "CristaisDaAscensao": 200,
         "CristaisPorAlma": 5,
