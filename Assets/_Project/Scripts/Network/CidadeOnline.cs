@@ -18,6 +18,7 @@ namespace ALotOfDamage.Network
         const int LinhasDaConversa = 5;
 
         public Transform jogador;
+        public bool taverna;                    // salão da taverna: sala própria, preso às paredes, saída para a praça
         public HeroisDaCena herois;             // de onde saem as cópias dos heróis dos outros
         public FollowerEmSprite modeloDeFollower;
         public SombraDeContato modeloDeSombra;
@@ -30,7 +31,7 @@ namespace ALotOfDamage.Network
         IPortaoDaCidade portao;
         ConsultarPersonagem personagem;
 
-        readonly SalaDaCidade sala = new SalaDaCidade();
+        SalaDaCidade sala;
         readonly Dictionary<JogadorNaCidade, Visitante> visitantes = new Dictionary<JogadorNaCidade, Visitante>();
         readonly List<JogadorNaCidade> sairam = new List<JogadorNaCidade>();
         RectTransform canvas;
@@ -43,6 +44,11 @@ namespace ALotOfDamage.Network
         int pessoasMostradas = -1, conversaMostrada = -1;
         string aviso = "Entrando na cidade...";
         JogadorNaCidade meu;
+        BalaoDeFala meuBalao;
+        MensagemDeChat ultimaFala;
+
+        public string SalaId => sala?.Id ?? "";
+        public JogadorNaCidade Meu => meu;
 
         [Inject]
         public void Construir(IContaOnline conta, ICatalogo catalogo, IRepositorioDeProgresso repositorio, GuildaDoJogador guilda,
@@ -61,6 +67,8 @@ namespace ALotOfDamage.Network
         {
             // o NetworkManager se põe fora da cena ao ligar; aqui ele deve sair junto com ela
             if (NetworkManager.Singleton) SceneManager.MoveGameObjectToScene(NetworkManager.Singleton.gameObject, gameObject.scene);
+            sala = new SalaDaCidade(taverna ? RegrasDaTavernaDaCidade.TipoDaSala : "cidade");
+            if (taverna) aviso = "Entrando na taverna...";
             camera_ = Camera.main;
             canvas = KitDeInterface.Canvas();
             tela = canvas.GetComponent<Canvas>();
@@ -68,7 +76,9 @@ namespace ALotOfDamage.Network
             KitDeInterface.Ancorar(placa, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(520, 48));
             situacao = KitDeInterface.Texto("Situação", placa, EstiloDeTexto.Corpo.Com(negrito: true), TextAnchor.MiddleCenter);
             KitDeInterface.Esticar((RectTransform)situacao.transform);
-            var voltar = new BotaoDeIcone("Voltar", canvas, IconeDoHud.Fugir, "Mapa", 72, portao.VoltarAoMapa);
+            var voltar = taverna
+                ? new BotaoDeIcone("Sair", canvas, IconeDoHud.Fugir, "Praça", 72, portao.SairDaTaverna)
+                : new BotaoDeIcone("Voltar", canvas, IconeDoHud.Fugir, "Mapa", 72, portao.VoltarAoMapa);
             KitDeInterface.Ancorar(voltar.Rect, new Vector2(0, 1), new Vector2(124, -24), Vector2.one * 72);
             var janela = FindAnyObjectByType<JanelaDeChat>();
             var falar = new BotaoDeIcone("Conversa", canvas, IconeDoHud.Conversa, "Conversa", 72, janela.Alternar);
@@ -79,12 +89,13 @@ namespace ALotOfDamage.Network
                 linhas[i].supportRichText = false;
                 KitDeInterface.Ancorar((RectTransform)linhas[i].transform, new Vector2(0, 0), new Vector2(32, 400 + (LinhasDaConversa - 1 - i) * 30), new Vector2(900, 28));
             }
+            meuBalao = new BalaoDeFala(canvas);
             Entrar();
         }
 
         async void Entrar()
         {
-            if (!conta.Conectada) { aviso = "Sem conexão: a cidade está vazia."; pessoasMostradas = -1; return; }
+            if (!conta.Conectada) { aviso = taverna ? "Sem conexão: a taverna está vazia." : "Sem conexão: a cidade está vazia."; pessoasMostradas = -1; return; }
             try { await sala.Entrar(); }
             catch (FalhaOnline e)
             {
@@ -111,6 +122,7 @@ namespace ALotOfDamage.Network
         {
             foreach (var v in visitantes.Values) v.Destruir();
             visitantes.Clear();
+            meuBalao?.Destruir();
             try
             {
                 await sala.Sair();
@@ -134,6 +146,7 @@ namespace ALotOfDamage.Network
             Publicar();
             Acompanhar();
             Mostrar();
+            Falas();
         }
 
         void Publicar()
@@ -180,7 +193,8 @@ namespace ALotOfDamage.Network
             if (pessoas != pessoasMostradas)
             {
                 pessoasMostradas = pessoas;
-                situacao.text = aviso ?? (pessoas == 1 ? "Cidade · só você por enquanto" : $"Cidade · {pessoas} pessoas");
+                string lugar = taverna ? "Taverna" : "Cidade";
+                situacao.text = aviso ?? (pessoas == 1 ? $"{lugar} · só você por enquanto" : $"{lugar} · {pessoas} pessoas");
             }
             if (conversaMostrada == conversa.Versao) return;
             conversaMostrada = conversa.Versao;
@@ -193,6 +207,31 @@ namespace ALotOfDamage.Network
             }
         }
 
+        // Cada mensagem nova do chat vira um balão sobre a cabeça de quem falou (se essa pessoa está aqui)
+        void Falas()
+        {
+            var h = conversa.Historico;
+            if (h.Count > 0 && h[h.Count - 1] != ultimaFala)
+            {
+                int k = h.Count - 1;
+                while (k > 0 && h[k - 1] != ultimaFala) k--;
+                if (ultimaFala == null) k = h.Count - 1;   // ao entrar, só a última
+                for (; k < h.Count; k++) Balao(h[k]);
+                ultimaFala = h[h.Count - 1];
+            }
+            float escala = tela.scaleFactor;
+            if (camera_) meuBalao.Atualizar(camera_.WorldToScreenPoint(jogador.position + Vector3.up * 2.4f), escala, Time.unscaledTime);
+        }
+
+        void Balao(MensagemDeChat m)
+        {
+            if (m.Minha) { meuBalao.Mostrar(m.Texto, Time.unscaledTime); return; }
+            foreach (var par in visitantes)
+                if (par.Key && par.Key.Presenca().JogadorId == m.JogadorId) par.Value.Falar(m.Texto);
+        }
+
+        bool Valido(ref Vector3 d) => taverna ? RegrasDaTavernaDaCidade.Ponto(ref d.x, ref d.z) : RegrasDaCidade.Ponto(ref d.x, ref d.z);
+
         // Outro jogador na tela: cópia do herói, follower, sombra e nome
         class Visitante
         {
@@ -203,6 +242,7 @@ namespace ALotOfDamage.Network
             readonly FollowerEmSprite follower;
             readonly Transform raizDoFollower;
             readonly Text nome;
+            readonly BalaoDeFala balao;
             PersonagemVisual visual;
             string heroi, textoDoNome;
             bool posicionado;
@@ -223,7 +263,10 @@ namespace ALotOfDamage.Network
                 var rt = KitDeInterface.Ancorar((RectTransform)nome.transform, Vector2.zero, Vector2.zero, new Vector2(400, 60));
                 rt.pivot = new Vector2(0.5f, 0);
                 rt.SetAsFirstSibling();
+                balao = new BalaoDeFala(canvas);
             }
+
+            public void Falar(string texto) => balao.Mostrar(texto, Time.unscaledTime);
 
             public void Atualizar(JogadorNaCidade j, Camera camera)
             {
@@ -232,7 +275,7 @@ namespace ALotOfDamage.Network
                 if (p.FollowerId != follower.IdMontado && cidade.catalogo.Follower(p.FollowerId) is DefinicaoDeFollower f) follower.Montar(f);
 
                 var d = j.Destino;
-                if (!RegrasDaCidade.Ponto(ref d.x, ref d.z)) return;
+                if (!cidade.Valido(ref d)) return;
                 d.y = 0;
                 var antes = raiz.position;
                 bool salta = !posicionado || Vector3.Distance(antes, d) > RegrasDaCidade.DistanciaDoSalto;
@@ -250,6 +293,7 @@ namespace ALotOfDamage.Network
                 bool visivel = ponto.z > 0;
                 if (nome.enabled != visivel) nome.enabled = visivel;
                 if (visivel) ((RectTransform)nome.transform).anchoredPosition = new Vector2(ponto.x, ponto.y) / cidade.tela.scaleFactor;
+                balao.Atualizar(camera.WorldToScreenPoint(raiz.position + Vector3.up * 3.3f), cidade.tela.scaleFactor, Time.unscaledTime);
             }
 
             // Cópia do sprite do herói com a classe e o visual que o outro jogador escolheu
@@ -288,6 +332,7 @@ namespace ALotOfDamage.Network
                 if (raiz) UnityEngine.Object.Destroy(raiz.gameObject);
                 if (raizDoFollower) UnityEngine.Object.Destroy(raizDoFollower.gameObject);
                 if (nome) UnityEngine.Object.Destroy(nome.gameObject);
+                balao.Destruir();
             }
         }
     }

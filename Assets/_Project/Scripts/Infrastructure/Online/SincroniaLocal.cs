@@ -59,7 +59,7 @@ namespace ALotOfDamage.Infrastructure
     }
 
     // Sem projeto da Unity configurado (e nos testes): o jogo fica só offline
-    public class OnlineDesligado : IContaOnline, INuvemDeProgresso, IRanking, IServicoDeGuilda, IServicoDaArena, ITransporteDeChat, IServicoDeDenuncias
+    public class OnlineDesligado : IContaOnline, INuvemDeProgresso, IRanking, IServicoDeGuilda, IServicoDaArena, ITransporteDeChat, IServicoDeDenuncias, IServicoDoXadrez
     {
         static Task<T> Nao<T>() => Task.FromException<T>(new FalhaOnline("O online não está configurado nesta versão."));
 
@@ -78,6 +78,7 @@ namespace ALotOfDamage.Infrastructure
         Task INuvemDeProgresso.Apagar() => Nao<bool>();
         public Task<VistaDaGuilda> Pedir(PedidoDeGuilda pedido) => Nao<VistaDaGuilda>();
         public Task<VistaDaArena> Pedir(PedidoDaArena pedido) => Nao<VistaDaArena>();
+        public Task<VistaDoXadrez> Pedir(PedidoDoXadrez pedido) => Nao<VistaDoXadrez>();
         public event Action<string, string, string, string> Recebida { add { } remove { } }
         public Task EntrarNoCanal(string canal, string nome) => Nao<bool>();
         public Task SairDoCanal(string canal) => Nao<bool>();

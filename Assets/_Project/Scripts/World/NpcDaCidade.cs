@@ -1,6 +1,5 @@
 using ALotOfDamage.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace ALotOfDamage.World
@@ -17,7 +16,7 @@ namespace ALotOfDamage.World
         Camera cam;
         Canvas tela;
         Text rotulo;
-        Button aviso;
+        AvisoDeInteracao aviso;
         bool perto;
 
         void Start()
@@ -32,9 +31,7 @@ namespace ALotOfDamage.World
             rt.pivot = new Vector2(0.5f, 0);
             rt.SetAsFirstSibling();
             rotulo.text = nome;
-            aviso = KitDeInterface.Botao("Falar", canvas, "F: falar", Falar, EstiloDeTexto.Corpo);
-            KitDeInterface.Ancorar((RectTransform)aviso.transform, new Vector2(0.5f, 0), new Vector2(0, 260), new Vector2(220, 52));
-            aviso.gameObject.SetActive(false);
+            aviso = new AvisoDeInteracao(canvas, Falar);
         }
 
         void Update()
@@ -51,12 +48,9 @@ namespace ALotOfDamage.World
             if (agora != perto)
             {
                 perto = agora;
-                aviso.gameObject.SetActive(perto);
-                if (perto) aviso.GetComponentInChildren<Text>().text = $"F: falar com {nome}";
+                aviso.Mostrar(perto ? $"F: falar com {nome}" : null);
             }
-            if (!perto) return;
-            var k = KitDeInterface.Teclado;
-            if ((k != null && k.fKey.wasPressedThisFrame) || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame)) Falar();
+            if (aviso.Apertou()) Falar();
         }
 
         void Falar()
@@ -67,7 +61,7 @@ namespace ALotOfDamage.World
         void OnDestroy()
         {
             if (rotulo) Destroy(rotulo.gameObject);
-            if (aviso) Destroy(aviso.gameObject);
+            aviso?.Destruir();
         }
     }
 }

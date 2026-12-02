@@ -751,6 +751,7 @@ namespace ALotOfDamage.Core
         public bool Novo;
         public int Estrelas;
         public int CristaisDevolvidos;   // repetido com estrelas no máximo
+        public int EssenciaRecebida;
     }
 
     // Gacha: gasta cristais (1 ou 10 de uma vez) e sorteia followers com as taxas públicas e o pity
@@ -781,10 +782,12 @@ namespace ALotOfDamage.Core
                 {
                     devolvidos = g.CristaisPorEstrelaExtra;
                     p.ReceberCristais(devolvidos);
+                    p.ReceberEssencia(g.EssenciaPorEstrelaExtra);
                 }
                 resultados.Add(new ResultadoDaInvocacao
                 {
                     FollowerId = f.Id, Nome = f.Nome, Raridade = f.Raridade, Novo = novo, Estrelas = p.Estrelas(f.Id), CristaisDevolvidos = devolvidos,
+                    EssenciaRecebida = devolvidos > 0 ? g.EssenciaPorEstrelaExtra : 0,
                 });
             }
             repositorio.Salvar(p);
@@ -1004,6 +1007,7 @@ namespace ALotOfDamage.Core
     {
         public string Follower;
         public int Cristais;
+        public long Essencia;
         public List<ParDeValor> Materiais;
         public int Itens;
     }
@@ -1081,12 +1085,14 @@ namespace ALotOfDamage.Core
             double fator = RegrasDasExpedicoes.Fator(catalogo.Gacha, f, p.Estrelas(e.FollowerId));
             int cristais = (int)Math.Round(m.Cristais * fator);
             p.ReceberCristais(cristais);
+            long essencia = (long)Math.Round(m.Horas * catalogo.Gacha.EssenciaPorHoraDeExpedicao * fator);
+            p.ReceberEssencia(essencia);
             var materiais = ConsultarRecompensaAfk.MateriaisDaRegiao(p, catalogo, (long)Math.Floor(m.Lutas * fator));
             foreach (var mat in materiais) p.AdicionarMaterial(mat.Id, mat.Valor);
             int itens = catalogo.Itens.Count == 0 ? 0 : RegrasDasExpedicoes.Itens(m.ChanceDeItem, sorteio.Proximo());
             for (int i = 0; i < itens; i++) DropDeItens.Entregar(p, catalogo, sorteio, false, p.Estagio, out _);
             repositorio.Salvar(p);
-            return new RecompensaDaExpedicao { Follower = f.Nome, Cristais = cristais, Materiais = materiais, Itens = itens };
+            return new RecompensaDaExpedicao { Follower = f.Nome, Cristais = cristais, Essencia = essencia, Materiais = materiais, Itens = itens };
         }
     }
 
@@ -1133,6 +1139,40 @@ namespace ALotOfDamage.Core
             for (int i = 0; i < unidades; i++) p.ContarColeta();
             repositorio.Salvar(p);
             return new ResultadoDaMineracao { Unidades = unidades, Fracoes = p.Fracoes(r.MaterialId), Cristais = cristais };
+        }
+    }
+
+    // Guarda a vida com que o herói saiu da batalha
+    public class GuardarVidaDoHeroi
+    {
+        readonly IRepositorioDeProgresso repositorio;
+        public GuardarVidaDoHeroi(IRepositorioDeProgresso r) => repositorio = r;
+
+        public double Fracao => repositorio.Carregar().FracaoDaVida;
+
+        public void Executar(double fracao)
+        {
+            var p = repositorio.Carregar();
+            p.GuardarVida(fracao);
+            repositorio.Salvar(p);
+        }
+    }
+
+    // Cura a vida guardada pelo tempo passado dentro da taverna (só com o jogo aberto; sair pausa)
+    public class DescansarNaTaverna
+    {
+        readonly IRepositorioDeProgresso repositorio;
+        public DescansarNaTaverna(IRepositorioDeProgresso r) => repositorio = r;
+
+        public double Executar(double segundos)
+        {
+            var p = repositorio.Carregar();
+            if (p.FracaoDaVida < 1 && segundos > 0)
+            {
+                p.GuardarVida(RegrasDaVidaGuardada.Curar(p.FracaoDaVida, segundos));
+                repositorio.Salvar(p);
+            }
+            return p.FracaoDaVida;
         }
     }
 

@@ -13,7 +13,10 @@ namespace ALotOfDamage.Network
     // (Distributed Authority), então a sala continua quando alguém sai
     public class SalaDaCidade
     {
-        const string Tipo = "cidade";
+        // "cidade" ou a taverna (RegrasDaTavernaDaCidade.TipoDaSala): cada lugar tem as próprias salas
+        readonly string Tipo;
+
+        public SalaDaCidade(string tipo = "cidade") => Tipo = string.IsNullOrEmpty(tipo) ? "cidade" : tipo;
 
         ISession sessao;
         bool cancelada;

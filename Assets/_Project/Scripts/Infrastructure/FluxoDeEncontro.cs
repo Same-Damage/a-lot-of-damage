@@ -11,6 +11,7 @@ namespace ALotOfDamage.Infrastructure
         public const string CenaDoMapa = "Mapa";
         public const string CenaDaBatalha = "Batalha";
         public const string CenaDaCidade = "Cidade";
+        public const string CenaDaTaverna = "Taverna";
         const float SegundosDeProtecao = 2.5f;
         public const float SegundosParaRenascer = 30f;
 
@@ -85,6 +86,26 @@ namespace ALotOfDamage.Infrastructure
             if (Ativo || SceneManager.GetActiveScene().name != CenaDoMapa) return;
             GuardarRetorno(PosicaoDoJogador());
             SceneManager.LoadScene(CenaDaCidade);
+        }
+
+        bool saiuDaTaverna;
+
+        public void EntrarNaTaverna()
+        {
+            if (SceneManager.GetActiveScene().name == CenaDaCidade) SceneManager.LoadScene(CenaDaTaverna);
+        }
+
+        public void SairDaTaverna()
+        {
+            saiuDaTaverna = true;
+            SceneManager.LoadScene(CenaDaCidade);
+        }
+
+        public bool ConsumirSaidaDaTaverna()
+        {
+            bool s = saiuDaTaverna;
+            saiuDaTaverna = false;
+            return s;
         }
 
         public void VoltarAoMapa()

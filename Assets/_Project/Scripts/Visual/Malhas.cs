@@ -35,6 +35,17 @@ namespace ALotOfDamage.Visual
         }
 
         // UV pela face (de cima, de frente ou de lado) em metros × escala, para uma textura ladrilhada cobrir tudo sem esticar
+        // Caixa sem fundo, com a base centrada no ponto (prédios, móveis)
+        public void Bloco(int parte, Vector3 centroDaBase, Vector3 t)
+        {
+            Vector3 P(float x, float y, float z) => centroDaBase + new Vector3(x * t.x / 2, y * t.y, z * t.z / 2);
+            Quad(parte, P(-1, 0, -1), P(-1, 1, -1), P(1, 1, -1), P(1, 0, -1));
+            Quad(parte, P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1), P(-1, 0, 1));
+            Quad(parte, P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1), P(-1, 0, -1));
+            Quad(parte, P(1, 0, -1), P(1, 1, -1), P(1, 1, 1), P(1, 0, 1));
+            Quad(parte, P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1));
+        }
+
         public static void ProjetarUv(Mesh malha, float escala)
         {
             var vertices = malha.vertices;

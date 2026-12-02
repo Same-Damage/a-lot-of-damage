@@ -31,6 +31,7 @@ namespace ALotOfDamage.Ferramentas
             CriarInicio();
             CriarBatalha();
             CriarCidade();
+            CriarTaverna();
             CriarMapa();
             EditorBuildSettings.scenes = new[]
             {
@@ -39,6 +40,7 @@ namespace ALotOfDamage.Ferramentas
                 new EditorBuildSettingsScene($"{Pasta}/Mapa.unity", true),
                 new EditorBuildSettingsScene($"{Pasta}/Batalha.unity", true),
                 new EditorBuildSettingsScene($"{Pasta}/Cidade.unity", true),
+                new EditorBuildSettingsScene($"{Pasta}/Taverna.unity", true),
             };
         }
 
@@ -476,26 +478,11 @@ namespace ALotOfDamage.Ferramentas
             predios.GetComponent<MeshRenderer>().sharedMaterials = materiais;
             CriarMuralha(new ParametrosDaIlha { RaioAndavel = RegrasDaCidade.Raio });
 
-            var jogador = new GameObject("Jogador") { tag = "Player" };
-            jogador.transform.position = new Vector3(0, 1.1f, -9);
-            jogador.AddComponent<CharacterController>();
-            var movimento = jogador.AddComponent<MovimentoDoJogador>();
-            movimento.voltaAoPonto = false;
-            var herois = CriarHerois(jogador.transform, new Vector3(0, -1f, 0), Vector3.zero);
-            movimento.boneco = herois.herois[0];
-            CriarSombra(jogador.transform, new Vector3(0, -0.98f, 0), 0.9f, 0.5f, 0.6f);
-            jogador.AddComponent<MarcadorNoMapa>().tipo = TipoDeMarcador.Jogador;
-            var follower = CriarFollower(new Vector3(-1.6f, 2.8f, -9), Vector3.back);
-            follower.seguidor = follower.gameObject.AddComponent<SeguidorNoMapa>();
-            follower.seguidor.alvo = jogador.transform;
-
-            var cam = Camera.main;
-            var iso = cam.gameObject.AddComponent<CameraIsometrica>();
-            iso.inclinacao = 32f;
-            iso.distancia = 30f;
-            cam.fieldOfView = 24f;
-            iso.alvo = jogador.transform;
-            movimento.camera_ = cam.transform;
+            var lugar = CriarLugarOnline(new Vector3(0, 1.1f, -9), false);
+            var jogador = lugar.jogador;
+            var movimento = lugar.movimento;
+            var herois = lugar.herois;
+            var iso = lugar.iso;
             var sol = Object.FindAnyObjectByType<Light>();
             sol.color = new Color(1f, 0.93f, 0.8f);
             sol.intensity = 1.25f;
@@ -508,42 +495,29 @@ namespace ALotOfDamage.Ferramentas
             RenderSettings.fogStartDistance = 45;
             RenderSettings.fogEndDistance = 120;
 
-            // rede: a CidadeOnline liga quando entra numa sala
-            var rede = new GameObject("Rede").AddComponent<Unity.Netcode.NetworkManager>();
-            var transporte = rede.gameObject.AddComponent<Unity.Netcode.Transports.UTP.UnityTransport>();
-            rede.NetworkConfig = new Unity.Netcode.NetworkConfig { NetworkTransport = transporte, PlayerPrefab = JogadorDaRede(), EnableSceneManagement = false, TickRate = 10 };
-
-            var cidade = new GameObject("Cidade online").AddComponent<CidadeOnline>();
-            cidade.jogador = jogador.transform;
-            cidade.herois = herois;
-            cidade.modeloDeFollower = follower.modelo;
-            cidade.modeloDeSombra = jogador.GetComponentInChildren<SombraDeContato>();
-
             // Pixel art: textura em cada parte da cidade, árvores e arbustos em sprite
             var cenarioDaCidade = predios.AddComponent<CenarioDaCidade>();
             cenarioDaCidade.materialDosSprites = MaterialDosSprites();
             cenarioDaCidade.cameraIsometrica = iso;
             cenarioDaCidade.raio = RegrasDaCidade.Raio;
 
-            CriarControlesDeToque(false);
-            var janelasDaCidade = new GameObject("Janelas");
-            janelasDaCidade.AddComponent<JanelaDeChat>();
-            var missoes = janelasDaCidade.AddComponent<JanelaDasMissoes>();
+            var missoes = lugar.janelas.AddComponent<JanelaDasMissoes>();
+            lugar.janelas.AddComponent<PortaDaTaverna>().movimento = movimento;
 
             // NPCs das missões diárias, perto de onde trabalham, virados para a praça
             var npcs = new GameObject("NPCs").transform;
-            var lugares = new[] { (0f, 17f), (62f, 16.5f), (180f, 18f), (298f, 16.5f) };
+            var lugares = new[] { (16f, 17f), (62f, 16.5f), (180f, 18f), (298f, 16.5f) };
             for (int i = 0; i < AparenciasDosHerois.Npcs.Count; i++)
             {
                 string nome = AparenciasDosHerois.Npcs[i].Id;
-                var lugar = Quaternion.Euler(0, lugares[i].Item1, 0) * new Vector3(0, 0, lugares[i].Item2);
+                var ponto = Quaternion.Euler(0, lugares[i].Item1, 0) * new Vector3(0, 0, lugares[i].Item2);
                 var raizDoNpc = new GameObject(nome).transform;
                 raizDoNpc.SetParent(npcs, false);
-                raizDoNpc.position = lugar;
+                raizDoNpc.position = ponto;
                 var visual = NovoSprite<PersonagemEmSprite>("Sprite", raizDoNpc);
                 visual.aparencia = nome;
                 visual.armado = false;
-                visual.olharInicial = -lugar;
+                visual.olharInicial = -ponto;
                 CriarSombra(raizDoNpc, new Vector3(0, 0.02f, 0), 0.9f, 0.5f, 0.6f);
                 var marcador = raizDoNpc.gameObject.AddComponent<MarcadorNoMapa>();
                 marcador.tipo = TipoDeMarcador.Npc;
@@ -569,6 +543,161 @@ namespace ALotOfDamage.Ferramentas
             new GameObject("Presença").AddComponent<JanelaDaRecompensaAfk>().mostrarJanela = false;
             new GameObject("Nuvem").AddComponent<SincroniaDaNuvem>().mostrarTelas = false;
             Salvar(cena, "Cidade");
+        }
+
+        struct LugarOnline
+        {
+            public GameObject jogador, janelas;
+            public MovimentoDoJogador movimento;
+            public HeroisDaCena herois;
+            public CameraIsometrica iso;
+            public CidadeOnline online;
+        }
+
+        // Jogador, câmera, rede, sala online e conversa: o que a praça e o salão da taverna têm em comum
+        static LugarOnline CriarLugarOnline(Vector3 inicio, bool taverna)
+        {
+            var jogador = new GameObject("Jogador") { tag = "Player" };
+            jogador.transform.position = inicio;
+            jogador.AddComponent<CharacterController>();
+            var movimento = jogador.AddComponent<MovimentoDoJogador>();
+            movimento.voltaAoPonto = false;
+            var herois = CriarHerois(jogador.transform, new Vector3(0, -1f, 0), Vector3.zero);
+            movimento.boneco = herois.herois[0];
+            CriarSombra(jogador.transform, new Vector3(0, -0.98f, 0), 0.9f, 0.5f, 0.6f);
+            jogador.AddComponent<MarcadorNoMapa>().tipo = TipoDeMarcador.Jogador;
+            var follower = CriarFollower(inicio + new Vector3(-1.6f, 1.7f, 0), Vector3.back);
+            follower.seguidor = follower.gameObject.AddComponent<SeguidorNoMapa>();
+            follower.seguidor.alvo = jogador.transform;
+
+            var cam = Camera.main;
+            var iso = cam.gameObject.AddComponent<CameraIsometrica>();
+            iso.inclinacao = 32f;
+            iso.distancia = 30f;
+            cam.fieldOfView = 24f;
+            iso.alvo = jogador.transform;
+            movimento.camera_ = cam.transform;
+
+            // rede: a CidadeOnline liga quando entra numa sala
+            var rede = new GameObject("Rede").AddComponent<Unity.Netcode.NetworkManager>();
+            var transporte = rede.gameObject.AddComponent<Unity.Netcode.Transports.UTP.UnityTransport>();
+            rede.NetworkConfig = new Unity.Netcode.NetworkConfig { NetworkTransport = transporte, PlayerPrefab = JogadorDaRede(), EnableSceneManagement = false, TickRate = 10 };
+
+            var online = new GameObject(taverna ? "Taverna online" : "Cidade online").AddComponent<CidadeOnline>();
+            online.taverna = taverna;
+            online.jogador = jogador.transform;
+            online.herois = herois;
+            online.modeloDeFollower = follower.modelo;
+            online.modeloDeSombra = jogador.GetComponentInChildren<SombraDeContato>();
+
+            CriarControlesDeToque(false);
+            var janelas = new GameObject("Janelas");
+            janelas.AddComponent<JanelaDeChat>();
+            return new LugarOnline { jogador = jogador, janelas = janelas, movimento = movimento, herois = herois, iso = iso, online = online };
+        }
+
+        // Salão da taverna da praça: cena própria e sala online própria, com NPCs, atrações, mesas de xadrez e a cura da vida
+        [MenuItem("A Lot of Damage/Criar cena: Taverna")]
+        public static void CriarTaverna()
+        {
+            var cena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            new GameObject("Escopo da Cena").AddComponent<EscopoDaCena>();
+
+            var salao = new GameObject("Salao", typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider));
+            var malha = SalvarAsset(ModeloDaTaverna.Criar(), $"{Pasta}/Mapa/Taverna.asset");
+            salao.GetComponent<MeshFilter>().sharedMesh = malha;
+            salao.GetComponent<MeshCollider>().sharedMesh = malha;
+            var materiais = new Material[ModeloDaTaverna.Cores.Length];
+            for (int i = 0; i < materiais.Length; i++)
+            {
+                materiais[i] = MaterialDoMapa($"Taverna {i}", "Universal Render Pipeline/Lit");
+                ColorUtility.TryParseHtmlString(ModeloDaTaverna.Cores[i], out var cor);
+                materiais[i].SetColor("_BaseColor", cor);
+                materiais[i].SetFloat("_Smoothness", 0.05f);
+                EditorUtility.SetDirty(materiais[i]);
+            }
+            salao.GetComponent<MeshRenderer>().sharedMaterials = materiais;
+            var cenario = salao.AddComponent<CenarioDaCidade>();
+            cenario.salaoDaTaverna = true;
+            cenario.materialDosSprites = MaterialDosSprites();
+            // paredes invisíveis um pouco para dentro das de pedra (a da frente também, menos o vão da porta)
+            float l = RegrasDaTavernaDaCidade.MeiaLargura - 0.6f, f = RegrasDaTavernaDaCidade.MeioFundo - 0.6f;
+            void Parede(Vector3 centro, Vector3 tamanho)
+            {
+                var p = new GameObject("Parede", typeof(BoxCollider));
+                p.transform.position = centro;
+                p.GetComponent<BoxCollider>().size = tamanho;
+            }
+            Parede(new Vector3(0, 2, f + 0.5f), new Vector3(l * 2 + 2, 6, 1));
+            Parede(new Vector3(-l - 0.5f, 2, 0), new Vector3(1, 6, f * 2 + 2));
+            Parede(new Vector3(l + 0.5f, 2, 0), new Vector3(1, 6, f * 2 + 2));
+            Parede(new Vector3(0, 2, -f - 0.5f), new Vector3(l * 2 + 2, 6, 1));
+
+            var lugar = CriarLugarOnline(new Vector3(RegrasDaTavernaDaCidade.ChegadaX, 1.1f, RegrasDaTavernaDaCidade.ChegadaZ), true);
+            lugar.iso.distancia = 26f;
+            cenario.cameraIsometrica = lugar.iso;
+
+            // luz quente de dentro: sol fraco, ambiente âmbar, lareira e lustres
+            var sol = Object.FindAnyObjectByType<Light>();
+            sol.color = new Color(1f, 0.85f, 0.65f);
+            sol.intensity = 0.55f;
+            sol.transform.rotation = Quaternion.Euler(60, -30, 0);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.42f, 0.34f, 0.3f);
+            RenderSettings.fog = false;
+            void Luz(Vector3 onde, Color cor, float alcance, float forca)
+            {
+                var luz = new GameObject("Luz", typeof(Light)).GetComponent<Light>();
+                luz.type = LightType.Point;
+                luz.transform.position = onde;
+                luz.color = cor;
+                luz.range = alcance;
+                luz.intensity = forca;
+            }
+            Luz(ModeloDaTaverna.Lareira + new Vector3(2, 1.2f, 0), new Color(1f, 0.55f, 0.25f), 12, 3.5f);
+            for (int i = -1; i <= 1; i++) Luz(new Vector3(i * 8, ModeloDaTaverna.AlturaDaParede - 1.6f, 1), new Color(1f, 0.8f, 0.5f), 11, 2f);
+
+            lugar.janelas.AddComponent<PortaDaTaverna>().saida = true;
+            lugar.janelas.GetComponent<PortaDaTaverna>().movimento = lugar.movimento;
+            lugar.janelas.AddComponent<DescansoNaTaverna>();
+            var mesas = new GameObject("Mesas de xadrez").AddComponent<MesasDaTaverna>();
+            mesas.sala = lugar.online;
+            mesas.movimento = lugar.movimento;
+
+            // NPCs: taverneiro atrás do balcão, bardo e dançarina no palco, garçonete entre as mesas, dois fregueses
+            var npcs = new GameObject("NPCs").transform;
+            var balcao = ModeloDaTaverna.Balcao;
+            var mesasComuns = ModeloDaTaverna.MesasComuns;
+            Npc(npcs, AparenciasDosHerois.NpcsDaTaverna[0].Id, RotinaDoNpc.Balcao, balcao + new Vector3(-3, 0, 1.4f), new[] { balcao + new Vector3(-3, 0, 1.4f), balcao + new Vector3(3, 0, 1.4f) });
+            Npc(npcs, AparenciasDosHerois.NpcsDaTaverna[1].Id, RotinaDoNpc.Bardo, ModeloDaTaverna.Palco + new Vector3(1.6f, 0.5f, 1.2f), null);
+            Npc(npcs, AparenciasDosHerois.NpcsDaTaverna[2].Id, RotinaDoNpc.Danca, ModeloDaTaverna.Palco + new Vector3(0, 0.5f, -0.8f), null);
+            Npc(npcs, AparenciasDosHerois.NpcsDaTaverna[3].Id, RotinaDoNpc.Garcom, balcao + new Vector3(0, 0, -2.6f),
+                new[] { balcao + new Vector3(0, 0, -2.6f), mesasComuns[0] + new Vector3(0, 0, 1.6f), mesasComuns[1] + new Vector3(1.6f, 0, 0), mesasComuns[3] + new Vector3(0, 0, -1.6f) });
+            Npc(npcs, AparenciasDosHerois.NpcsDaTaverna[4].Id, RotinaDoNpc.Fregues, mesasComuns[2] + new Vector3(1.4f, 0, 0),
+                new[] { mesasComuns[2] + new Vector3(1.4f, 0, 0), ModeloDaTaverna.Lareira + new Vector3(3, 0, -1) });
+            Npc(npcs, AparenciasDosHerois.NpcsDaTaverna[5].Id, RotinaDoNpc.Fregues, mesasComuns[1] + new Vector3(-1.4f, 0, 0.4f),
+                new[] { mesasComuns[1] + new Vector3(-1.4f, 0, 0.4f), balcao + new Vector3(-5, 0, -2.4f) });
+
+            new GameObject("Presença").AddComponent<JanelaDaRecompensaAfk>().mostrarJanela = false;
+            new GameObject("Nuvem").AddComponent<SincroniaDaNuvem>().mostrarTelas = false;
+            Salvar(cena, "Taverna");
+        }
+
+        static void Npc(Transform pai, string nome, RotinaDoNpc rotina, Vector3 lugar, Vector3[] pontos)
+        {
+            var raiz = new GameObject(nome).transform;
+            raiz.SetParent(pai, false);
+            raiz.position = lugar;
+            var visual = NovoSprite<PersonagemEmSprite>("Sprite", raiz);
+            visual.aparencia = nome;
+            visual.armado = rotina == RotinaDoNpc.Bardo;
+            visual.olharInicial = Vector3.back;
+            CriarSombra(raiz, new Vector3(0, 0.02f, 0), 0.9f, 0.5f, 0.6f);
+            var npc = raiz.gameObject.AddComponent<NpcDaTaverna>();
+            npc.nome = nome;
+            npc.rotina = rotina;
+            npc.sprite = visual;
+            npc.pontos = pontos;
         }
 
         static GameObject JogadorDaRede()

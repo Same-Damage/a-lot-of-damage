@@ -194,7 +194,7 @@ namespace ALotOfDamage.UI
             foreach (var x in r)
             {
                 sb.Append(TemaVisual.Colorir(x.Nome, CorDa(x.Raridade)));
-                sb.Append(x.Novo ? " NOVO!" : x.CristaisDevolvidos > 0 ? $" (+{x.CristaisDevolvidos} cristais)" : $" ★{x.Estrelas}");
+                sb.Append(x.Novo ? " NOVO!" : x.CristaisDevolvidos > 0 ? $" (+{x.CristaisDevolvidos} cristais, +{x.EssenciaRecebida} essência)" : $" ★{x.Estrelas}");
                 sb.Append("   ");
                 if (x.Raridade > melhor.Raridade) melhor = x;
             }

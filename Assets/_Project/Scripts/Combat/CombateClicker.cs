@@ -57,6 +57,8 @@ namespace ALotOfDamage.Combat
         CalcularAtributos calcularAtributos;
         CalcularInimigo calcularInimigo;
         RegistrarVitoria registrarVitoria;
+        GuardarVidaDoHeroi guardarVida;
+        bool guardarVidaAoSair;              // o encontro já pode ter se encerrado quando a cena descarrega
 
         HudDaBatalha hud;
         FeedbackDoGolpe feedback;
@@ -108,8 +110,9 @@ namespace ALotOfDamage.Combat
         [Inject]
         public void Construir(FluxoDeEncontro encontro, IRepositorioDeProgresso repositorio, CalcularAtributos calcularAtributos,
             CalcularInimigo calcularInimigo, RegistrarVitoria registrarVitoria, GuildaDoJogador guilda, ICatalogo catalogo, PreferenciaDeCombate preferencia,
-            ArvoreDeHabilidades arvore)
+            ArvoreDeHabilidades arvore, GuardarVidaDoHeroi guardarVida)
         {
+            this.guardarVida = guardarVida;
             this.arvore = arvore;
             this.preferencia = preferencia;
             this.guilda = guilda;
@@ -168,7 +171,10 @@ namespace ALotOfDamage.Combat
                         iconesDoFollower[i] = IconeDa(habilidadesDoFollower[i].Tipo);
                     }
                 }
-                vidaDoHeroi = new VidaDoHeroi(RegrasDaVidaDoHeroi.Maxima(atributos.DanoDoClick, atributos.DanoAutomatico));
+                // em encontro, a vida perdida antes continua perdida; na cena aberta direto, começa cheia
+                vidaDoHeroi = new VidaDoHeroi(RegrasDaVidaDoHeroi.Maxima(atributos.DanoDoClick, atributos.DanoAutomatico),
+                    EmEncontro ? guardarVida.Fracao : 1);
+                guardarVidaAoSair = EmEncontro;
                 hud.Habilidades(nomes, icones, UsarHabilidade, nomesDoFollower, iconesDoFollower, UsarDoFollower, CorDoRecurso(recurso.Tipo), AlternarAfk);
                 hud.Barra.Auto(afk);
                 hud.PontoFraco(false);
@@ -210,6 +216,12 @@ namespace ALotOfDamage.Combat
             }
             hud.Inimigo(Dourado ? inimigo.Nome + " Dourado" : inimigo.Nome);
             AtualizarVida();
+        }
+
+        // Toda saída da arena (vitória, fuga, queda) passa por aqui ao descarregar a cena
+        void OnDestroy()
+        {
+            if (guardarVidaAoSair) guardarVida.Executar(vidaDoHeroi.Fracao);
         }
 
         void Fugir()

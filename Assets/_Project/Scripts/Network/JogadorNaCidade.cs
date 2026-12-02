@@ -25,6 +25,21 @@ namespace ALotOfDamage.Network
         readonly NetworkVariable<double> prontoEm = Meu<double>();
         readonly NetworkVariable<int> pontos = Meu<int>();
 
+        // Xadrez na taverna: a mesa onde o jogador mexeu por último e um contador que sobe a cada ação aceita pelo servidor.
+        // Quem olha a mesma mesa pede a situação nova ao servidor quando o contador muda
+        readonly NetworkVariable<FixedString64Bytes> mesa = Meu<FixedString64Bytes>();
+        readonly NetworkVariable<int> versaoDaMesa = Meu<int>();
+
+        public string Mesa => mesa.Value.ToString();
+        public int VersaoDaMesa => versaoDaMesa.Value;
+
+        public void AvisarMesa(string id)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            Definir(mesa, id);
+            versaoDaMesa.Value++;
+        }
+
         public string Desafio => desafio.Value.ToString();
         public double ProntoEm => prontoEm.Value;
         public int Pontos => pontos.Value;

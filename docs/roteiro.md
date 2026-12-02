@@ -90,6 +90,8 @@ A principal feature. Quatro camadas que se somam:
 | Pontos fracos | Janela temporária em que o click dá muito mais dano e carrega a ultimate. | Exige atenção, recompensa precisão. |
 | Ultimate | Clicks e pontos fracos enchem a barra; cheia, dispara a ultimate da classe. | Clímax da batalha, efeito forte. |
 
+**Vida que fica** (implementado, dezembro de 2026): a vida que o herói perde numa batalha continua perdida na próxima. Ele luta com o que tem (pelo menos 1) e cair continua sem punição (volta ao mapa sem a recompensa). A vida só volta descansando dentro da taverna da praça: 7 minutos do zero ao cheio, proporcional ao que falta, contando só enquanto está lá dentro com o jogo aberto; sair pausa e guarda o que já curou.
+
 ### Feedback (implementado)
 
 - Números de dano que saltam e somem (pool fixo, sem alocação por frame); crítico, ponto fraco e ultimate com cor e tamanho próprios.
@@ -195,12 +197,16 @@ O jogador nunca é punido por parar de clicar, só deixa de ganhar o bônus. Lim
 - **Classes:** Guerreiro (Fúria), **Lanceiro** (Perfuração: o 10º golpe de cada bloco do combo causa ×3), **Mago** (Arcano: +15% de chance crítica), **Arqueira** (Olho de Águia: ponto fraco ×1,5) e **Ladino** (Golpe Duplo: 20% de chance de acertar duas vezes), cada uma com a sua ultimate.
 - **NPCs e missões diárias na cidade** (implementado): Capitã Marina, Alquimista Vex, Ferreira Brunhilda e Engenheiro Tobias ficam na praça; cada um pede uma tarefa por dia (vencer 30 monstros, colher 5 ingredientes, fabricar 2 itens, derrotar 2 chefes), contada desde a meia-noite UTC, que paga ouro e cristais.
 - **PvP ao vivo — duelo na cidade** (implementado, decidido em novembro de 2026): dois jogadores na mesma sala se desafiam e disputam 30 s de cliques com combo; vence quem fizer mais pontos. Por enquanto vale só o placar de vitórias (sem prêmio) até o servidor validar.
+- **Taverna da praça** (implementado, dezembro de 2026): o prédio da taverna na praça tem porta; ao entrar, o jogador vai para o salão, uma cena grande com sala online própria (até 20), chat e balões de fala sobre a cabeça. Lá dentro: balcão com o taverneiro, lareira, palco com bardo e dançarina, garçonete e fregueses animados que falam em balões, mesas comuns e quatro mesas de xadrez. É ali que a vida do herói volta (ver Combate). Não é a "Taverna própria" (prédios com Balcão, Cozinha...), que continua como sistema de poder.
+- **Balões de fala** (implementado): toda mensagem do chat aparece num balão de pergaminho sobre a cabeça de quem falou, na cidade e na taverna.
+- **Xadrez na taverna** (implementado): cada mesa tem dois assentos; quem senta primeiro escolhe a aposta em essência de follower e o segundo aceita sentando, e a partida abre num modal como nos sites de xadrez: clicar ou arrastar, pontos nos lances possíveis, último lance e xeque marcados, promoção com escolha, roque, en passant, empates (afogamento, 50 lances, repetição, material), relógio de 10 minutos por jogador, oferecer empate, desistir e a lista de lances. O servidor (Cloud Code) confere cada lance com as mesmas regras, segura a aposta dos dois e paga o pote ao vencedor (empate devolve). Sem partida contra NPC por enquanto.
+- **Essência de follower** (implementado): moeda da conta, ganha com follower repetido no máximo de estrelas (10) e nas expedições (2 por hora de missão, pela raridade e estrelas). Hoje serve para apostar no xadrez; usar em estrelas e afinidade fica para depois.
 - **Cidade e arena em pixel art** (implementado): prédios e chão com textura em pixel art (tijolo, telha, lajota, tábua, água) e árvores em sprite; a arena da batalha é uma ilhota da região atual.
 
 | Recurso | Descrição |
 |---|---|
 | Lobby / cidade | Ilha com praça, taverna e ferraria; jogadores se veem com o follower ao lado e conversam por texto (implementado); faltam NPCs. |
-| Taverna | Missões em grupo, recrutamento, NPCs com histórias. |
+| Taverna | Salão online com descanso (cura da vida), NPCs animados e mesas de xadrez com aposta (implementado); depois mais minigames, missões em grupo e recrutamento. |
 | Co-op | Até 3-4 jogadores na mesma batalha; chefes com pontos fracos para cada um. |
 | Guildas | Chefe semanal compartilhado (implementado: até 20 membros, 3 lutas de 60 s por dia, dano relativo, recompensa por fase); depois loja, ranking e salão. |
 | PvP | Arena assíncrona contra a build salva de outro jogador, por temporada mensal com ligas (implementado). A luta é simulada no servidor com os dois personagens no Auto (classe, habilidades, recurso, ultimate, follower e passivas), até 90 s, e quem desafia assiste à reprodução; tempo esgotado dá a vitória ao defensor. O Poder só serve para mostrar e achar adversários. |

@@ -137,7 +137,7 @@ namespace ALotOfDamage.UI
         }
 
         static Color[] paletaDaMoldura;
-        static Color[] PaletaDaMoldura => paletaDaMoldura ??= Tons(PaletaDoJogo.Breu, PaletaDoJogo.Sombra, PaletaDoJogo.Breu, PaletaDoJogo.Ameixa,
+        static Color[] PaletaDaMoldura => paletaDaMoldura ??= PaletaDeTons(PaletaDoJogo.Breu, PaletaDoJogo.Sombra, PaletaDoJogo.Breu, PaletaDoJogo.Ameixa,
             PaletaDoJogo.Madeira, PaletaDoJogo.Couro, PaletaDoJogo.Noite, PaletaDoJogo.Breu, PaletaDoJogo.Mostarda, PaletaDoJogo.Vinho,
             PaletaDoJogo.Ferrugem, PaletaDoJogo.Ceu, PaletaDoJogo.Areia, PaletaDoJogo.Pergaminho);
 
@@ -159,7 +159,7 @@ namespace ALotOfDamage.UI
                 5 => new[] { PaletaDoJogo.Areia, PaletaDoJogo.Mostarda, PaletaDoJogo.Madeira, PaletaDoJogo.Couro },
                 _ => new[] { PaletaDoJogo.PedraEscura, PaletaDoJogo.Chumbo, PaletaDoJogo.Grafite, PaletaDoJogo.Breu },
             };
-            var p = Tons(PaletaDoJogo.Breu, PaletaDoJogo.Chumbo, PaletaDoJogo.Grafite, PaletaDoJogo.PedraEscura,
+            var p = PaletaDeTons(PaletaDoJogo.Breu, PaletaDoJogo.Chumbo, PaletaDoJogo.Grafite, PaletaDoJogo.PedraEscura,
                 metal[2], metal[3], PaletaDoJogo.Sombra, PaletaDoJogo.Breu, metal[1], PaletaDoJogo.Vinho,
                 PaletaDoJogo.Ferrugem, PaletaDoJogo.Ceu, metal[0], PaletaDoJogo.Pergaminho);
             return casas[i] = SpriteDeDesenho.Criar(DesenhosDasJanelas.MolduraDeIcone(), p);
@@ -167,7 +167,7 @@ namespace ALotOfDamage.UI
 
         // Paleta de tons: contorno, base, base sombra, base luz, segunda, segunda sombra, pele, pele sombra,
         // dourado, arma, arma luz, olho, brilho, branco (cabelo fica igual à segunda)
-        static Color[] Tons(int contorno, int b, int bSombra, int bLuz, int seg, int segSombra, int pele, int peleSombra,
+        public static Color[] PaletaDeTons(int contorno, int b, int bSombra, int bLuz, int seg, int segSombra, int pele, int peleSombra,
             int dourado, int arma, int armaLuz, int olho, int brilho, int branco)
         {
             var p = new Color[ALotOfDamage.Core.Tons.Quantidade];
